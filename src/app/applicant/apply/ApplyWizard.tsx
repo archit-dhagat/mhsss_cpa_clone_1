@@ -1,417 +1,626 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, Home, ChevronRight, ChevronLeft, Check } from "lucide-react";
+import {
+  AlertCircle,
+  Building2,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  Home,
+  Moon,
+  Paperclip,
+  Send,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/cn";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { StageTracker } from "@/components/ui/stage-tracker";
+import { LICENCE_TYPE_LABEL, type LicenceType } from "@/lib/guyana";
+import { requiredDocs } from "@/lib/documents";
 
-type LicenseType = "CCLC" | "FCCLH" | "";
+export interface WizardRegion {
+  id: string;
+  number: number;
+  name: string;
+}
 
-const STEPS = ["Type", "Facility", "Operations", "Contact", "Review"] as const;
+const STEPS = [
+  { id: "type", label: "Type" },
+  { id: "centre", label: "Centre" },
+  { id: "children", label: "Children" },
+  { id: "operator", label: "Operator" },
+  { id: "documents", label: "Documents" },
+  { id: "review", label: "Review" },
+];
 
-export function ApplyWizard() {
+const TYPE_ICON: Record<LicenceType, React.ReactNode> = {
+  DAY_CARE: <Building2 className="h-6 w-6" />,
+  NIGHT_CARE: <Moon className="h-6 w-6" />,
+  HOME_BASED: <Home className="h-6 w-6" />,
+};
+
+/** Age bands used in the Guyana regulations (0–1, 1–2, 2–3, 3–5 years). */
+const AGE_GROUPS = ["0–1 years", "1–2 years", "2–3 years", "3–5 years"];
+
+/** Operator types. PLACEHOLDER: the CPA's own categories are to be confirmed. */
+const OPERATOR_TYPES = [
+  { value: "INDIVIDUAL", label: "Individual" },
+  { value: "BUSINESS", label: "Business" },
+  { value: "ORGANISATION", label: "Church, NGO or community group" },
+];
+
+interface ChosenFile {
+  fileName: string;
+  sizeBytes: number;
+}
+
+interface WizardData {
+  licenseType: LicenceType | "";
+  centerName: string;
+  regionId: string;
+  city: string;
+  addressLine1: string;
+  proposedCapacity: string;
+  ages: string[];
+  daysOfOperation: string;
+  hoursOfOperation: string;
+  ownershipType: string;
+  contactPhone: string;
+  contactEmail: string;
+}
+
+export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
-  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | undefined>();
+  const [busy, setBusy] = useState<"submit" | "draft" | null>(null);
+  // Kept once the draft exists so a retry never creates a second application.
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const [uploaded, setUploaded] = useState<Set<string>>(new Set());
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const firstRender = useRef(true);
 
-  const [data, setData] = useState({
-    licenseType: "" as LicenseType,
+  const [data, setData] = useState<WizardData>({
+    licenseType: "",
     centerName: "",
-    addressLine1: "",
-    addressLine2: "",
+    regionId: "",
     city: "",
-    state: "GA",
-    zip: "",
-    county: "",
-    ownershipType: "INDIVIDUAL",
-    proposedCapacity: 6,
-    proposedAges: "Infant, Toddler, Preschool",
-    hoursOfOperation: "6:30 AM – 6:00 PM",
+    addressLine1: "",
+    proposedCapacity: "",
+    ages: [],
     daysOfOperation: "Monday – Friday",
+    hoursOfOperation: "",
+    ownershipType: "INDIVIDUAL",
     contactPhone: "",
     contactEmail: "",
   });
+  const [files, setFiles] = useState<Record<string, ChosenFile>>({});
 
-  function set<K extends keyof typeof data>(k: K, v: (typeof data)[K]) {
+  const docs = data.licenseType ? requiredDocs(data.licenseType) : [];
+  const docsReady = docs.length > 0 && docs.every((d) => files[d.code]);
+  const region = regions.find((r) => r.id === data.regionId);
+
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    headingRef.current?.focus();
+  }, [step]);
+
+  function set<K extends keyof WizardData>(k: K, v: WizardData[K]) {
     setData((d) => ({ ...d, [k]: v }));
   }
 
-  function next() {
-    setErr(undefined);
-    if (step === 0 && !data.licenseType) {
-      setErr("Please select a license type.");
-      return;
+  function validate(i: number): string | undefined {
+    if (i === 0 && !data.licenseType) return "Choose a type of care.";
+    if (i === 1) {
+      if (!data.centerName.trim()) return "Enter the centre name.";
+      if (!data.regionId) return "Choose a region.";
+      if (!data.city.trim()) return "Enter the town or village.";
+      if (!data.addressLine1.trim()) return "Enter the address.";
     }
-    if (step === 1) {
-      if (!data.centerName.trim() || !data.addressLine1 || !data.city || !data.zip || !data.county) {
-        setErr("Please complete all required fields.");
+    if (i === 2) {
+      const n = Number(data.proposedCapacity);
+      if (!Number.isInteger(n) || n < 1) return "Enter how many children you can care for.";
+      if (data.ages.length === 0) return "Choose at least one age group.";
+    }
+    if (i === 3) {
+      if (!data.contactPhone.trim()) return "Enter a phone number.";
+      if (data.contactEmail && !/^\S+@\S+\.\S+$/.test(data.contactEmail.trim())) return "Check the email address.";
+    }
+    return undefined;
+  }
+
+  function next() {
+    const e = validate(step);
+    setErr(e);
+    if (!e) setStep((s) => Math.min(s + 1, STEPS.length - 1));
+  }
+
+  function back() {
+    setErr(undefined);
+    setStep((s) => Math.max(0, s - 1));
+  }
+
+  async function postJson(url: string, body?: unknown) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || "Request failed");
+    return json;
+  }
+
+  async function finish(mode: "submit" | "draft") {
+    for (let i = 0; i < 4; i++) {
+      const e = validate(i);
+      if (e) {
+        setErr(e);
+        setStep(i);
         return;
       }
     }
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
-  }
-
-  async function submit() {
-    setBusy(true);
+    setBusy(mode);
     setErr(undefined);
-    const res = await fetch("/api/applications", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      setErr(json.error || "Could not create application");
-      setBusy(false);
-      return;
+    let id = createdId;
+    try {
+      if (!id) {
+        const json = await postJson("/api/applications", {
+          licenseType: data.licenseType,
+          centerName: data.centerName.trim(),
+          regionId: data.regionId,
+          city: data.city.trim(),
+          addressLine1: data.addressLine1.trim(),
+          proposedCapacity: Number(data.proposedCapacity),
+          proposedAges: data.ages.join(", "),
+          daysOfOperation: data.daysOfOperation.trim() || undefined,
+          hoursOfOperation: data.hoursOfOperation.trim() || undefined,
+          ownershipType: data.ownershipType,
+          contactPhone: data.contactPhone.trim(),
+          contactEmail: data.contactEmail.trim() || undefined,
+        });
+        id = json.id as string;
+        setCreatedId(id);
+      }
+      const done = new Set(uploaded);
+      for (const [kind, f] of Object.entries(files)) {
+        if (done.has(kind)) continue;
+        await postJson(`/api/applications/${id}/documents`, { kind, fileName: f.fileName, sizeBytes: f.sizeBytes });
+        done.add(kind);
+        setUploaded(new Set(done));
+      }
+      if (mode === "submit") await postJson(`/api/applications/${id}/submit`);
+      router.push(`/applicant/applications/${id}`);
+      router.refresh();
+    } catch {
+      setBusy(null);
+      if (id) {
+        // The draft exists: finish on the application page, which has the checklist and submit button.
+        router.push(`/applicant/applications/${id}`);
+        router.refresh();
+        return;
+      }
+      setErr("We could not save your application. Check your connection and try again.");
     }
-    router.push(`/applicant/applications/${json.id}`);
-    router.refresh();
   }
 
   return (
-    <div className="grid grid-cols-12 gap-6">
-      {/* Stepper */}
-      <aside className="col-span-3">
-        <div className="card card-body">
-          <ol className="space-y-1">
-            {STEPS.map((label, i) => {
-              const active = i === step;
-              const done = i < step;
-              return (
-                <li
-                  key={label}
-                  className={[
-                    "flex items-center gap-3 px-3 py-2 rounded-md text-sm",
-                    active ? "bg-navy-50 text-navy-900 font-semibold" : "",
-                    done ? "text-emerald-700" : "text-slate-600",
-                  ].join(" ")}
-                >
-                  <span
-                    className={[
-                      "h-6 w-6 rounded-full flex items-center justify-center text-xs font-bold",
-                      done
-                        ? "bg-emerald-600 text-white"
-                        : active
-                        ? "bg-navy-900 text-white"
-                        : "bg-slate-200 text-slate-500",
-                    ].join(" ")}
-                  >
-                    {done ? <Check className="h-3 w-3" /> : i + 1}
-                  </span>
-                  {label}
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      </aside>
+    <div className="card">
+      <div className="border-b border-line px-5 py-5 sm:px-6">
+        <StageTracker stages={STEPS} currentIndex={step} />
+      </div>
 
-      {/* Content */}
-      <section className="col-span-9">
-        <div className="card">
-          <div className="card-body min-h-[400px]">
-            {step === 0 && <Step0 data={data} set={set} />}
-            {step === 1 && <Step1 data={data} set={set} />}
-            {step === 2 && <Step2 data={data} set={set} />}
-            {step === 3 && <Step3 data={data} set={set} />}
-            {step === 4 && <Step4 data={data} />}
+      <div className="p-5 sm:p-6">
+        <h2 ref={headingRef} tabIndex={-1} className="mb-5 text-xl font-semibold text-foreground outline-none">
+          {
+            [
+              "What type of care?",
+              "About the centre",
+              "Children and hours",
+              "Operator and contact",
+              "Documents",
+              "Check and submit",
+            ][step]
+          }
+        </h2>
 
-            {err && (
-              <div className="mt-4 rounded-md bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">
-                {err}
-              </div>
-            )}
+        {err && (
+          <div
+            role="alert"
+            className="mb-5 flex items-start gap-3 rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-base text-danger-700"
+          >
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <span>{err}</span>
           </div>
-          <div className="card-footer flex justify-between">
-            <button
-              type="button"
-              disabled={step === 0}
-              onClick={() => setStep((s) => Math.max(0, s - 1))}
-              className="btn-outline"
-            >
-              <ChevronLeft className="h-4 w-4" /> Back
-            </button>
-            {step < STEPS.length - 1 ? (
-              <button type="button" onClick={next} className="btn-primary">
-                Continue <ChevronRight className="h-4 w-4" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={submit}
-                disabled={busy}
-                className="btn-accent"
+        )}
+
+        {step === 0 && (
+          <div role="group" aria-label="Type of care" className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {(Object.keys(LICENCE_TYPE_LABEL) as LicenceType[]).map((t) => (
+              <Tile
+                key={t}
+                selected={data.licenseType === t}
+                onClick={() => {
+                  set("licenseType", t);
+                  setErr(undefined);
+                }}
+                icon={TYPE_ICON[t]}
+                label={LICENCE_TYPE_LABEL[t]}
+                large
+              />
+            ))}
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <Field label="Centre name" htmlFor="w-name" className="md:col-span-2">
+              <Input
+                id="w-name"
+                value={data.centerName}
+                onChange={(e) => set("centerName", e.target.value)}
+                autoComplete="organization"
+              />
+            </Field>
+            <Field label="Region" htmlFor="w-region">
+              <select
+                id="w-region"
+                className="input"
+                value={data.regionId}
+                onChange={(e) => set("regionId", e.target.value)}
               >
-                {busy ? "Saving…" : "Save draft & continue"}
-              </button>
+                <option value="">Choose a region</option>
+                {regions.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    Region {r.number} · {r.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Town or village" htmlFor="w-city">
+              <Input id="w-city" value={data.city} onChange={(e) => set("city", e.target.value)} />
+            </Field>
+            <Field label="Address" htmlFor="w-address" info="Lot number and street, as on your proof of ownership or lease." className="md:col-span-2">
+              <Input
+                id="w-address"
+                value={data.addressLine1}
+                onChange={(e) => set("addressLine1", e.target.value)}
+                autoComplete="street-address"
+              />
+            </Field>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <Field label="Number of children" htmlFor="w-capacity" info="The most children in your care at one time.">
+              <Input
+                id="w-capacity"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={data.proposedCapacity}
+                onChange={(e) => set("proposedCapacity", e.target.value)}
+              />
+            </Field>
+            <div className="hidden md:block" />
+            <div role="group" aria-labelledby="w-ages-label" className="md:col-span-2">
+              <p id="w-ages-label" className="mb-1.5 text-base font-medium text-foreground">
+                Age groups
+              </p>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {AGE_GROUPS.map((a) => (
+                  <Tile
+                    key={a}
+                    selected={data.ages.includes(a)}
+                    onClick={() =>
+                      set("ages", data.ages.includes(a) ? data.ages.filter((x) => x !== a) : [...data.ages, a])
+                    }
+                    label={a}
+                  />
+                ))}
+              </div>
+            </div>
+            <Field label="Days open" htmlFor="w-days" optional>
+              <Input id="w-days" value={data.daysOfOperation} onChange={(e) => set("daysOfOperation", e.target.value)} />
+            </Field>
+            <Field label="Hours open" htmlFor="w-hours" optional>
+              <Input
+                id="w-hours"
+                value={data.hoursOfOperation}
+                placeholder={data.licenseType === "NIGHT_CARE" ? "18:00 – 06:00" : "07:00 – 17:30"}
+                onChange={(e) => set("hoursOfOperation", e.target.value)}
+              />
+            </Field>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <Field label="Operator" htmlFor="w-operator" className="md:col-span-2">
+              <select
+                id="w-operator"
+                className="input"
+                value={data.ownershipType}
+                onChange={(e) => set("ownershipType", e.target.value)}
+              >
+                {OPERATOR_TYPES.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Phone" htmlFor="w-phone">
+              <Input
+                id="w-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="+592"
+                value={data.contactPhone}
+                onChange={(e) => set("contactPhone", e.target.value)}
+              />
+            </Field>
+            <Field label="Email" htmlFor="w-email" optional>
+              <Input
+                id="w-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                value={data.contactEmail}
+                onChange={(e) => set("contactEmail", e.target.value)}
+              />
+            </Field>
+          </div>
+        )}
+
+        {step === 4 && (
+          <div>
+            <p className="mb-4 flex items-center gap-1 text-base text-muted">
+              {docs.filter((d) => files[d.code]).length} of {docs.length} added
+            </p>
+            <ul className="divide-y divide-line rounded-lg border border-line">
+              {docs.map((d) => (
+                <DocRow
+                  key={d.code}
+                  code={d.code}
+                  label={d.label}
+                  file={files[d.code]}
+                  locked={uploaded.has(d.code)}
+                  onPick={(f) => setFiles((m) => ({ ...m, [d.code]: f }))}
+                  onClear={() =>
+                    setFiles((m) => {
+                      const n = { ...m };
+                      delete n[d.code];
+                      return n;
+                    })
+                  }
+                />
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {step === 5 && (
+          <div className="space-y-4">
+            <Summary
+              title="Centre"
+              onEdit={() => setStep(1)}
+              rows={[
+                ["Type", data.licenseType ? LICENCE_TYPE_LABEL[data.licenseType] : "—"],
+                ["Name", data.centerName],
+                ["Region", region ? `Region ${region.number} · ${region.name}` : "—"],
+                ["Town or village", data.city],
+                ["Address", data.addressLine1],
+              ]}
+            />
+            <Summary
+              title="Children and hours"
+              onEdit={() => setStep(2)}
+              rows={[
+                ["Number of children", data.proposedCapacity],
+                ["Age groups", data.ages.join(", ")],
+                ["Days open", data.daysOfOperation],
+                ["Hours open", data.hoursOfOperation],
+              ]}
+            />
+            <Summary
+              title="Operator and contact"
+              onEdit={() => setStep(3)}
+              rows={[
+                ["Operator", OPERATOR_TYPES.find((o) => o.value === data.ownershipType)?.label ?? "—"],
+                ["Phone", data.contactPhone],
+                ["Email", data.contactEmail],
+              ]}
+            />
+            <Summary
+              title="Documents"
+              onEdit={() => setStep(4)}
+              rows={docs.map((d) => [d.label, files[d.code]?.fileName ?? "Not added"])}
+            />
+            {!docsReady && (
+              <p className="flex items-start gap-2 rounded-md border border-warning-200 bg-warning-50 px-4 py-3 text-base text-warning-700">
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                Add every document to submit. You can save a draft and add them later.
+              </p>
             )}
           </div>
-        </div>
-      </section>
+        )}
+      </div>
+
+      <div className="flex flex-col-reverse gap-3 rounded-b-xl border-t border-line bg-ink-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <Button variant="secondary" onClick={back} disabled={step === 0 || busy !== null} className="w-full sm:w-auto">
+          <ChevronLeft aria-hidden="true" />
+          Back
+        </Button>
+        {step < STEPS.length - 1 ? (
+          <Button onClick={next} className="w-full sm:w-auto">
+            Continue
+            <ChevronRight aria-hidden="true" />
+          </Button>
+        ) : (
+          <div className="flex w-full flex-col-reverse gap-3 sm:w-auto sm:flex-row">
+            <Button
+              variant="secondary"
+              onClick={() => finish("draft")}
+              loading={busy === "draft"}
+              disabled={busy !== null}
+              className="w-full sm:w-auto"
+            >
+              Save draft
+            </Button>
+            <Button
+              onClick={() => finish("submit")}
+              loading={busy === "submit"}
+              disabled={!docsReady || busy !== null}
+              className="w-full sm:w-auto"
+            >
+              <Send aria-hidden="true" />
+              Submit application
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-function Step0({
-  data,
-  set,
+function Tile({
+  selected,
+  onClick,
+  icon,
+  label,
+  large,
 }: {
-  data: any;
-  set: <K extends string>(k: K, v: any) => void;
+  selected: boolean;
+  onClick: () => void;
+  icon?: React.ReactNode;
+  label: string;
+  large?: boolean;
 }) {
   return (
-    <div>
-      <h3 className="text-xl font-bold mb-1">What kind of child care will you provide?</h3>
-      <p className="text-sm text-slate-600 mb-6">
-        This determines which rules and document checklist apply to your application.
-      </p>
-      <div className="grid grid-cols-2 gap-4">
-        <button
-          type="button"
-          onClick={() => set("licenseType", "FCCLH")}
-          className={`text-left rounded-lg border-2 p-5 transition ${
-            data.licenseType === "FCCLH"
-              ? "border-navy-900 bg-navy-50"
-              : "border-slate-200 hover:border-slate-300"
-          }`}
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={cn(
+        "flex items-center gap-3 rounded-lg border bg-surface px-4 text-left text-base font-semibold text-foreground shadow-xs transition-[border-color,background-color] duration-150",
+        large ? "min-h-[4.5rem] text-lg" : "min-h-[3.25rem]",
+        selected ? "border-primary bg-brand-50 ring-1 ring-primary" : "border-line-strong hover:border-ink-400"
+      )}
+    >
+      {icon && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-md",
+            selected ? "bg-surface text-brand-700" : "bg-brand-50 text-brand-700"
+          )}
         >
-          <Home className="h-6 w-6 text-navy-900 mb-3" />
-          <div className="text-lg font-bold">Family Child Care Learning Home</div>
-          <div className="text-xs text-slate-500 mt-0.5">FCCLH</div>
-          <p className="text-sm text-slate-600 mt-3 leading-relaxed">
-            Care provided in your home for up to <strong>6 unrelated children</strong> under 13.
-            10-hour pre-service training. $50 annual fee.
-          </p>
-        </button>
-        <button
-          type="button"
-          onClick={() => set("licenseType", "CCLC")}
-          className={`text-left rounded-lg border-2 p-5 transition ${
-            data.licenseType === "CCLC"
-              ? "border-navy-900 bg-navy-50"
-              : "border-slate-200 hover:border-slate-300"
-          }`}
+          {icon}
+        </span>
+      )}
+      <span className="min-w-0 flex-1">{label}</span>
+      {selected && <Check className="h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />}
+    </button>
+  );
+}
+
+function DocRow({
+  code,
+  label,
+  file,
+  locked,
+  onPick,
+  onClear,
+}: {
+  code: string;
+  label: string;
+  file?: ChosenFile;
+  locked: boolean;
+  onPick: (f: ChosenFile) => void;
+  onClear: () => void;
+}) {
+  const inputId = `doc-${code}`;
+  return (
+    <li className="flex flex-wrap items-center gap-3 px-4 py-4">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
+            file ? "bg-primary text-primary-fg" : "bg-ink-100 text-muted"
+          )}
         >
-          <Building2 className="h-6 w-6 text-navy-900 mb-3" />
-          <div className="text-lg font-bold">Child Care Learning Center</div>
-          <div className="text-xs text-slate-500 mt-0.5">CCLC</div>
-          <p className="text-sm text-slate-600 mt-3 leading-relaxed">
-            Group care for <strong>7+ children</strong>. 40-hour Director training. Capacity-based fee
-            ($50–$250 annual).
+          {file ? <Check className="h-4 w-4" strokeWidth={2.5} /> : <FileText className="h-4 w-4" />}
+        </span>
+        <div className="min-w-0">
+          <p className="text-base font-medium text-foreground">
+            {label}
           </p>
-        </button>
+          {file && <p className="truncate font-mono text-sm text-ink-700">{file.fileName}</p>}
+        </div>
       </div>
-    </div>
+      {file ? (
+        !locked && (
+          <Button variant="ghost" onClick={onClear} className="ml-auto text-brand-700" aria-label={`Remove ${label}`}>
+            <X aria-hidden="true" />
+            <span className="hidden sm:inline">Remove</span>
+          </Button>
+        )
+      ) : (
+        <label
+          htmlFor={inputId}
+          className="btn-outline w-full cursor-pointer focus-within:ring-2 focus-within:ring-[rgb(var(--ring))] sm:w-auto"
+        >
+          <Paperclip className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />
+          Add file
+          <span className="sr-only">: {label}</span>
+          <input
+            id={inputId}
+            type="file"
+            className="sr-only"
+            accept=".pdf,.jpg,.jpeg,.png"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              // Demo: only the file name and size are recorded; the file itself is not uploaded.
+              if (f) onPick({ fileName: f.name, sizeBytes: f.size });
+              e.target.value = "";
+            }}
+          />
+        </label>
+      )}
+    </li>
   );
 }
 
-function Step1({ data, set }: { data: any; set: any }) {
+function Summary({ title, rows, onEdit }: { title: string; rows: [string, string][]; onEdit: () => void }) {
   return (
-    <div>
-      <h3 className="text-xl font-bold mb-1">Facility information</h3>
-      <p className="text-sm text-slate-600 mb-6">
-        Where will care be provided?
-      </p>
-      <div className="space-y-4">
-        <div>
-          <label className="label">Center / Home name *</label>
-          <input
-            className="input"
-            value={data.centerName}
-            onChange={(e) => set("centerName", e.target.value)}
-            placeholder="e.g. Sunrise Children's Center"
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="col-span-2">
-            <label className="label">Street address *</label>
-            <input
-              className="input"
-              value={data.addressLine1}
-              onChange={(e) => set("addressLine1", e.target.value)}
-              placeholder="123 Main Street"
-            />
-          </div>
-          <div className="col-span-2">
-            <label className="label">Address line 2</label>
-            <input
-              className="input"
-              value={data.addressLine2}
-              onChange={(e) => set("addressLine2", e.target.value)}
-              placeholder="Suite, unit, etc. (optional)"
-            />
-          </div>
-          <div>
-            <label className="label">City *</label>
-            <input
-              className="input"
-              value={data.city}
-              onChange={(e) => set("city", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="label">State *</label>
-            <input
-              className="input"
-              value={data.state}
-              onChange={(e) => set("state", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="label">ZIP *</label>
-            <input
-              className="input"
-              value={data.zip}
-              onChange={(e) => set("zip", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="label">County *</label>
-            <input
-              className="input"
-              value={data.county}
-              onChange={(e) => set("county", e.target.value)}
-              placeholder="e.g. Fulton"
-            />
-          </div>
-        </div>
-        <div>
-          <label className="label">Ownership type *</label>
-          <select
-            className="input"
-            value={data.ownershipType}
-            onChange={(e) => set("ownershipType", e.target.value)}
-          >
-            <option value="INDIVIDUAL">Individual / Sole Proprietor</option>
-            <option value="PARTNERSHIP">Partnership</option>
-            <option value="CORPORATION">Corporation</option>
-            <option value="LLC">LLC</option>
-          </select>
-        </div>
+    <section className="rounded-lg border border-line">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
+        <h3 className="text-base font-semibold text-foreground">{title}</h3>
+        <Button variant="ghost" size="sm" onClick={onEdit} className="min-h-[3rem] text-brand-700">
+          Change<span className="sr-only"> {title}</span>
+        </Button>
       </div>
-    </div>
-  );
-}
-
-function Step2({ data, set }: { data: any; set: any }) {
-  return (
-    <div>
-      <h3 className="text-xl font-bold mb-1">Operations</h3>
-      <p className="text-sm text-slate-600 mb-6">
-        Capacity, ages served, and hours of operation.
-      </p>
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="label">Proposed capacity *</label>
-            <input
-              type="number"
-              min={1}
-              className="input"
-              value={data.proposedCapacity}
-              onChange={(e) => set("proposedCapacity", Number(e.target.value))}
-            />
-            <div className="text-xs text-slate-500 mt-1">
-              Maximum number of children present at any one time.
-            </div>
+      <dl className="divide-y divide-line">
+        {rows.map(([k, v]) => (
+          <div key={k} className="grid grid-cols-1 gap-1 px-4 py-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:gap-4">
+            <dt className="text-base text-muted">{k}</dt>
+            <dd className="break-words text-base font-medium text-foreground">{v || "—"}</dd>
           </div>
-          <div>
-            <label className="label">Ages served *</label>
-            <input
-              className="input"
-              value={data.proposedAges}
-              onChange={(e) => set("proposedAges", e.target.value)}
-              placeholder="Infant, Toddler, Preschool"
-            />
-          </div>
-        </div>
-        <div>
-          <label className="label">Days of operation *</label>
-          <input
-            className="input"
-            value={data.daysOfOperation}
-            onChange={(e) => set("daysOfOperation", e.target.value)}
-            placeholder="Monday – Friday"
-          />
-        </div>
-        <div>
-          <label className="label">Hours of operation *</label>
-          <input
-            className="input"
-            value={data.hoursOfOperation}
-            onChange={(e) => set("hoursOfOperation", e.target.value)}
-            placeholder="6:30 AM – 6:00 PM"
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Step3({ data, set }: { data: any; set: any }) {
-  return (
-    <div>
-      <h3 className="text-xl font-bold mb-1">Contact information</h3>
-      <p className="text-sm text-slate-600 mb-6">
-        How can your licensing consultant reach you?
-      </p>
-      <div className="space-y-4">
-        <div>
-          <label className="label">Phone</label>
-          <input
-            className="input"
-            value={data.contactPhone}
-            onChange={(e) => set("contactPhone", e.target.value)}
-            placeholder="(404) 555-0100"
-          />
-        </div>
-        <div>
-          <label className="label">Email</label>
-          <input
-            type="email"
-            className="input"
-            value={data.contactEmail}
-            onChange={(e) => set("contactEmail", e.target.value)}
-            placeholder="director@example.com"
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Step4({ data }: { data: any }) {
-  return (
-    <div>
-      <h3 className="text-xl font-bold mb-1">Review & save draft</h3>
-      <p className="text-sm text-slate-600 mb-6">
-        We'll save this as a draft. You'll then upload your required documents and submit when ready.
-      </p>
-      <dl className="grid grid-cols-2 gap-4 text-sm">
-        <Pair label="License type" v={data.licenseType} />
-        <Pair label="Ownership" v={data.ownershipType} />
-        <Pair label="Center / Home name" v={data.centerName} />
-        <Pair label="Capacity" v={String(data.proposedCapacity)} />
-        <Pair
-          label="Address"
-          v={`${data.addressLine1}${data.addressLine2 ? ", " + data.addressLine2 : ""}, ${data.city}, ${data.state} ${data.zip}`}
-        />
-        <Pair label="County" v={data.county} />
-        <Pair label="Days" v={data.daysOfOperation} />
-        <Pair label="Hours" v={data.hoursOfOperation} />
-        <Pair label="Phone" v={data.contactPhone} />
-        <Pair label="Email" v={data.contactEmail} />
+        ))}
       </dl>
-    </div>
-  );
-}
-
-function Pair({ label, v }: { label: string; v?: string }) {
-  return (
-    <div className="border-b border-slate-100 pb-2">
-      <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold">{label}</dt>
-      <dd className="mt-0.5 text-slate-800">{v || "—"}</dd>
-    </div>
+    </section>
   );
 }

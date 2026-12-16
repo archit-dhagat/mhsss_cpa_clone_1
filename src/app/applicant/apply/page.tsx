@@ -1,13 +1,19 @@
+import type { Metadata } from "next";
+import { prisma } from "@/lib/db";
 import { ApplyWizard } from "./ApplyWizard";
 
-export default function ApplyPage() {
+export const metadata: Metadata = { title: "Apply for a licence" };
+export const dynamic = "force-dynamic";
+
+export default async function ApplyPage() {
+  const regions = await prisma.region.findMany({
+    orderBy: { number: "asc" },
+    select: { id: true, number: true, name: true },
+  });
   return (
-    <div>
-      <h1 className="text-3xl font-bold mb-1">New application</h1>
-      <p className="text-slate-600 mb-6">
-        Tell us about your facility. You can save and return at any time.
-      </p>
-      <ApplyWizard />
+    <div className="mx-auto w-full max-w-4xl">
+      <h1 className="mb-6 text-display-sm">Apply for a licence</h1>
+      <ApplyWizard regions={regions} />
     </div>
   );
 }
