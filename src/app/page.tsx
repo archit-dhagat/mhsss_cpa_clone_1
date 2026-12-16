@@ -1,16 +1,14 @@
 import Link from "next/link";
-import { ArrowRight, Building2, HandCoins, Search } from "lucide-react";
-import { BrandMark } from "@/components/brand/BrandMark";
+import { ArrowRight, Building2, HandCoins, HeartHandshake, Search } from "lucide-react";
 import { BRAND } from "@/components/brand/brand";
 import { SITE_CONTENT } from "@/components/brand/site-content";
-import { LandingMenu } from "@/components/landing/LandingMenu";
+import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
 import { HERO_SLIDES, MINISTER_PHOTOS, PHOTOS } from "@/components/landing/photos";
 import { REGIONS } from "@/components/landing/regions";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Photo, type PhotoSource } from "@/components/ui/photo";
 import { Slideshow } from "@/components/ui/slideshow";
 import { WaveDivider } from "@/components/ui/WaveDivider";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 /* Every explanation below sits behind an "i" button; cards carry a title only. */
 
@@ -42,6 +40,13 @@ const TASKS = [
     tint: "bg-brand-50 text-brand-700",
     hover: CARD_HOVER_GREEN,
     title: "Apply for the childcare subsidy",
+  },
+  {
+    href: "/adoption",
+    icon: HeartHandshake,
+    tint: "bg-gold-50 text-gold-700",
+    hover: CARD_HOVER_ORANGE,
+    title: "Adopt or foster a child",
   },
 ] as const;
 
@@ -88,49 +93,12 @@ const STEPS = [
   { title: "Licence decision", info: "When the standards are met, your licence is issued and your centre is listed for the public." },
 ] as const;
 
-/** Public header links: the wide nav row and the small-screen menu. */
-const LANDING_LINKS = [
-  { href: "/search", label: "Find a day care" },
-  { href: "/register", label: "Create account" },
-];
-
-const NAV_LINK =
-  "h-12 items-center rounded-md px-4 text-base font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800";
-
 export default function Landing() {
   const minister = SITE_CONTENT.minister;
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-background">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-3 focus:text-base focus:font-medium focus:text-foreground focus:shadow-overlay"
-      >
-        Skip to main content
-      </a>
-
-      <header className="relative z-10 bg-masthead text-masthead-fg shadow-sm">
-        <div className="mx-auto flex h-[4.5rem] w-full max-w-page items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
-          <Link href="/" className="flex min-h-[3rem] min-w-0 shrink items-center rounded-md" aria-label="Childcare Portal home">
-            <BrandMark variant="product" size="sm" compact className="sm:hidden" />
-            <BrandMark variant="product" size="md" className="hidden sm:inline-flex xl:hidden" />
-            <BrandMark variant="agency" size="md" className="hidden xl:inline-flex" />
-          </Link>
-          <nav aria-label="Main" className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-            {LANDING_LINKS.map((link) => (
-              <Link key={link.href} href={link.href} className={`hidden lg:inline-flex ${NAV_LINK}`}>
-                {link.label}
-              </Link>
-            ))}
-            <ThemeToggle className="hidden lg:inline-flex" />
-            <LandingMenu links={LANDING_LINKS} />
-            <Link href="/login" className="btn-primary h-12 px-3.5 sm:px-5">
-              Sign in
-            </Link>
-          </nav>
-        </div>
-        <div className="flag-rule" aria-hidden="true" />
-      </header>
+      <PublicHeader />
 
       <main id="main-content" className="flex flex-1 flex-col">
         {/* -------------------------------------------------------------- */}
@@ -238,7 +206,7 @@ export default function Landing() {
           <h2 id="tasks-heading" className="text-display-sm">
             How can we help you?
           </h2>
-          <ul className="mt-7 grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <ul className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             {TASKS.map(({ href, icon: Icon, tint, hover, title }) => (
               <li
                 key={title}
@@ -391,28 +359,7 @@ export default function Landing() {
       {/* ---------------------------------------------------------------- */}
       {/* Footer                                                            */}
       {/* ---------------------------------------------------------------- */}
-      <footer className="bg-[rgb(var(--deep))] text-[rgb(var(--deep-fg))]">
-        <div className="flag-rule" aria-hidden="true" />
-        <div className="mx-auto flex w-full max-w-page flex-col gap-5 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
-          <BrandMark variant="agency" tone="inverse" size="sm" />
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 text-base text-paper/90">
-            <Link href="/search" className="inline-flex min-h-[3rem] items-center rounded underline-offset-4 hover:underline focus-visible:outline-paper">
-              Find a day care
-            </Link>
-            <Link href="/register" className="inline-flex min-h-[3rem] items-center rounded underline-offset-4 hover:underline focus-visible:outline-paper">
-              Create account
-            </Link>
-            <Link href="/login" className="inline-flex min-h-[3rem] items-center rounded underline-offset-4 hover:underline focus-visible:outline-paper">
-              Sign in
-            </Link>
-          </nav>
-        </div>
-        <div className="border-t border-paper/15">
-          <p className="mx-auto w-full max-w-page px-4 py-4 text-sm text-paper/75 sm:px-6 lg:px-8">
-            {BRAND.ministry} <span aria-hidden="true">·</span> Demonstration: sample data.
-          </p>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 }

@@ -17,6 +17,15 @@ export interface SiteContent {
     /** Caption for the slideshow photograph taken at the Office of the President event. */
     caption: string;
   };
+  /** Agency contact details for the adoption page. Empty fields render nothing. */
+  agencyPhone?: string;
+  agencyEmail?: string;
+  agencyAddress?: string;
+  /**
+   * Adoption and foster care steps, in order, exactly as the agency approves
+   * them. Empty: the "How it works" section is not shown. Never invent these.
+   */
+  adoptionSteps?: string[];
 }
 
 export const SITE_CONTENT: SiteContent = {
@@ -29,6 +38,10 @@ export const SITE_CONTENT: SiteContent = {
     name: "", // to be supplied
     caption: "", // to be supplied
   },
+  agencyPhone: "", // to be supplied by the CPA
+  agencyEmail: "", // to be supplied by the CPA
+  agencyAddress: "", // to be supplied by the CPA
+  adoptionSteps: [], // official process to be supplied; see the adoption research workstream
 };
 
 /** Caption for the Office of the President slide: the approved caption, else the name, else nothing. */
