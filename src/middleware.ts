@@ -5,14 +5,19 @@ import { NextResponse, type NextRequest } from "next/server";
 // here; the pages still verify the session and role (FamilyGate).
 const SESSION_COOKIE = "aegis_session";
 
+// Behind a reverse proxy, req.nextUrl reports the internal address, so the
+// public origin is rebuilt from x-forwarded-* (as the logout route does).
+function publicOrigin(req: NextRequest): string {
+  const proto = req.headers.get("x-forwarded-proto")?.split(",")[0].trim() || req.nextUrl.protocol.replace(":", "");
+  const host = req.headers.get("x-forwarded-host")?.split(",")[0].trim() || req.headers.get("host") || req.nextUrl.host;
+  return `${proto}://${host}`;
+}
+
 export function middleware(req: NextRequest) {
   if (req.cookies.has(SESSION_COOKIE)) return NextResponse.next();
-  const url = req.nextUrl.clone();
-  const next = req.nextUrl.pathname + req.nextUrl.search;
-  url.pathname = "/login";
-  url.search = "";
+  const url = new URL("/login", publicOrigin(req));
   url.searchParams.set("role", "PARENT");
-  url.searchParams.set("next", next);
+  url.searchParams.set("next", req.nextUrl.pathname + req.nextUrl.search);
   return NextResponse.redirect(url);
 }
 

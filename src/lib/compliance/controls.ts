@@ -48,8 +48,8 @@ export interface ControlSeed {
 
 export const CONTROL_CATALOG: ControlSeed[] = [
   // ─── Data protection ─────────────────────────────────────────────
-  { framework: "DATA_PROTECTION", controlCode: "DP-01", title: "Personal data inventory", description: "Every field holding personal data is listed with its purpose and retention period.", implementationStatus: "IMPLEMENTED", notes: "See Data map." },
-  { framework: "DATA_PROTECTION", controlCode: "DP-02", title: "Masking in logs", description: "Names, emails and phone numbers are masked before they are written to the audit log.", implementationStatus: "IMPLEMENTED" },
+  { framework: "DATA_PROTECTION", controlCode: "DP-01", title: "Personal data inventory", description: "Fields holding personal data are listed with the reason held and retention period.", implementationStatus: "PLACEHOLDER", notes: "Licensing, subsidy and account fields listed. Adoption, referral and protection fields still to add." },
+  { framework: "DATA_PROTECTION", controlCode: "DP-02", title: "Masking in logs", description: "Personal values recorded inside audit entries are masked or hidden before they are written.", implementationStatus: "IMPLEMENTED", notes: "The signed-in user's email is kept, so each entry shows who acted." },
   { framework: "DATA_PROTECTION", controlCode: "DP-03", title: "Encryption of stored personal data", description: "Field-level encryption of personal data in the database.", implementationStatus: "PLANNED", notes: "Not in place in this demo. The code has a placeholder only." },
   { framework: "DATA_PROTECTION", controlCode: "DP-04", title: "Requests to see or correct personal data", description: "A way for a person to ask for a copy of, or a correction to, their data.", implementationStatus: "PLANNED" },
   { framework: "DATA_PROTECTION", controlCode: "DP-05", title: "Retention schedule", description: "How long each kind of record is kept, and what happens after.", implementationStatus: "PLACEHOLDER", notes: "Schedule recorded; no automatic clean-up yet." },

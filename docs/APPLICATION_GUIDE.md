@@ -83,7 +83,8 @@ PROVISIONAL → re-assessment → LICENSED (same number);  LICENSED / PROVISIONA
 2. **Officer** (`/regulator/applications/[id]`): starts the review, accepts or rejects each document,
    and can request documents (the provider resubmits). Then records the Fire Service and public
    health checks; when both pass the centre is registered.
-3. **Officer** schedules the assessment and assigns an inspector.
+3. **Officer** schedules the assessment and assigns an inspector who covers the region (or an
+   inspector schedules it for themselves).
 4. **Inspector** (`/inspector/assessments/[id]`) records findings against the Minimum Standards and an
    outcome: passed, or passed with deficiencies (compliance notice), or failed.
 5. **Officer** issues a full licence (from "Assessment complete") or a provisional licence (from
@@ -183,8 +184,9 @@ Security and audit (`/admin/compliance`):
 
 ## 5. Security gates
 
-- Every API route starts with `requireRole([...])`, then checks ownership or region before reading the
-  record; failures return 401, 403 or 404.
+- Every API route except the public sign-in, registration and sign-out routes starts with
+  `requireRole([...])`, then checks ownership or region before reading the record; failures return
+  401, 403 or 404.
 - Status changes go through the transition table; transitions that create records (submit, schedule
   assessment, issue licence, record outcome) only happen through their own endpoints.
 - `?next=` after sign-in accepts only same-site paths starting with a single `/` (`src/lib/safe-next.ts`);

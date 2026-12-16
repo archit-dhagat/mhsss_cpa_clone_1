@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Lock } from "lucide-react";
 import { getSession } from "@/lib/session";
-import { safeNext, withNext } from "@/lib/safe-next";
+import { nextForHome, safeNext, withNext } from "@/lib/safe-next";
 import { AuthShell } from "@/components/AuthShell";
 import { PHOTOS } from "@/components/landing/photos";
 import { InfoTip } from "@/components/ui/InfoTip";
@@ -46,7 +46,7 @@ export default async function LoginPage({
     redirect(`/api/auth/logout?to=${encodeURIComponent(withNext(`/login?role=${searchParams.role}`, next))}`);
   }
   if (session) {
-    redirect(next ?? homeFor(session.role));
+    redirect(nextForHome(next, homeFor(session.role)) ?? homeFor(session.role));
   }
 
   const demoMode = process.env.DEMO_MODE === "true";

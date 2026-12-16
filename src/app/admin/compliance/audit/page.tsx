@@ -35,6 +35,13 @@ const RESOURCE_LABEL: Record<string, string> = {
   License: "Licence",
   User: "Account",
   CapsApplication: "Subsidy case",
+  AdoptionApplication: "Adoption case",
+  AdoptionBoardDecision: "Adoption board decision",
+  AdoptionCourtOrder: "Adoption court order",
+  AdoptionHomeStudy: "Adoption home study",
+  AdoptionNote: "Adoption note",
+  ChildReferral: "Referral",
+  ProtectionCase: "Protection case",
 };
 
 export default async function AuditLogPage() {

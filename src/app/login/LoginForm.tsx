@@ -6,7 +6,7 @@ import { AlertCircle, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
-import { safeNext } from "@/lib/safe-next";
+import { nextForHome } from "@/lib/safe-next";
 
 export function LoginForm({ error, next }: { error?: string; next?: string | null }) {
   const router = useRouter();
@@ -37,7 +37,8 @@ export function LoginForm({ error, next }: { error?: string; next?: string | nul
         setBusy(false);
         return;
       }
-      router.push(safeNext(next) ?? (data.redirectTo || "/applicant"));
+      const home = data.redirectTo || "/applicant";
+      router.push(nextForHome(next, home) ?? home);
       router.refresh();
     } catch {
       setErr("We could not reach the service. Check your connection and try again.");

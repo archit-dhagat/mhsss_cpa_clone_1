@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     template: `%s · ${BRAND.product}`,
   },
   description:
-    "Find a licensed day care centre, apply to register and licence a centre, and apply for the working-parent childcare subsidy. A service of the Childcare and Protection Agency, Ministry of Human Services and Social Security, Guyana.",
+    "Find a licensed day care centre, apply to register and license a centre, and apply for the working-parent childcare subsidy. A service of the Childcare and Protection Agency, Ministry of Human Services and Social Security, Guyana.",
   applicationName: BRAND.product,
 };
 

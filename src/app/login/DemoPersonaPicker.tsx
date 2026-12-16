@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, Building2, ClipboardCheck, Landmark, Loader2, Settings2, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Badge } from "@/components/ui/badge";
-import { safeNext } from "@/lib/safe-next";
+import { nextForHome } from "@/lib/safe-next";
 import { InfoTip } from "@/components/ui/InfoTip";
 
 export interface DemoPersona {
@@ -57,7 +57,8 @@ export function DemoPersonaPicker({
         setPending(null);
         return;
       }
-      router.push(safeNext(next) ?? (data.redirectTo || "/"));
+      const home = data.redirectTo || "/";
+      router.push(nextForHome(next, home) ?? home);
       router.refresh();
     } catch {
       setError("We could not reach the service. Check your connection and try again.");

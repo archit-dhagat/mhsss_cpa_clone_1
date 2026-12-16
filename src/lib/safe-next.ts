@@ -16,6 +16,18 @@ export function safeNext(v: string | null | undefined): string | null {
   }
 }
 
+/**
+ * The return path to use after signing in as a user whose home is `home`.
+ * Adoption and foster pages are for parent / guardian accounts only, so a
+ * non-parent account goes home instead of to the "use a family account" gate.
+ */
+export function nextForHome(next: string | null | undefined, home: string): string | null {
+  const n = safeNext(next);
+  if (!n) return null;
+  if (n.startsWith("/adoption/") && home !== "/parent") return null;
+  return n;
+}
+
 /** `/login?role=PARENT&next=...` style link with a validated return path. */
 export function withNext(href: string, next: string | null | undefined): string {
   const n = safeNext(next);
