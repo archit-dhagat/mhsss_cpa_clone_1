@@ -39,15 +39,26 @@ export interface CentreSearchResult {
   } | null;
 }
 
+/**
+ * A licence the public may see: ACTIVE (never revoked) and not past its
+ * expiry date. Licence validity is computed on read (see licence-status.ts),
+ * so an expired provisional (or full) licence still stored as ACTIVE is
+ * filtered out here.
+ */
+function publicLicenceWhere(now: Date = new Date()): Prisma.LicenseWhereInput {
+  return { status: "ACTIVE", expiresAt: { gt: now } };
+}
+
 /** Licensed (active licence, active facility) centres, filterable by region and name. */
 export async function searchLicensedCentres(params: CentreSearchParams = {}): Promise<CentreSearchResult[]> {
   const q = params.q?.trim();
   const region = params.region ? parseRegion(params.region) : undefined;
   if (params.region && !region) return []; // unknown region: no results, not all regions
 
+  const live = publicLicenceWhere();
   const where: Prisma.FacilityWhereInput = {
     status: "ACTIVE",
-    licenses: { some: { status: "ACTIVE" } },
+    licenses: { some: live },
     ...(region ? { regionId: region.id } : {}),
     ...(params.type && isLicenceType(params.type) ? { licenseType: params.type } : {}),
     ...(params.centreOfExcellence ? { centreOfExcellence: true } : {}),
@@ -67,7 +78,7 @@ export async function searchLicensedCentres(params: CentreSearchParams = {}): Pr
     take: Math.min(Math.max(params.take ?? 100, 1), 500),
     include: {
       region: true,
-      licenses: { where: { status: "ACTIVE" }, orderBy: { issuedAt: "desc" }, take: 1 },
+      licenses: { where: live, orderBy: { issuedAt: "desc" }, take: 1 },
     },
   });
 
@@ -101,7 +112,7 @@ export async function regionsWithCentreCounts() {
     prisma.region.findMany({ orderBy: { number: "asc" } }),
     prisma.facility.groupBy({
       by: ["regionId"],
-      where: { status: "ACTIVE", licenses: { some: { status: "ACTIVE" } } },
+      where: { status: "ACTIVE", licenses: { some: publicLicenceWhere() } },
       _count: { _all: true },
     }),
   ]);
@@ -115,13 +126,14 @@ export interface CentreDetail extends CentreSearchResult {
   lastAssessment: { completedAt: Date; outcome: string | null } | null;
 }
 
-/** One licensed centre for the public detail page; null unless it has an active licence. */
+/** One licensed centre for the public detail page; null unless it has a current (unexpired, unrevoked) licence. */
 export async function getLicensedCentre(id: string): Promise<CentreDetail | null> {
+  const live = publicLicenceWhere();
   const f = await prisma.facility.findFirst({
-    where: { id, status: "ACTIVE", licenses: { some: { status: "ACTIVE" } } },
+    where: { id, status: "ACTIVE", licenses: { some: live } },
     include: {
       region: true,
-      licenses: { where: { status: "ACTIVE" }, orderBy: { issuedAt: "desc" }, take: 1 },
+      licenses: { where: live, orderBy: { issuedAt: "desc" }, take: 1 },
       applications: {
         select: {
           inspections: {

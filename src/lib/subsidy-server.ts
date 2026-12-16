@@ -44,14 +44,13 @@ export async function getSubsidyTerms(): Promise<{ perChild: number; months: num
   return { perChild, months };
 }
 
-/** Licensed = active facility with an active licence (same rule as the public directory). */
-export const LICENSED_CENTRE: Prisma.FacilityWhereInput = {
-  status: "ACTIVE",
-  licenses: { some: { status: "ACTIVE" } },
-};
+/** Licensed = active facility with a current (unrevoked, unexpired) licence: same rule as the public directory. */
+export function licensedCentreWhere(now: Date = new Date()): Prisma.FacilityWhereInput {
+  return { status: "ACTIVE", licenses: { some: { status: "ACTIVE", expiresAt: { gt: now } } } };
+}
 
 export async function findLicensedCentre(id: string) {
-  return prisma.facility.findFirst({ where: { id, ...LICENSED_CENTRE }, include: { region: true } });
+  return prisma.facility.findFirst({ where: { id, ...licensedCentreWhere() }, include: { region: true } });
 }
 
 /** Load one case within the session's scope, with everything the case pages show. */
