@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { destroySession } from "@/lib/session";
+import { safeNext } from "@/lib/safe-next";
 
 // PUBLIC route (allow-list exception): clearing a session needs no role.
 
@@ -8,8 +9,8 @@ import { destroySession } from "@/lib/session";
 // x-forwarded-*, req.url reports the internal `http://localhost:3000`
 // address and the browser ends up on a dead URL.
 function destinationFor(req: NextRequest): URL {
-  const requested = req.nextUrl.searchParams.get("to");
-  const path = requested && requested.startsWith("/") ? requested : "/login";
+  // Same-site relative paths only ("//host" would be an open redirect).
+  const path = safeNext(req.nextUrl.searchParams.get("to")) ?? "/login";
   const proto =
     req.headers.get("x-forwarded-proto")?.split(",")[0].trim() ??
     req.nextUrl.protocol.replace(":", "") ??

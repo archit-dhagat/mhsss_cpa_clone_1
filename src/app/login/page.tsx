@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Lock } from "lucide-react";
 import { getSession } from "@/lib/session";
+import { safeNext, withNext } from "@/lib/safe-next";
 import { AuthShell } from "@/components/AuthShell";
 import { PHOTOS } from "@/components/landing/photos";
 import { InfoTip } from "@/components/ui/InfoTip";
@@ -35,16 +36,17 @@ const ROLE_HEADING: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: { role?: string; error?: string };
+  searchParams: { role?: string; error?: string; next?: string };
 }) {
   const session = await getSession();
+  const next = safeNext(searchParams.next);
   // If a role hint is in the URL and it differs from the current session,
   // the user is intentionally switching personas — log out and come back here.
   if (session && searchParams.role && session.role !== searchParams.role) {
-    redirect(`/api/auth/logout?to=${encodeURIComponent(`/login?role=${searchParams.role}`)}`);
+    redirect(`/api/auth/logout?to=${encodeURIComponent(withNext(`/login?role=${searchParams.role}`, next))}`);
   }
   if (session) {
-    redirect(homeFor(session.role));
+    redirect(next ?? homeFor(session.role));
   }
 
   const demoMode = process.env.DEMO_MODE === "true";
@@ -63,7 +65,7 @@ export default async function LoginPage({
       <h1 className="mt-1 text-display-sm">{role ? ROLE_HEADING[role] : "Sign in"}</h1>
 
       <div className="mt-6">
-        <LoginForm error={searchParams.error} />
+        <LoginForm error={searchParams.error} next={next} />
         <p className="mt-3 text-sm text-muted">Your details are kept private.</p>
       </div>
 
@@ -71,7 +73,7 @@ export default async function LoginPage({
         <p className="mt-4 text-base text-ink-700">
           New here?{" "}
           <Link
-            href={role === "PARENT" ? "/register?as=PARENT" : role === "APPLICANT" ? "/register?as=APPLICANT" : "/register"}
+            href={withNext(role === "PARENT" ? "/register?as=PARENT" : role === "APPLICANT" ? "/register?as=APPLICANT" : "/register", next)}
             className="inline-flex min-h-[3rem] items-center font-semibold text-brand-700 underline underline-offset-4 hover:no-underline"
           >
             Create an account
@@ -79,7 +81,7 @@ export default async function LoginPage({
         </p>
       )}
 
-      {demoMode && <DemoPersonaPicker personas={DEMO_PERSONAS} password={DEMO_PASSWORD} highlight={role} />}
+      {demoMode && <DemoPersonaPicker personas={DEMO_PERSONAS} password={DEMO_PASSWORD} highlight={role} next={next} />}
     </AuthShell>
   );
 }

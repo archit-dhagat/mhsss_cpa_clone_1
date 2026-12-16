@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, Building2, Check, Info, Users } from "lucide-react";
+import { AlertCircle, Building2, Check, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
+import { safeNext } from "@/lib/safe-next";
 
 type RoleChoice = "APPLICANT" | "PARENT";
 
@@ -17,9 +18,10 @@ export function RegisterForm() {
   const router = useRouter();
   const params = useSearchParams();
   const hinted = params.get("as");
-  // Adoption and foster care accounts are not built yet: say so, and offer a parent account.
+  // Adoption / foster intent: a parent account, then straight to the application form.
   const intent = params.get("intent");
   const familyIntent = intent === "adoption" || intent === "foster";
+  const next = safeNext(params.get("next")) ?? (familyIntent ? `/adoption/apply?type=${intent}` : null);
   const initialRole: RoleChoice =
     familyIntent || hinted === "PARENT" || hinted === "parent" ? "PARENT" : "APPLICANT";
 
@@ -53,7 +55,10 @@ export function RegisterForm() {
         setBusy(false);
         return;
       }
-      router.push(data.redirectTo ?? (role === "PARENT" ? "/parent" : "/applicant"));
+      const home = data.redirectTo ?? (role === "PARENT" ? "/parent" : "/applicant");
+      // Adoption pages are for parent / guardian accounts only.
+      const target = next && (role === "PARENT" || !next.startsWith("/adoption")) ? next : home;
+      router.push(target);
       router.refresh();
     } catch {
       setErr("We could not reach the service. Check your connection and try again.");
@@ -63,15 +68,6 @@ export function RegisterForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      {familyIntent && (
-        <div
-          role="note"
-          className="flex items-start gap-3 rounded-md border border-info-200 bg-info-50 px-4 py-3 text-base text-info-700"
-        >
-          <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          <span>Adoption and foster care accounts are coming soon.</span>
-        </div>
-      )}
       {err && (
         <div
           role="alert"

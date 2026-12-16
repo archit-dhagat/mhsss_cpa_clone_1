@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { FilePlus, FileText, HeartHandshake, HelpCircle, Home, ListChecks, LogIn, Search, UserPlus } from "lucide-react";
+import { FilePlus, HandCoins, HeartHandshake, HelpCircle, Home, LogIn, Search, UserPlus } from "lucide-react";
 import { getSession } from "@/lib/session";
+import { withNext } from "@/lib/safe-next";
 import { AppShell } from "@/components/AppShell";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
 
@@ -11,19 +12,22 @@ import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
  */
 export async function FamilyGate({ children, intent }: { children: React.ReactNode; intent: "apply" | "track" }) {
   const session = await getSession();
+  // Signed-out visitors are sent to /login?next=… by src/middleware.ts; this
+  // prompt covers an expired session or a signed-in non-parent account.
+  const loginHref = withNext("/login?role=PARENT", `/adoption/${intent}`);
 
   if (session?.role === "PARENT") {
     return (
       <AppShell
         session={session}
-        brandLine="Family Portal"
+        brandLine="Parent portal"
         nav={[
-          { href: "/parent", label: "Dashboard", icon: <Home className="h-4 w-4" /> },
-          { href: "/parent/caps", label: "Family subsidy", icon: <FileText className="h-4 w-4" /> },
-          { href: "/adoption/apply", label: "Adopt or foster", icon: <FilePlus className="h-4 w-4" /> },
-          { href: "/adoption/track", label: "My applications", icon: <ListChecks className="h-4 w-4" /> },
-          { href: "/search", label: "Find a provider", icon: <Search className="h-4 w-4" /> },
-          { href: "/parent/help", label: "Help & resources", icon: <HelpCircle className="h-4 w-4" /> },
+          { href: "/parent", label: "Home", icon: <Home className="h-4 w-4" /> },
+          { href: "/parent/subsidy", label: "Subsidy", icon: <HandCoins className="h-4 w-4" /> },
+          { href: "/adoption/track", label: "Adoption and foster care", icon: <HeartHandshake className="h-4 w-4" /> },
+          { href: "/adoption/apply", label: "Apply to adopt or foster", icon: <FilePlus className="h-4 w-4" /> },
+          { href: "/search", label: "Find a centre", icon: <Search className="h-4 w-4" /> },
+          { href: "/parent/help", label: "Help", icon: <HelpCircle className="h-4 w-4" /> },
         ]}
       >
         {children}
@@ -46,14 +50,14 @@ export async function FamilyGate({ children, intent }: { children: React.ReactNo
         ) : null}
         <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
           <Link
-            href={session ? `/api/auth/logout?to=${encodeURIComponent("/login?role=PARENT")}` : "/login?role=PARENT"}
+            href={session ? `/api/auth/logout?to=${encodeURIComponent(loginHref)}` : loginHref}
             className="btn-primary w-full sm:w-auto"
           >
             <LogIn className="h-5 w-5" aria-hidden="true" />
             Sign in
           </Link>
           {!session && (
-            <Link href="/register?as=PARENT" className="btn-outline w-full sm:w-auto">
+            <Link href={withNext("/register?as=PARENT", `/adoption/${intent}`)} className="btn-outline w-full sm:w-auto">
               <UserPlus className="h-5 w-5" aria-hidden="true" />
               Create account
             </Link>
