@@ -7,9 +7,9 @@ import type { Tone } from "./adoption-statuses";
 export const PROTECTION_STATUSES = [
   { value: "INTAKE", label: "Intake", tone: "info" },
   { value: "INVESTIGATING", label: "Investigating", tone: "warn" },
-  { value: "SUPPORT", label: "Support at home", tone: "brand" },
-  { value: "FOSTER", label: "Foster placement", tone: "gold" },
-  { value: "CHILDRENS_HOME", label: "Children's home", tone: "gold" },
+  { value: "SUPPORT", label: "Support at home", tone: "success" },
+  { value: "FOSTER", label: "Foster placement", tone: "brand" },
+  { value: "CHILDRENS_HOME", label: "Children's home", tone: "brand" },
   { value: "CLOSED", label: "Closed", tone: "neutral" },
 ] as const satisfies readonly { value: string; label: string; tone: Tone }[];
 
