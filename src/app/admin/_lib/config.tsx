@@ -1,7 +1,6 @@
 // Server-only: reads the GY StateConfig rows for the admin pages.
 import { prisma } from "@/lib/db";
 import { Badge } from "@/components/ui/badge";
-import { fmtDate } from "@/lib/format";
 
 export interface ConfigRow {
   domain: string;
@@ -46,11 +45,10 @@ export function ConfigList({ rows }: { rows: DisplayRow[] }) {
     <dl className="divide-y divide-line">
       {rows.map((r) => (
         <div key={r.label} className="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6">
-          <dt className="text-base text-foreground">{r.label}</dt>
-          <dd className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <dt className="text-base text-foreground sm:min-w-0 sm:flex-1">{r.label}</dt>
+          <dd className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
             <span className="tabular text-lg font-semibold text-foreground">{r.value}</span>
             {r.illustrative && <IllustrativeBadge />}
-            {r.updatedAt && <span className="text-sm text-muted">· {fmtDate(r.updatedAt)}</span>}
           </dd>
         </div>
       ))}
@@ -81,7 +79,7 @@ export function ConfigSection({
 /** Shown on any page that lists placeholder values. */
 export function IllustrativeNote() {
   return (
-    <p className="flex flex-wrap items-center gap-2 rounded-lg border border-gold-200 bg-gold-50 px-4 py-3 text-base text-gold-800">
+    <p className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink-700">
       <IllustrativeBadge /> Placeholder value, to confirm with the CPA.
     </p>
   );
