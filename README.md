@@ -49,6 +49,41 @@ Requires Node.js 20+ and Docker.
    npm run dev          # http://localhost:4000
    ```
 
+## Run the demo
+
+Quick start on a fresh machine (Node.js 20+, Docker). Replace `<password>` with a password of your own.
+
+```bash
+# 1. Postgres in Docker on port 5433
+docker run -d --name mhss-childcare-db \
+  -e POSTGRES_USER=cpa -e POSTGRES_PASSWORD=<password> -e POSTGRES_DB=mhss_childcare \
+  -p 5433:5432 postgres:16-alpine
+
+# 2. Configuration: copy, then edit DATABASE_URL and SESSION_SECRET
+cp .env.example .env
+#   DATABASE_URL="postgresql://cpa:<password>@localhost:5433/mhss_childcare"
+#   SESSION_SECRET=<output of: node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))">
+#   DEMO_MODE=true      (one-click demo sign-in on /login)
+
+# 3. Install, create the tables, load demo data, start
+npm ci
+npm run db:push
+npm run db:seed
+npm run dev          # http://localhost:4000
+```
+
+Check it works (with the dev server running, in a second terminal):
+
+```bash
+npm test                                      # unit tests, no database needed
+BASE_URL=http://localhost:4000 npm run smoke  # end-to-end checks against the running server
+npm run db:reset                              # the smoke test adds records: reset before the demo
+```
+
+Production-style run: `npm run build && npm start` (http://localhost:3000). In production the session
+cookie is `Secure`, so sign-in needs HTTPS (or `localhost`); set `APP_URL` to the public address when
+running behind a reverse proxy.
+
 ## Commands
 
 | Command | What it does |
@@ -59,8 +94,10 @@ Requires Node.js 20+ and Docker.
 | `npm run db:seed` | Load demo data. Safe to re-run: it clears and reloads the demo rows |
 | `npm run db:reset` | Force-reset the database, then seed (destructive) |
 | `npm run db:studio` | Prisma Studio |
+| `npm test` | Unit tests (vitest, no database) |
+| `npm run smoke` | End-to-end smoke test against a running server (`BASE_URL`, default http://localhost:4018); writes demo records |
 
-There is no test or lint script. `npx tsc --noEmit` type-checks the project.
+There is no lint script. `npx tsc --noEmit` type-checks the project, and `npm run build` type-checks too.
 
 ## Demo logins
 

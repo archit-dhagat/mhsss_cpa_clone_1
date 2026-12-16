@@ -5,6 +5,7 @@ import { requireRole } from "@/lib/session";
 import { CASE_STAFF_ROLES, canStaffAccessRegion, nextReference } from "@/lib/adoption";
 import { CARE_TYPES, REFERRAL_REASONS, REFERRAL_SOURCES } from "@/lib/referrals";
 import { audit, networkContext } from "@/lib/compliance/audit";
+import { REGIONS } from "@/lib/guyana";
 
 const values = <T extends readonly { value: string }[]>(l: T) => l.map((o) => o.value) as [string, ...string[]];
 
@@ -12,7 +13,7 @@ const Schema = z.object({
   childFirstName: z.string().trim().min(1).max(80),
   childSurname: z.string().trim().min(1).max(80),
   childDateOfBirth: z.string().refine((v) => !Number.isNaN(Date.parse(v)) && new Date(v).getTime() <= Date.now(), "Invalid date"),
-  regionId: z.string(),
+  regionId: z.string().refine((r) => REGIONS.some((x) => x.id === r), "Choose a region"),
   careType: z.enum(values(CARE_TYPES)),
   reasonCategory: z.enum(values(REFERRAL_REASONS)),
   referrerSource: z.enum(values(REFERRAL_SOURCES)),

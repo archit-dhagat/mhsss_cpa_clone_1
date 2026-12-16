@@ -5,7 +5,7 @@ import { staffCaseGuard } from "@/lib/adoption";
 import { canTransitionCase, isAdoptionStatus, isEndpointOnly, type AdoptionStatus } from "@/lib/adoption-statuses";
 import { audit, networkContext } from "@/lib/compliance/audit";
 
-const Schema = z.object({ toStatus: z.string(), note: z.string().trim().max(1000).optional() });
+const Schema = z.object({ toStatus: z.string().max(40), note: z.string().trim().max(1000).optional() });
 
 // Generic status change by a CPA officer (own region) or admin. Board
 // decisions and court orders have their own endpoints.

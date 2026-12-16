@@ -5,6 +5,8 @@ import { SignJWT, jwtVerify } from "jose";
 const COOKIE = "aegis_session";
 const TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 const DEV_FALLBACK_SECRET = "dev-only-fallback-secret-do-not-use-in-prod";
+/** Placeholder values that must never sign production sessions (see .env.example). */
+const PLACEHOLDER_SECRETS = ["change-me-to-a-long-random-string", DEV_FALLBACK_SECRET];
 
 /**
  * Resolve the signing secret lazily (not at module load) so `next build`
@@ -15,10 +17,10 @@ let cachedSecret: Uint8Array | null = null;
 function getSecret(): Uint8Array {
   if (cachedSecret) return cachedSecret;
   const fromEnv = process.env.SESSION_SECRET;
-  if (!fromEnv || fromEnv.length < 32) {
+  if (!fromEnv || fromEnv.length < 32 || PLACEHOLDER_SECRETS.includes(fromEnv)) {
     if (process.env.NODE_ENV === "production") {
       throw new Error(
-        "SESSION_SECRET is missing or shorter than 32 characters. Refusing to sign or verify sessions in production."
+        "SESSION_SECRET is missing, shorter than 32 characters or still the example placeholder. Refusing to sign or verify sessions in production."
       );
     }
     if (!fromEnv) {

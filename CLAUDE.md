@@ -11,7 +11,7 @@ of licensed centres. Prisma ORM over **PostgreSQL** (`DATABASE_URL`; local Docke
 - `npm run dev` — dev server on http://localhost:4000 (the Dockerfile serves `npm start` on 3000)
 - `npm run build` / `npm start`
 - `npm run db:push` / `npm run db:seed` (re-runnable) / `npm run db:reset` (destructive: force-resets the DB) / `npm run db:studio`
-- No test or lint script is defined; `npx tsc --noEmit` type-checks.
+- `npm test` (vitest unit tests, no DB) and `npm run smoke` (end-to-end against a running server, `BASE_URL`); no lint script. `npx tsc --noEmit` and `npm run build` type-check.
 
 ## Layout
 

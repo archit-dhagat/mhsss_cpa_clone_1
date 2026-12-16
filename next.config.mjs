@@ -12,10 +12,9 @@ const nextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "10mb" },
   },
-  // Production-build escape hatches.  Dev server already validates these.
-  // Real production would clean up the underlying type/lint issues; for the
-  // MVP demo we ship what the dev server has been serving cleanly.
-  typescript: { ignoreBuildErrors: true },
+  // Builds type-check the project (tsc is clean). ESLint is not configured
+  // in this repo, so lint is still skipped during builds.
+  typescript: { ignoreBuildErrors: false },
   eslint: { ignoreDuringBuilds: true },
 };
 

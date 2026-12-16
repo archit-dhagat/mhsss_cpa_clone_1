@@ -6,8 +6,8 @@ import { audit, networkContext } from "@/lib/compliance/audit";
 // PUBLIC route (allow-list exception): anyone may attempt to sign in.
 
 const Schema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1),
+  email: z.string().trim().email().max(160),
+  password: z.string().min(1).max(200),
 });
 
 export async function POST(req: NextRequest) {

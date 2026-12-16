@@ -11,6 +11,7 @@ import {
   SUBSIDY_STATUS_LABEL,
 } from "@/lib/subsidy";
 import { canDecideCase, findLicensedCentre, getSubsidyTerms } from "@/lib/subsidy-server";
+import { audit, networkContext } from "@/lib/compliance/audit";
 
 const Schema = z
   .object({
@@ -40,9 +41,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     where: { id: params.id },
     include: { chosenFacility: { select: { id: true, regionId: true } }, _count: { select: { children: true } } },
   });
-  if (!c) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (!canDecideCase(session, c.chosenFacility?.regionId)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  // Out of region looks the same as missing (no existence leak).
+  if (!c || !canDecideCase(session, c.chosenFacility?.regionId)) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
   const from = normaliseSubsidyStatus(c.status);
@@ -115,6 +116,21 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (res.count !== 1) {
     return NextResponse.json({ error: "This case was changed by someone else. Reload and try again." }, { status: 409 });
   }
+
+  await audit({
+    action: "DECISION",
+    resourceType: "CapsApplication",
+    resourceId: c.id,
+    actorId: session.userId,
+    actorEmail: session.email,
+    actorRole: session.role,
+    classification: "PII",
+    before: { status: from },
+    after: { status: to, ...(typeof data.awardTotalGyd === "number" ? { awardTotalGyd: data.awardTotalGyd } : {}) },
+    context: { caseNumber: c.caseNumber },
+    ...networkContext(req),
+    frameworks: ["AUDIT"],
+  });
 
   return NextResponse.json({ ok: true, status: to });
 }

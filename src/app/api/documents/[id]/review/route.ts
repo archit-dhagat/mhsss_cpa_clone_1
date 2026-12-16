@@ -7,7 +7,7 @@ import { audit, networkContext } from "@/lib/compliance/audit";
 
 const Schema = z.object({
   status: z.enum(["ACCEPTED", "REJECTED"]),
-  reviewerNote: z.string().nullable().optional(),
+  reviewerNote: z.string().max(1000).nullable().optional(),
 });
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {

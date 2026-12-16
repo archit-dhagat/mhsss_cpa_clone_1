@@ -121,6 +121,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
   const [collapsed, setCollapsed] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const signOutRef = useRef<HTMLFormElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   // Normalise to sectioned nav
   const sections: NavSection[] = useMemo(() => (isSectioned(nav) ? nav : [{ items: nav }]), [nav]);
@@ -204,6 +205,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
       <header className="sticky top-0 z-40 bg-masthead text-masthead-fg shadow-sm">
         <div className="flex h-16 items-center gap-1.5 px-2 sm:gap-3 sm:px-4 lg:px-5">
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setMobileOpen(true)}
             className={cn(MASTHEAD_BTN, "gap-2 px-2.5 text-[0.9375rem] font-medium lg:hidden")}
@@ -216,7 +218,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
 
           <Link
             href="/"
-            className="flex min-h-[3rem] min-w-0 shrink items-center rounded-md pr-1"
+            className="flex min-h-[3rem] min-w-0 shrink items-center rounded-md pr-1 md:shrink-0"
             aria-label="Childcare Portal home"
           >
             <BrandMark variant="product" size="sm" compact className="sm:hidden" />
@@ -224,11 +226,11 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
             <BrandMark variant="agency" size="sm" className="hidden xl:inline-flex" />
           </Link>
 
-          <span className="ml-1 hidden shrink-0 items-center rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-sm font-medium text-brand-800 md:inline-flex">
+          <span className="ml-1 hidden shrink-0 items-center rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-sm font-medium text-brand-800 2xl:inline-flex">
             {brandLine}
           </span>
 
-          <form action="/search" method="get" role="search" className="ml-auto hidden w-full max-w-xs md:block lg:max-w-sm">
+          <form action="/search" method="get" role="search" className="ml-auto hidden w-full min-w-0 max-w-xs md:block lg:max-w-sm">
             <label htmlFor="shell-search" className="sr-only">
               Search licensed centres
             </label>
@@ -243,7 +245,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
                 name="q"
                 type="search"
                 autoComplete="off"
-                placeholder="Search licensed centres"
+                placeholder="Search centres"
                 data-own-focus=""
                 className="h-12 w-full rounded-md border border-line-strong bg-sunken pl-11 pr-4 text-base text-foreground transition-colors placeholder:text-ink-500 hover:border-ink-400 focus:border-focus focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus/25"
               />
@@ -416,7 +418,15 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
       {/* Off-canvas navigation (mobile)                                      */}
       {/* ------------------------------------------------------------------ */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="lg:hidden">
+        <SheetContent
+          side="left"
+          className="lg:hidden"
+          onCloseAutoFocus={(e) => {
+            // Return focus to the Menu button (it is not a Radix trigger).
+            e.preventDefault();
+            menuButtonRef.current?.focus();
+          }}
+        >
           <SheetHeader>
             <SheetTitle asChild>
               <div>
@@ -440,7 +450,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
                   name="q"
                   type="search"
                   autoComplete="off"
-                  placeholder="Search licensed centres"
+                  placeholder="Search centres"
                   className="input pl-11"
                 />
               </div>

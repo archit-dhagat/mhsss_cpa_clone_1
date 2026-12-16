@@ -1,33 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { destroySession } from "@/lib/session";
 import { safeNext } from "@/lib/safe-next";
+import { redirectLocation } from "@/lib/public-origin";
 
 // PUBLIC route (allow-list exception): clearing a session needs no role.
 
-// Build a redirect URL that respects the reverse proxy in front of us
-// (Azure Container Apps, Cloudflare, etc.).  Without trusting
-// x-forwarded-*, req.url reports the internal `http://localhost:3000`
-// address and the browser ends up on a dead URL.
-function destinationFor(req: NextRequest): URL {
-  // Same-site relative paths only ("//host" would be an open redirect).
+// Redirect to a validated same-site path. The Location is relative (or on
+// APP_URL when set), never built from Host / x-forwarded-host, so a spoofed
+// header cannot turn sign-out into an open redirect. 303 so a POST is
+// followed by a GET.
+async function signOut(req: NextRequest) {
+  await destroySession();
   const path = safeNext(req.nextUrl.searchParams.get("to")) ?? "/login";
-  const proto =
-    req.headers.get("x-forwarded-proto")?.split(",")[0].trim() ??
-    req.nextUrl.protocol.replace(":", "") ??
-    "https";
-  const host =
-    req.headers.get("x-forwarded-host")?.split(",")[0].trim() ??
-    req.headers.get("host") ??
-    req.nextUrl.host;
-  return new URL(path, `${proto}://${host}`);
+  const res = new NextResponse(null, { status: 303, headers: { Location: redirectLocation(path) } });
+  res.cookies.delete("aegis_session");
+  return res;
 }
 
 export async function POST(req: NextRequest) {
-  await destroySession();
-  return NextResponse.redirect(destinationFor(req));
+  return signOut(req);
 }
 
 export async function GET(req: NextRequest) {
-  await destroySession();
-  return NextResponse.redirect(destinationFor(req));
+  return signOut(req);
 }

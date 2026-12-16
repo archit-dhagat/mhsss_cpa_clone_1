@@ -6,10 +6,11 @@ import { canActOnInspection } from "@/lib/scope";
 import { applyStatusSideEffects } from "@/lib/licensing";
 import type { AppStatus } from "@/lib/statuses";
 import { OUTCOME_LABEL } from "@/lib/standards";
+import { audit, networkContext } from "@/lib/compliance/audit";
 
 const Schema = z.object({
   outcome: z.enum(["PASSED", "PASSED_WITH_DEFICIENCIES", "FAILED"]),
-  note: z.string().optional(),
+  note: z.string().max(2000).optional(),
 });
 
 // Assessment outcome → application status:
@@ -73,6 +74,21 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       },
     });
     await applyStatusSideEffects(tx, insp.application.id, next);
+  });
+
+  await audit({
+    action: "DECISION",
+    resourceType: "Inspection",
+    resourceId: insp.id,
+    actorId: session.userId,
+    actorEmail: session.email,
+    actorRole: session.role,
+    classification: "INTERNAL",
+    before: { status: insp.application.status },
+    after: { status: next, outcome },
+    context: { applicationId: insp.application.id },
+    ...networkContext(req),
+    frameworks: ["AUDIT"],
   });
 
   return NextResponse.json({ ok: true, status: next });
