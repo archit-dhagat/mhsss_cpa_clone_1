@@ -1,6 +1,6 @@
+import { pageSession } from "@/app/regulator/_lib/session";
 import { AlertTriangle, Banknote, Scale, CheckCircle2 } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
 import { adverseActionScope } from "@/lib/scope";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { findRegion } from "@/lib/guyana";
@@ -12,7 +12,7 @@ import { actionLabel, caseStatusLabel } from "./labels";
 export const dynamic = "force-dynamic";
 
 export default async function CompliancePage() {
-  const session = (await getSession())!;
+  const session = await pageSession();
   const cases = await prisma.adverseAction.findMany({
     where: adverseActionScope(session),
     orderBy: { createdAt: "desc" },

@@ -1,6 +1,6 @@
+import { pageSession } from "@/app/regulator/_lib/session";
 import { Inbox, Flame, CalendarClock, Hourglass, ScrollText } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
 import { applicationScope, inspectionScope, licenceScope } from "@/lib/scope";
 import { findRegion } from "@/lib/guyana";
 import { StatTile } from "@/components/ui/stat-tile";
@@ -11,7 +11,7 @@ import { loadQueue } from "./_lib/queue";
 export const dynamic = "force-dynamic";
 
 export default async function OfficerDashboard() {
-  const session = (await getSession())!;
+  const session = await pageSession();
   const scope = applicationScope(session);
   const now = new Date();
   const warnBy = new Date(now.getTime() + PROVISIONAL_WARN_DAYS * 24 * 60 * 60 * 1000);

@@ -1,5 +1,5 @@
+import { pageSession } from "@/app/regulator/_lib/session";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
 import { inspectionScope } from "@/lib/scope";
 import { findRegion, licenceTypeLabel } from "@/lib/guyana";
 import { fmtDate, fmtDateTime } from "@/lib/format";
@@ -10,7 +10,7 @@ import { outcomeLabel, OUTCOME_TONE, type AssessmentOutcome } from "@/lib/standa
 export const dynamic = "force-dynamic";
 
 export default async function AssessmentsPage() {
-  const session = (await getSession())!;
+  const session = await pageSession();
   const all = await prisma.inspection.findMany({
     where: inspectionScope(session),
     orderBy: [{ scheduledFor: "asc" }],

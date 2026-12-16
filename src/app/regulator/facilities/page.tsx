@@ -1,5 +1,5 @@
+import { pageSession } from "@/app/regulator/_lib/session";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
 import { facilityScope } from "@/lib/scope";
 import { findRegion, licenceTypeLabel } from "@/lib/guyana";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,7 @@ const FACILITY_STATUS: Record<string, { label: string; tone: "success" | "warn" 
 };
 
 export default async function CentresPage() {
-  const session = (await getSession())!;
+  const session = await pageSession();
   const centres = await prisma.facility.findMany({
     where: facilityScope(session),
     orderBy: { name: "asc" },

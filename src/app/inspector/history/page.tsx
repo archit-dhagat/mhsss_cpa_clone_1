@@ -1,6 +1,6 @@
+import { pageSession } from "@/app/regulator/_lib/session";
 import { CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
 import { inspectionScope } from "@/lib/scope";
 import { StatTile } from "@/components/ui/stat-tile";
 import { AssessmentCards } from "../_lib/AssessmentCards";
@@ -8,7 +8,7 @@ import { AssessmentCards } from "../_lib/AssessmentCards";
 export const dynamic = "force-dynamic";
 
 export default async function CompletedPage() {
-  const session = (await getSession())!;
+  const session = await pageSession();
   const mine = session.role === "ADMIN" ? {} : { inspectorId: session.userId, ...inspectionScope(session) };
   const completed = await prisma.inspection.findMany({
     where: { ...mine, completedAt: { not: null } },

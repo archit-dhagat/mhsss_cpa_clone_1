@@ -1,11 +1,11 @@
-import { getSession } from "@/lib/session";
+import { pageSession } from "@/app/regulator/_lib/session";
 import { WorkQueue } from "@/components/staff/WorkQueue";
 import { loadQueue, groupForStatus } from "../_lib/queue";
 
 export const dynamic = "force-dynamic";
 
 export default async function ApplicationsPage({ searchParams }: { searchParams: { status?: string } }) {
-  const session = (await getSession())!;
+  const session = await pageSession();
   const rows = await loadQueue(session);
   const group = groupForStatus(searchParams.status);
 

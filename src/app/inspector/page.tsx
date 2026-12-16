@@ -1,6 +1,6 @@
+import { pageSession } from "@/app/regulator/_lib/session";
 import { CalendarClock, CalendarDays, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
 import { inspectionScope } from "@/lib/scope";
 import { StatTile } from "@/components/ui/stat-tile";
 import { AssessmentCards } from "./_lib/AssessmentCards";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const appSelect = { select: { centerName: true, licenseType: true, city: true, regionId: true } } as const;
 
 export default async function MyAssessments() {
-  const session = (await getSession())!;
+  const session = await pageSession();
   const mine = session.role === "ADMIN" ? {} : { inspectorId: session.userId, ...inspectionScope(session) };
   const now = new Date();
   const dayEnd = new Date(now);

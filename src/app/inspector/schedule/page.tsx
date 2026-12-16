@@ -1,5 +1,5 @@
+import { pageSession } from "@/app/regulator/_lib/session";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
 import { inspectionScope } from "@/lib/scope";
 import { fmtDate } from "@/lib/format";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -8,7 +8,7 @@ import { AssessmentCards } from "../_lib/AssessmentCards";
 export const dynamic = "force-dynamic";
 
 export default async function SchedulePage() {
-  const session = (await getSession())!;
+  const session = await pageSession();
   const mine = session.role === "ADMIN" ? {} : { inspectorId: session.userId, ...inspectionScope(session) };
   const upcoming = await prisma.inspection.findMany({
     where: { ...mine, completedAt: null },

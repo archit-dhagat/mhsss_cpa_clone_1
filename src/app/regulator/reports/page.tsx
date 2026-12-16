@@ -1,6 +1,6 @@
+import { pageSession } from "@/app/regulator/_lib/session";
 import { Building2, ScrollText, Inbox, ShieldAlert, AlertTriangle, HandCoins } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
 import { adverseActionScope, applicationScope, facilityScope, licenceScope } from "@/lib/scope";
 import { REGIONS } from "@/lib/guyana";
 import { fmtMoney } from "@/lib/format";
@@ -10,7 +10,7 @@ import { RecordList } from "@/components/staff/RecordList";
 export const dynamic = "force-dynamic";
 
 export default async function ReportsPage() {
-  const session = (await getSession())!;
+  const session = await pageSession();
   const [centres, licences, inPipeline, notCleared, openCases, subsidyPaid, byRegion] = await Promise.all([
     prisma.facility.count({ where: { ...facilityScope(session), status: "ACTIVE" } }),
     prisma.license.count({ where: { ...licenceScope(session), status: "ACTIVE" } }),

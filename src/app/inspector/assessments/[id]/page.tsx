@@ -1,8 +1,8 @@
+import { pageSession } from "@/app/regulator/_lib/session";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
 import { canActOnInspection } from "@/lib/scope";
 import { licenceTypeLabel, regionLabel } from "@/lib/guyana";
 import { fmtDateTime } from "@/lib/format";
@@ -13,7 +13,7 @@ import { AssessmentForm } from "./AssessmentForm";
 export const dynamic = "force-dynamic";
 
 export default async function AssessmentPage({ params }: { params: { id: string } }) {
-  const session = (await getSession())!;
+  const session = await pageSession();
   const insp = await prisma.inspection.findUnique({
     where: { id: params.id },
     include: {

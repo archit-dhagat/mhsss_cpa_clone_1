@@ -1,5 +1,5 @@
+import { pageSession } from "@/app/regulator/_lib/session";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
 import { licenceScope } from "@/lib/scope";
 import { findRegion, licenceTypeLabel } from "@/lib/guyana";
 import { fmtDate, fmtMoney } from "@/lib/format";
@@ -10,7 +10,7 @@ import { RecordList } from "@/components/staff/RecordList";
 export const dynamic = "force-dynamic";
 
 export default async function LicencesPage() {
-  const session = (await getSession())!;
+  const session = await pageSession();
   const licences = await prisma.license.findMany({
     where: licenceScope(session),
     orderBy: { issuedAt: "desc" },

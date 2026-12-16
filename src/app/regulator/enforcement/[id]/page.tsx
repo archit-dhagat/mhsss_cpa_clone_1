@@ -1,8 +1,8 @@
+import { pageSession } from "@/app/regulator/_lib/session";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
 import { adverseActionScope } from "@/lib/scope";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { regionLabel } from "@/lib/guyana";
@@ -12,7 +12,7 @@ import { actionLabel, caseStatusLabel } from "../labels";
 export const dynamic = "force-dynamic";
 
 export default async function ComplianceCase({ params }: { params: { id: string } }) {
-  const session = (await getSession())!;
+  const session = await pageSession();
   const c = await prisma.adverseAction.findFirst({
     where: { id: params.id, ...adverseActionScope(session) },
     include: { facility: true, issuer: { select: { name: true } }, findings: true },

@@ -1,8 +1,8 @@
+import { pageSession } from "@/app/regulator/_lib/session";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, Flame, ClipboardCheck, FileText, ScrollText, History, Building2 } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
 import { applicationScope } from "@/lib/scope";
 import { licenceTypeLabel, regionLabel } from "@/lib/guyana";
 import { getConfigNumber } from "@/lib/config";
@@ -20,7 +20,7 @@ import { DocumentReviewList } from "./DocumentReviewList";
 export const dynamic = "force-dynamic";
 
 export default async function ApplicationCaseFile({ params }: { params: { id: string } }) {
-  const session = (await getSession())!;
+  const session = await pageSession();
   const app = await prisma.application.findFirst({
     where: { id: params.id, ...applicationScope(session) },
     include: {
