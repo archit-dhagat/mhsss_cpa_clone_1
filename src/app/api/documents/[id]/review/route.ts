@@ -19,6 +19,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const body = await req.json().catch(() => null);
   const parsed = Schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+  if (parsed.data.status === "REJECTED" && !parsed.data.reviewerNote?.trim()) {
+    return NextResponse.json({ error: "A reason is required" }, { status: 400 });
+  }
 
   const doc = await prisma.document.findUnique({
     where: { id: params.id },
@@ -44,7 +47,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       note:
         parsed.data.status === "ACCEPTED"
           ? `Accepted: ${doc.fileName}`
-          : `Rejected: ${doc.fileName}${parsed.data.reviewerNote ? ` — ${parsed.data.reviewerNote}` : ""}`,
+          : `Returned: ${doc.fileName}${parsed.data.reviewerNote ? ` — ${parsed.data.reviewerNote}` : ""}`,
     },
   });
 

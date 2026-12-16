@@ -3,9 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, X, FileText } from "lucide-react";
-import { findDoc, type LicenseType } from "@/lib/documents";
-import { GenericBadge } from "@/components/StatusBadge";
-import { fmtRelative } from "@/lib/format";
+import { findDoc } from "@/lib/documents";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/components/ui/toast";
+import { ConfirmAction, postJson } from "@/components/staff/ConfirmAction";
+import { fmtDate } from "@/lib/format";
 
 interface Doc {
   id: string;
@@ -16,124 +21,83 @@ interface Doc {
   uploadedAt: Date | string;
 }
 
-export function DocumentReviewList({
-  applicationId,
-  licenseType,
-  documents,
-}: {
-  applicationId: string;
-  licenseType: LicenseType;
-  documents: Doc[];
-}) {
+export function DocumentReviewList({ documents, canReview }: { documents: Doc[]; canReview: boolean }) {
   if (documents.length === 0) {
-    return (
-      <div className="card card-body text-sm text-slate-500 italic">
-        No documents uploaded yet.
-      </div>
-    );
+    return <p className="px-5 py-6 text-base text-muted sm:px-6">No documents uploaded yet.</p>;
   }
   return (
-    <div className="card overflow-hidden">
-      <ul className="divide-y divide-slate-100">
-        {documents.map((d) => (
-          <DocRow key={d.id} doc={d} />
-        ))}
-      </ul>
-    </div>
+    <ul className="divide-y divide-line">
+      {documents.map((d) => (
+        <DocRow key={d.id} doc={d} canReview={canReview} />
+      ))}
+    </ul>
   );
 }
 
-function DocRow({ doc }: { doc: Doc }) {
+function DocRow({ doc, canReview }: { doc: Doc; canReview: boolean }) {
   const router = useRouter();
   const meta = findDoc(doc.kind);
+  const name = meta?.label ?? doc.kind;
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState(doc.reviewerNote ?? "");
-  const [showReject, setShowReject] = useState(false);
+  const [note, setNote] = useState("");
 
-  async function review(status: "ACCEPTED" | "REJECTED") {
+  async function accept() {
     setBusy(true);
-    await fetch(`/api/documents/${doc.id}/review`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status, reviewerNote: status === "REJECTED" ? note : null }),
-    });
-    setShowReject(false);
+    const r = await postJson(`/api/documents/${doc.id}/review`, { status: "ACCEPTED", reviewerNote: null });
     setBusy(false);
+    if (!r.ok) {
+      toast.error(r.error);
+      return;
+    }
+    toast.success(`${name} accepted`);
     router.refresh();
   }
 
   return (
-    <li className="px-5 py-4">
-      <div className="flex items-start gap-3">
-        <FileText className="h-5 w-5 text-slate-400 mt-0.5 flex-shrink-0" />
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-semibold text-slate-800">
-              {meta?.label ?? doc.kind}
-            </span>
-            {doc.status === "ACCEPTED" && <GenericBadge tone="success">Accepted</GenericBadge>}
-            {doc.status === "REJECTED" && <GenericBadge tone="danger">Rejected</GenericBadge>}
-            {doc.status === "PENDING" && <GenericBadge tone="warn">Pending review</GenericBadge>}
-          </div>
-          <div className="text-sm text-slate-600 mt-0.5 font-mono truncate">{doc.fileName}</div>
-          <div className="text-xs text-slate-500 mt-0.5">
-            Uploaded {fmtRelative(doc.uploadedAt)}
-          </div>
-          {doc.reviewerNote && (
-            <div className="mt-2 text-sm bg-slate-50 border border-slate-200 rounded px-3 py-2">
-              <span className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
-                Reviewer note
-              </span>
-              <div className="mt-0.5 text-slate-700">{doc.reviewerNote}</div>
-            </div>
-          )}
-          {showReject && (
-            <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 space-y-2">
-              <textarea
-                className="input"
-                rows={2}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Tell the applicant what's wrong..."
-              />
-              <div className="flex gap-2 justify-end">
-                <button onClick={() => setShowReject(false)} className="btn-ghost">
-                  Cancel
-                </button>
-                <button
-                  onClick={() => review("REJECTED")}
-                  disabled={busy || !note.trim()}
-                  className="btn-danger"
-                >
-                  Reject
-                </button>
-              </div>
-            </div>
-          )}
+    <li className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start sm:px-6">
+      <FileText className="hidden h-5 w-5 shrink-0 text-ink-400 sm:mt-1 sm:block" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-base font-semibold text-foreground">{name}</span>
+          {doc.status === "ACCEPTED" && <Badge tone="success" dot>Accepted</Badge>}
+          {doc.status === "REJECTED" && <Badge tone="danger" dot>Returned</Badge>}
+          {doc.status === "PENDING" && <Badge tone="warn" dot>To review</Badge>}
         </div>
-        <div className="flex gap-2 flex-shrink-0">
-          {doc.status !== "ACCEPTED" && (
-            <button
-              onClick={() => review("ACCEPTED")}
-              disabled={busy}
-              className="btn-outline"
-              title="Accept document"
-            >
-              <Check className="h-4 w-4 text-emerald-600" />
-            </button>
-          )}
-          {doc.status !== "REJECTED" && !showReject && (
-            <button
-              onClick={() => setShowReject(true)}
-              disabled={busy}
-              className="btn-outline"
-              title="Reject document"
-            >
-              <X className="h-4 w-4 text-red-600" />
-            </button>
-          )}
-        </div>
+        <p className="mt-0.5 truncate text-sm text-muted">
+          {doc.fileName} · {fmtDate(doc.uploadedAt)}
+        </p>
+        {doc.reviewerNote && (
+          <p className="mt-2 rounded-md border border-line bg-ink-50 px-3 py-2 text-[0.9375rem] text-ink-700">{doc.reviewerNote}</p>
+        )}
       </div>
+      {canReview && (
+        <div className="flex shrink-0 gap-2">
+          {doc.status !== "ACCEPTED" && (
+            <Button variant="secondary" size="sm" onClick={accept} loading={busy} aria-label={`Accept ${name}`}>
+              <Check className="text-success-700" aria-hidden="true" /> Accept
+            </Button>
+          )}
+          {doc.status !== "REJECTED" && (
+            <ConfirmAction
+              label="Return"
+              icon={<X className="text-danger-700" aria-hidden="true" />}
+              variant="secondary"
+              size="sm"
+              title={`Return ${name}`}
+              confirmLabel="Return document"
+              canConfirm={note.trim().length > 1}
+              successMessage={`${name} returned to the provider`}
+              onConfirm={() => postJson(`/api/documents/${doc.id}/review`, { status: "REJECTED", reviewerNote: note.trim() })}
+              onOpenChange={(o) => !o && setNote("")}
+            >
+              <div>
+                <Label htmlFor={`note-${doc.id}`}>Reason</Label>
+                <Textarea id={`note-${doc.id}`} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+              </div>
+            </ConfirmAction>
+          )}
+        </div>
+      )}
     </li>
   );
 }

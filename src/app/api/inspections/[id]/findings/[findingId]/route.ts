@@ -19,7 +19,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
   if (insp.completedAt) {
-    return NextResponse.json({ error: "Inspection already closed" }, { status: 400 });
+    return NextResponse.json({ error: "Assessment already recorded" }, { status: 400 });
   }
 
   // Delete only a finding that belongs to this inspection.
