@@ -118,8 +118,6 @@ model Facility {
 
   applications Application[]
   licenses     License[]
-  capsScholarships CapsScholarship[]
-  capsPayments     CapsPayment[]
   adverseActions   AdverseAction[]
   // ── Phase 5 subsidy: cases whose family chose this centre ──
   subsidyCases     CapsApplication[] @relation("SubsidyChosenCentre")
@@ -385,7 +383,6 @@ model CapsApplication {
   updatedAt     DateTime @updatedAt
 
   children      CapsChild[]
-  scholarships  CapsScholarship[]
 
   @@index([chosenFacilityId, status])
 }
@@ -412,43 +409,7 @@ model CapsChild {
   hasDisability   Boolean  @default(false)
 }
 
-model CapsScholarship {
-  id            String   @id @default(cuid())
-  applicationId String
-  application   CapsApplication @relation(fields: [applicationId], references: [id])
-  childId       String   // CapsChild id (informal — keep loose)
-  childName     String
-  facilityId    String?
-  facility      Facility? @relation(fields: [facilityId], references: [id])
-  scheduleType  String   // FULL_TIME | PART_TIME | BEFORE_AFTER
-  weeklyRate    Float
-  qrUpliftPct   Float    @default(0)
-  effectiveAt   DateTime
-  endsAt        DateTime
-  status        String   @default("ACTIVE")  // ACTIVE | SUSPENDED | CLOSED
-}
-
-model CapsAttendance {
-  id            String   @id @default(cuid())
-  scholarshipId String
-  date          DateTime
-  status        String   // PRESENT | ABSENT | EXCUSED | HOLIDAY
-  hoursAttended Float    @default(0)
-}
-
-model CapsPayment {
-  id            String   @id @default(cuid())
-  facilityId    String
-  facility      Facility @relation(fields: [facilityId], references: [id])
-  periodStart   DateTime
-  periodEnd     DateTime
-  totalChildren Int
-  totalDaysAttended Int
-  amount        Float
-  status        String   @default("PENDING") // PENDING | PROCESSED | PAID
-  paidAt        DateTime?
-  createdAt     DateTime @default(now())
-}
+// Phase 7a: legacy CapsScholarship, CapsAttendance and CapsPayment models removed (unused).
 
 // ════════════════════════════════════════════════════════════════════
 //   COMPLIANCE & SECURITY SCAFFOLDING

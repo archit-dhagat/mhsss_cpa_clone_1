@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { adverseActionScope, applicationScope, facilityScope, licenceScope } from "@/lib/scope";
 import { REGIONS } from "@/lib/guyana";
 import { fmtMoney } from "@/lib/format";
+import { subsidyScope } from "@/lib/subsidy-server";
 import { StatTile } from "@/components/ui/stat-tile";
 import { RecordList } from "@/components/staff/RecordList";
 
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ReportsPage() {
   const session = await pageSession();
-  const [centres, licences, inPipeline, notCleared, openCases, subsidyPaid, byRegion] = await Promise.all([
+  const [centres, licences, inPipeline, notCleared, openCases, subsidyAwarded, byRegion] = await Promise.all([
     prisma.facility.count({ where: { ...facilityScope(session), status: "ACTIVE" } }),
     prisma.license.count({ where: { ...licenceScope(session), status: "ACTIVE" } }),
     prisma.application.count({
@@ -19,7 +20,11 @@ export default async function ReportsPage() {
     }),
     prisma.backgroundCheck.count({ where: { outcome: "UNSATISFACTORY" } }),
     prisma.adverseAction.count({ where: { ...adverseActionScope(session), resolvedAt: null } }),
-    prisma.capsPayment.aggregate({ _sum: { amount: true } }),
+    // Approved (or since ended) subsidy awards in the officer's regions.
+    prisma.capsApplication.aggregate({
+      where: { AND: [subsidyScope(session), { status: { in: ["APPROVED", "ENDED"] } }] },
+      _sum: { awardTotalGyd: true },
+    }),
     prisma.application.groupBy({
       by: ["regionId", "status"],
       where: { ...applicationScope(session), status: { not: "DRAFT" } },
@@ -48,7 +53,7 @@ export default async function ReportsPage() {
         <StatTile label="Applications open" value={inPipeline} tone="info" icon={<Inbox />} href="/regulator/applications" />
         <StatTile label="Open compliance cases" value={openCases} tone="warn" icon={<AlertTriangle />} href="/regulator/enforcement" />
         <StatTile label="Not cleared by police" value={notCleared} tone="danger" icon={<ShieldAlert />} href="/regulator/background-checks" />
-        <StatTile label="Subsidy paid" value={fmtMoney(subsidyPaid._sum.amount ?? 0)} tone="brand" icon={<HandCoins />} />
+        <StatTile label="Subsidy awarded" value={fmtMoney(subsidyAwarded._sum.awardTotalGyd ?? 0)} tone="brand" icon={<HandCoins />} href="/regulator/subsidy" />
       </section>
       <section aria-labelledby="by-region" className="space-y-3">
         <h2 id="by-region" className="text-xl font-semibold">Applications by region</h2>
