@@ -24,12 +24,40 @@ model StateConfig {
   id        String   @id @default(cuid())
   tenantId  String
   tenant    Tenant   @relation(fields: [tenantId], references: [id])
-  domain    String   // FEE | RATIO | INCOME_THRESHOLD | RULE | …
+  domain    String   // FEE | RATIO | SPACE | LICENCE | PENALTY | SUBSIDY | …
   key       String
   value     String   // JSON-encoded
   updatedAt DateTime @updatedAt
 
   @@unique([tenantId, domain, key])
+}
+
+// ─────────────── Regions (Guyana) ───────────────
+// Guyana's 10 administrative regions. id is the short code ("R1".."R10")
+// so it reads well in licence numbers, sessions and seed data.
+model Region {
+  id        String   @id // "R1" … "R10"
+  number    Int      @unique
+  name      String   // "Demerara-Mahaica"
+  capital   String?  // regional capital / main town
+
+  users         User[]        @relation("UserHomeRegion")
+  staffCoverage User[]        @relation("StaffCoverage")
+  facilities    Facility[]
+  applications  Application[]
+}
+
+// Per (licence type, region) counter for CPA licence numbers, e.g.
+// CPA-DC-R4-000123. Incremented inside the same transaction as the
+// License insert (see src/lib/licensing.ts).
+model LicenceSequence {
+  id        String   @id // "DC-R4"
+  typeCode  String   // DC | NC | HB
+  regionId  String
+  lastValue Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([typeCode, regionId])
 }
 
 // ─────────────── Users & Auth ───────────────
@@ -38,8 +66,14 @@ model User {
   email        String   @unique
   passwordHash String
   name         String
-  role         String   // APPLICANT | REGULATOR | ADMIN | INSPECTOR | PARENT
+  role         String   // APPLICANT (provider) | REGULATOR (CPA licensing officer) | ADMIN | INSPECTOR | PARENT
   createdAt    DateTime @default(now())
+
+  // Home region (providers, parents, staff). Null for admin / self-registered users.
+  regionId     String?
+  region       Region?  @relation("UserHomeRegion", fields: [regionId], references: [id])
+  // Regions a REGULATOR / INSPECTOR may act on. Empty = no regional access.
+  coverageRegions Region[] @relation("StaffCoverage")
 
   applications        Application[]  @relation("ApplicationApplicant")
   reviewedApplications Application[] @relation("ApplicationReviewer")
@@ -61,13 +95,15 @@ model User {
 model Facility {
   id           String   @id @default(cuid())
   name         String
-  licenseType  String   // CCLC | FCCLH
+  licenseType  String   // DAY_CARE | NIGHT_CARE | HOME_BASED
   addressLine1 String
   addressLine2 String?
-  city         String
-  state        String
-  zip          String
-  county       String
+  city         String   // village or town
+  state        String   // legacy (Georgia) — holds "Region N" for display
+  zip          String   // legacy — empty in Guyana
+  county       String   // legacy — holds the region name for display
+  regionId     String
+  region       Region   @relation(fields: [regionId], references: [id])
   capacity     Int      @default(0)
   ages         String   // e.g. "Infant, Toddler, Preschool"
   phone        String?
@@ -96,16 +132,18 @@ model Application {
   facilityId      String?
   facility        Facility? @relation(fields: [facilityId], references: [id])
 
-  licenseType     String   // CCLC | FCCLH
-  status          String   @default("DRAFT")
+  licenseType     String   // DAY_CARE | NIGHT_CARE | HOME_BASED
+  status          String   @default("DRAFT") // see src/lib/statuses.ts
 
   centerName       String
   addressLine1     String
   addressLine2     String?
   city             String
-  state            String
-  zip              String
-  county           String
+  state            String   // legacy — "Region N"
+  zip              String   // legacy — empty in Guyana
+  county           String   // legacy — region name
+  regionId         String
+  region           Region   @relation(fields: [regionId], references: [id])
   ownershipType    String?
   proposedCapacity Int      @default(0)
   proposedAges     String   @default("")
@@ -126,10 +164,30 @@ model Application {
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
-  documents   Document[]
-  events      ApplicationEvent[]
-  inspections Inspection[]
-  license     License?
+  documents      Document[]
+  events         ApplicationEvent[]
+  inspections    Inspection[]
+  externalChecks ExternalCheck[]
+  license        License?
+
+  @@index([regionId, status])
+}
+
+// ─────────────── External checks (Guyana Fire Service, public health) ───────────────
+// Sent by the CPA licensing officer before an applicant can be REGISTERED.
+model ExternalCheck {
+  id            String    @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  agency        String    // FIRE_SERVICE | PUBLIC_HEALTH | BUILDING
+  status        String    @default("PENDING") // PENDING | PASSED | FAILED
+  reference     String?   // certificate / report number
+  notes         String?
+  requestedAt   DateTime  @default(now())
+  completedAt   DateTime?
+  recordedById  String?
+
+  @@unique([applicationId, agency])
 }
 
 model ApplicationEvent {
@@ -192,9 +250,10 @@ model License {
   facility      Facility @relation(fields: [facilityId], references: [id])
   applicationId String   @unique
   application   Application @relation(fields: [applicationId], references: [id])
-  licenseNumber String   @unique
-  licenseType   String
-  status        String   @default("ACTIVE")
+  licenseNumber String   @unique // CPA-DC-R4-000123
+  licenseType   String   // DAY_CARE | NIGHT_CARE | HOME_BASED
+  status        String   @default("ACTIVE") // ACTIVE | REVOKED | EXPIRED
+  provisional   Boolean  @default(false)     // provisional licence (max 3 months)
   capacity      Int
   issuedAt      DateTime @default(now())
   expiresAt     DateTime
