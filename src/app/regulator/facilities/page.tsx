@@ -1,9 +1,13 @@
 import { prisma } from "@/lib/db";
+import { getSession } from "@/lib/session";
+import { facilityScope } from "@/lib/scope";
 import { GenericBadge } from "@/components/StatusBadge";
 import { fmtDate } from "@/lib/format";
 
 export default async function FacilitiesPage() {
+  const session = (await getSession())!;
   const facilities = await prisma.facility.findMany({
+    where: facilityScope(session),
     orderBy: { name: "asc" },
     include: {
       owner: { select: { name: true } },

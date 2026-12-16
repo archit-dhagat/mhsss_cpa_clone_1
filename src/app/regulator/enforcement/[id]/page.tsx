@@ -2,12 +2,15 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft, AlertTriangle, Gavel } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { getSession } from "@/lib/session";
+import { adverseActionScope } from "@/lib/scope";
 import { GenericBadge } from "@/components/StatusBadge";
 import { fmtDate, fmtMoney } from "@/lib/format";
 
 export default async function EnforcementDetail({ params }: { params: { id: string } }) {
-  const c = await prisma.adverseAction.findUnique({
-    where: { id: params.id },
+  const session = (await getSession())!;
+  const c = await prisma.adverseAction.findFirst({
+    where: { id: params.id, ...adverseActionScope(session) },
     include: {
       facility: true,
       issuer: { select: { name: true } },

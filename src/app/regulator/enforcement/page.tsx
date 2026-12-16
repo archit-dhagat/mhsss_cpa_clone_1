@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ChevronRight, AlertTriangle } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { getSession } from "@/lib/session";
+import { adverseActionScope } from "@/lib/scope";
 import { GenericBadge } from "@/components/StatusBadge";
 import { fmtDate, fmtMoney } from "@/lib/format";
 
@@ -11,7 +13,9 @@ const CAT_TONE: Record<string, "info" | "warn" | "danger"> = {
 };
 
 export default async function EnforcementList() {
+  const session = (await getSession())!;
   const cases = await prisma.adverseAction.findMany({
+    where: adverseActionScope(session),
     orderBy: { createdAt: "desc" },
     include: { facility: true, _count: { select: { findings: true } } },
   });

@@ -17,10 +17,10 @@ export default async function ApplicantDashboard() {
   });
 
   const inProgress = applications.filter(
-    (a) => !["LICENSE_ISSUED", "DENIED", "WITHDRAWN"].includes(a.status)
+    (a) => !["LICENSED", "REFUSED", "REVOKED", "WITHDRAWN"].includes(a.status)
   );
   const completed = applications.filter((a) =>
-    ["LICENSE_ISSUED", "DENIED", "WITHDRAWN"].includes(a.status)
+    ["LICENSED", "REFUSED", "REVOKED", "WITHDRAWN"].includes(a.status)
   );
 
   return (
@@ -43,7 +43,7 @@ export default async function ApplicantDashboard() {
         <Kpi label="In progress" value={inProgress.length} tone="info" />
         <Kpi
           label="Active licenses"
-          value={completed.filter((a) => a.status === "LICENSE_ISSUED").length}
+          value={completed.filter((a) => a.status === "LICENSED").length}
           tone="success"
         />
         <Kpi

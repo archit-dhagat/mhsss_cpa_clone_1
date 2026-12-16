@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { getSession } from "@/lib/session";
+import { applicationScope } from "@/lib/scope";
 import { StatusBadge } from "@/components/StatusBadge";
 import { fmtDate, fmtRelative } from "@/lib/format";
 import { APP_STATUS_LABEL, type AppStatus } from "@/lib/statuses";
@@ -9,12 +11,14 @@ const FILTER_OPTIONS: AppStatus[] = [
   "SUBMITTED",
   "UNDER_REVIEW",
   "DOCS_REQUESTED",
-  "APPROVED",
-  "INSPECTION_SCHEDULED",
-  "INSPECTION_COMPLETE",
-  "PLAN_OF_CORRECTION",
-  "LICENSE_ISSUED",
-  "DENIED",
+  "EXTERNAL_CHECKS",
+  "REGISTERED",
+  "ASSESSMENT_SCHEDULED",
+  "ASSESSMENT_COMPLETE",
+  "COMPLIANCE_NOTICE",
+  "LICENSED",
+  "PROVISIONAL",
+  "REFUSED",
 ];
 
 export default async function ApplicationsQueue({
@@ -25,8 +29,10 @@ export default async function ApplicationsQueue({
   const statusFilter = searchParams.status as AppStatus | undefined;
   const typeFilter = searchParams.type;
 
+  const session = (await getSession())!;
   const apps = await prisma.application.findMany({
     where: {
+      ...applicationScope(session),
       ...(statusFilter ? { status: statusFilter } : {}),
       ...(typeFilter ? { licenseType: typeFilter } : {}),
       // Hide drafts (applicant-only)

@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { getSession } from "@/lib/session";
+import { licenceScope } from "@/lib/scope";
 import { GenericBadge } from "@/components/StatusBadge";
 import { fmtDate, fmtMoney } from "@/lib/format";
 
 export default async function LicensesPage() {
+  const session = (await getSession())!;
   const licenses = await prisma.license.findMany({
+    where: licenceScope(session),
     orderBy: { issuedAt: "desc" },
     include: {
       facility: true,

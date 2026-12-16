@@ -1,23 +1,26 @@
 import Link from "next/link";
 import { ChevronRight, Inbox, ClipboardCheck, ScrollText, Building2 } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { applicationScope } from "@/lib/scope";
 import { StatusBadge } from "@/components/StatusBadge";
 import { fmtRelative } from "@/lib/format";
 import { getSession } from "@/lib/session";
 
 export default async function RegulatorDashboard() {
   const session = await getSession();
+  const scope = session ? applicationScope(session) : { id: "__no_access__" };
   const [submitted, underReview, docsRequested, scheduled, completed, issued, total] = await Promise.all([
-    prisma.application.count({ where: { status: "SUBMITTED" } }),
-    prisma.application.count({ where: { status: "UNDER_REVIEW" } }),
-    prisma.application.count({ where: { status: "DOCS_REQUESTED" } }),
-    prisma.application.count({ where: { status: "INSPECTION_SCHEDULED" } }),
-    prisma.application.count({ where: { status: "INSPECTION_COMPLETE" } }),
-    prisma.application.count({ where: { status: "LICENSE_ISSUED" } }),
-    prisma.application.count(),
+    prisma.application.count({ where: { ...scope, status: "SUBMITTED" } }),
+    prisma.application.count({ where: { ...scope, status: "UNDER_REVIEW" } }),
+    prisma.application.count({ where: { ...scope, status: "DOCS_REQUESTED" } }),
+    prisma.application.count({ where: { ...scope, status: "ASSESSMENT_SCHEDULED" } }),
+    prisma.application.count({ where: { ...scope, status: "ASSESSMENT_COMPLETE" } }),
+    prisma.application.count({ where: { ...scope, status: "LICENSED" } }),
+    prisma.application.count({ where: scope }),
   ]);
 
   const recent = await prisma.application.findMany({
+    where: scope,
     orderBy: { updatedAt: "desc" },
     take: 8,
     include: { applicant: { select: { name: true } } },
@@ -37,8 +40,8 @@ export default async function RegulatorDashboard() {
         <Kpi label="Submitted" value={submitted} link="/regulator/applications?status=SUBMITTED" tone="info" />
         <Kpi label="Under review" value={underReview} link="/regulator/applications?status=UNDER_REVIEW" tone="info" />
         <Kpi label="Docs requested" value={docsRequested} link="/regulator/applications?status=DOCS_REQUESTED" tone="warn" />
-        <Kpi label="Inspection scheduled" value={scheduled} link="/regulator/applications?status=INSPECTION_SCHEDULED" tone="info" />
-        <Kpi label="Inspection complete" value={completed} link="/regulator/applications?status=INSPECTION_COMPLETE" tone="info" />
+        <Kpi label="Inspection scheduled" value={scheduled} link="/regulator/applications?status=ASSESSMENT_SCHEDULED" tone="info" />
+        <Kpi label="Inspection complete" value={completed} link="/regulator/applications?status=ASSESSMENT_COMPLETE" tone="info" />
         <Kpi label="Licensed" value={issued} link="/regulator/licenses" tone="success" />
         <Kpi label="Total" value={total} link="/regulator/applications" tone="neutral" />
       </div>
@@ -51,7 +54,7 @@ export default async function RegulatorDashboard() {
           body={`${submitted} new submission${submitted === 1 ? "" : "s"} awaiting initial review.`}
         />
         <ActionCard
-          href="/regulator/applications?status=INSPECTION_COMPLETE"
+          href="/regulator/applications?status=ASSESSMENT_COMPLETE"
           icon={<ClipboardCheck className="h-6 w-6" />}
           title="Decisions pending"
           body={`${completed} application${completed === 1 ? "" : "s"} ready for license decision.`}
