@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, HeartHandshake, House, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowRight, HeartHandshake, House, ListChecks, Mail, MapPin, Phone } from "lucide-react";
 import { SITE_CONTENT } from "@/components/brand/site-content";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
 import { PHOTOS } from "@/components/landing/photos";
@@ -24,7 +24,7 @@ const PATHS = [
       "ring-1 ring-transparent hover:border-primary hover:ring-primary focus-within:border-primary focus-within:ring-primary",
     title: "Adopt a child",
     line: "Give a child a permanent family.",
-    href: "/register?intent=adoption",
+    href: "/adoption/apply?type=adoption",
   },
   {
     icon: House,
@@ -33,7 +33,7 @@ const PATHS = [
       "ring-1 ring-transparent hover:border-gold-600 hover:ring-gold-600 focus-within:border-gold-600 focus-within:ring-gold-600",
     title: "Become a foster parent",
     line: "Care for a child in your home while they cannot live with their family.",
-    href: "/register?intent=foster",
+    href: "/adoption/apply?type=foster",
   },
 ] as const;
 
@@ -99,6 +99,10 @@ export default function AdoptionPage() {
               </li>
             ))}
           </ul>
+          <Link href="/adoption/track" className="btn-outline mt-6 w-full sm:w-auto">
+            <ListChecks className="h-5 w-5" aria-hidden="true" />
+            Track my application
+          </Link>
         </section>
 
         {/* How it works: filled only from the agency's approved steps (SITE_CONTENT.adoptionSteps). */}
