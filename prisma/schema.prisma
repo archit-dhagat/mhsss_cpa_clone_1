@@ -18,14 +18,13 @@ model Tenant {
 
   // Demo: only one active tenant for now, but the model is in place.
   configEntries     StateConfig[]
-  learningStandards LearningStandard[]
 }
 
 model StateConfig {
   id        String   @id @default(cuid())
   tenantId  String
   tenant    Tenant   @relation(fields: [tenantId], references: [id])
-  domain    String   // FEE | RATIO | INCOME_THRESHOLD | RULE | QR_THRESHOLD | …
+  domain    String   // FEE | RATIO | INCOME_THRESHOLD | RULE | …
   key       String
   value     String   // JSON-encoded
   updatedAt DateTime @updatedAt
@@ -78,19 +77,14 @@ model Facility {
   owner        User     @relation(fields: [ownerId], references: [id])
   createdAt    DateTime @default(now())
 
-  // Quality Rated state
-  qrStarLevel  Int?     // 0-3 stars; null if not rated
-  qrLastRatedAt DateTime?
+  centreOfExcellence Boolean @default(false)
   acceptsCaps  Boolean  @default(false)
 
   applications Application[]
   licenses     License[]
-  preKSites    PreKSite[]
-  qrPortfolios QualityPortfolio[]
   capsScholarships CapsScholarship[]
   capsPayments     CapsPayment[]
   adverseActions   AdverseAction[]
-  staff            Staff[]
 }
 
 // ─────────────── Application ───────────────
@@ -295,7 +289,7 @@ model CapsApplication {
   smiPercent    Float    @default(0)  // computed
   activityType  String?  // EMPLOYMENT | EDUCATION | TRAINING | JOB_SEARCH | NONE
   activityHoursPerWeek Int @default(0)
-  priorityGroup String?  // CPS | DFCS_CUSTODY | DV | DISABILITY | PREK | TANF | DISASTER | HOMELESS | VLI | GRG | MINOR_PARENT | STUDENT_PARENT | NEED_TO_PROTECT
+  priorityGroup String?  // CPS | DFCS_CUSTODY | DV | DISABILITY | TANF | DISASTER | HOMELESS | VLI | GRG | MINOR_PARENT | STUDENT_PARENT | NEED_TO_PROTECT
   county        String?
   citizenshipVerified Boolean @default(false)
   immunizationVerified Boolean @default(false)
@@ -361,291 +355,6 @@ model CapsPayment {
   status        String   @default("PENDING") // PENDING | PROCESSED | PAID
   paidAt        DateTime?
   createdAt     DateTime @default(now())
-}
-
-// ─────────────── Pre-K ───────────────
-model PreKSite {
-  id            String   @id @default(cuid())
-  facilityId    String
-  facility      Facility @relation(fields: [facilityId], references: [id])
-  siteName      String
-  status        String   @default("APPROVED") // APPLIED | APPROVED | ACTIVE | PROBATION | TERMINATED
-  fundingType   String   @default("LOTTERY")
-  classCount    Int      @default(0)
-  perPupilGrant Float    @default(7500)
-  createdAt     DateTime @default(now())
-
-  classes              PreKClass[]
-  curriculumAdoptions  CurriculumAdoption[]
-  improvementPlans     ImprovementPlan[]
-}
-
-model PreKClass {
-  id           String   @id @default(cuid())
-  siteId       String
-  site         PreKSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  className    String
-  enrollment   Int
-  capacity     Int      @default(20)
-  leadTeacher  String
-  assistantTeacher String?
-  scheduleNote String?  // e.g. "M-F 8:00 AM – 2:30 PM"
-  hoursPerDay  Float    @default(6.5)
-  daysPerYear  Int      @default(180)
-
-  assignments     ClassAssignment[]
-  ratioSnapshots  RatioSnapshot[]
-  screenings      ChildScreening[]
-  observations    ClassroomObservation[]
-}
-
-// ─────────────── Quality Rated ───────────────
-model QualityPortfolio {
-  id            String   @id @default(cuid())
-  facilityId    String
-  facility      Facility @relation(fields: [facilityId], references: [id])
-  status        String   @default("DRAFT") // DRAFT | SUBMITTED | UNDER_REVIEW | OBSERVATION_SCHEDULED | RATED | EXPIRED
-  submittedAt   DateTime?
-  totalScore    Int?     // 0-45
-  starLevel     Int?     // 0-3
-  ratedAt       DateTime?
-  expiresAt     DateTime?
-  // Per-standard scores (each 0-9)
-  s1QualScore   Int?
-  s2HealthScore Int?
-  s3FamilyScore Int?
-  s4TeachScore  Int?
-  s5RatiosScore Int?
-  // Observation
-  ersTool       String?
-  ersAvgScore   Float?
-  ersObservedAt DateTime?
-}
-
-// ─────────────── Federal Reporting ───────────────
-model ReportSnapshot {
-  id            String   @id @default(cuid())
-  reportType    String   // CCDBG_PERFORMANCE | ACF_700 | NIEER_YEARBOOK | PDG_B5_NARRATIVE | CCDBG_QUALITY_SET_ASIDE | HEAD_START_COLLAB
-  periodLabel   String
-  generatedAt   DateTime @default(now())
-  metricsJson   String   // free-form JSON payload of computed metrics
-}
-
-// ════════════════════════════════════════════════════════════════════
-//   NIEER READINESS ENGINE (Phase A + B + C)
-//   Maps directly to the 10 NIEER quality benchmarks used in the
-//   annual State of Preschool Yearbook.  Every benchmark becomes
-//   queryable evidence, every gap becomes a workflow, every flip
-//   produces a real-time score change visible to regulators and
-//   federal grant reviewers.
-// ════════════════════════════════════════════════════════════════════
-
-// ─────────────── Staff & Credentials (B3, B4, B5) ───────────────
-model Staff {
-  id           String   @id @default(cuid())
-  facilityId   String
-  facility     Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
-  firstName    String
-  lastName     String
-  role         String   // LEAD | ASSISTANT | DIRECTOR | FLOATER | COACH
-  email        String?
-  hireDate     DateTime @default(now())
-  status       String   @default("ACTIVE") // ACTIVE | INACTIVE | TERMINATED
-  createdAt    DateTime @default(now())
-
-  credentials      Credential[]
-  pdRecords        PdRecord[]
-  pdPlans          PdPlan[]
-  coachingSessions CoachingSession[] @relation("CoachingSubject")
-  coachingGiven    CoachingSession[] @relation("CoachingCoach")
-  classAssignments ClassAssignment[]
-}
-
-model Credential {
-  id           String   @id @default(cuid())
-  staffId      String
-  staff        Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
-  type         String   // BA | MA | EDD | ASSOCIATES | CDA | TCC | OTHER
-  field        String?  // ECE | CHILD_DEV | ELEM_ED | SPED | OTHER
-  institution  String
-  awardedOn    DateTime
-  verifiedAt   DateTime?
-  verifiedBy   String?
-  evidenceUrl  String?
-  createdAt    DateTime @default(now())
-}
-
-// ─────────────── Professional Development & Coaching (B6) ───────────────
-model PdRecord {
-  id           String   @id @default(cuid())
-  staffId      String
-  staff        Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
-  topic        String
-  hours        Float
-  occurredOn   DateTime
-  providerOrg  String
-  attestedBy   String?
-  evidenceUrl  String?
-  createdAt    DateTime @default(now())
-}
-
-model PdPlan {
-  id           String   @id @default(cuid())
-  staffId      String
-  staff        Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
-  planYear     Int
-  goalsJson    String   // individualized growth goals (JSON array of {goal, dueOn, status})
-  signedBy     String?  // supervisor name or id
-  signedAt     DateTime?
-  createdAt    DateTime @default(now())
-}
-
-model CoachingSession {
-  id           String   @id @default(cuid())
-  staffId      String
-  staff        Staff    @relation("CoachingSubject", fields: [staffId], references: [id], onDelete: Cascade)
-  coachId      String
-  coach        Staff    @relation("CoachingCoach", fields: [coachId], references: [id])
-  occurredOn   DateTime
-  focus        String   // CLASS domain or curriculum element
-  feedbackJson String   // structured notes / action items
-  followUpOn   DateTime?
-  createdAt    DateTime @default(now())
-}
-
-// ─────────────── Curriculum (B2) ───────────────
-model Curriculum {
-  id              String   @id @default(cuid())
-  name            String
-  publisher       String
-  approvedByState Boolean  @default(false)
-  approvalDate    DateTime?
-  taResourcesJson String?  // training & ongoing-TA pointers
-  createdAt       DateTime @default(now())
-
-  adoptions CurriculumAdoption[]
-}
-
-model CurriculumAdoption {
-  id                  String   @id @default(cuid())
-  siteId              String
-  site                PreKSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  curriculumId        String
-  curriculum          Curriculum @relation(fields: [curriculumId], references: [id])
-  adoptedOn           DateTime
-  trainingHoursLogged Float    @default(0)
-  taContactHoursYtd   Float    @default(0)  // ongoing technical-assistance hours
-  createdAt           DateTime @default(now())
-}
-
-// ─────────────── Early Learning & Development Standards (B1) ───────────────
-model LearningStandard {
-  id           String   @id @default(cuid())
-  tenantId     String
-  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  domain       String   // LANGUAGE | LITERACY | MATH | SCIENCE | SOCEMO | PHYSICAL | ARTS | APPROACHES_TO_LEARNING
-  ageBand      String   // INFANT | TODDLER | PRESCHOOL_3 | PRE_K_4 | KINDERGARTEN
-  code         String
-  description  String
-  createdAt    DateTime @default(now())
-
-  @@unique([tenantId, code, ageBand])
-}
-
-// ─────────────── Class Roster + Ratio Snapshot (B7, B8) ───────────────
-model ClassAssignment {
-  id          String   @id @default(cuid())
-  classId     String
-  class       PreKClass @relation(fields: [classId], references: [id], onDelete: Cascade)
-  staffId     String
-  staff       Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
-  role        String   // LEAD | ASSISTANT
-  effectiveOn DateTime @default(now())
-  endedOn     DateTime?
-}
-
-model RatioSnapshot {
-  id              String   @id @default(cuid())
-  classId         String
-  class           PreKClass @relation(fields: [classId], references: [id], onDelete: Cascade)
-  date            DateTime
-  childrenPresent Int
-  staffPresent    Int
-  ratio           Float    // computed = childrenPresent / staffPresent
-  exceededAt      DateTime? // set when ratio > 10 or class > 20
-  createdAt       DateTime @default(now())
-}
-
-// ─────────────── Child Screening & Referral (B9) ───────────────
-model ChildScreening {
-  id               String   @id @default(cuid())
-  classId          String?  // optional link to enrolled class
-  class            PreKClass? @relation(fields: [classId], references: [id])
-  childFirstName   String
-  childLastName    String
-  childDob         DateTime
-  type             String   // VISION | HEARING | DENTAL | DEVELOPMENTAL | HEALTH | LEAD | BMI
-  tool             String   // ASQ-3 | ASQ:SE-2 | Snellen | OAE | …
-  performedOn      DateTime
-  result           String   // PASS | REFER | DECLINED | INVALID
-  referralStatus   String?  // PENDING | COMPLETED | LOST_TO_FOLLOWUP
-  referralProvider String?
-  closedOn         DateTime?
-  notes            String?
-  createdAt        DateTime @default(now())
-}
-
-// ─────────────── CQI: Classroom Observations (B10) ───────────────
-model ClassroomObservation {
-  id               String   @id @default(cuid())
-  classId          String
-  class            PreKClass @relation(fields: [classId], references: [id], onDelete: Cascade)
-  observerName     String
-  tool             String   // CLASS | ECERS-3 | ITERS-3 | FCCERS-R
-  observedOn       DateTime
-  domainScoresJson String   // e.g. {"EMOTIONAL_SUPPORT":5.2,"CLASSROOM_ORG":4.8,"INSTRUCTIONAL_SUPPORT":3.4}
-  overallScore     Float
-  cycleId          String?  // links pre/post for an improvement cycle
-  createdAt        DateTime @default(now())
-
-  improvementPlan  ImprovementPlan?
-}
-
-model ImprovementPlan {
-  id                   String   @id @default(cuid())
-  siteId               String
-  site                 PreKSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  triggeredByObsId     String?  @unique
-  triggeredByObs       ClassroomObservation? @relation(fields: [triggeredByObsId], references: [id])
-  goalsJson            String   // [{focus, action, dueOn, status}]
-  status               String   @default("ACTIVE") // ACTIVE | CLOSED | EXPIRED
-  closedOn             DateTime?
-  outcomeJson          String?
-  createdAt            DateTime @default(now())
-}
-
-// ─────────────── Benchmark Framework + Scored Assessments ───────────────
-model NieerBenchmark {
-  code         String   @id          // B1_ELDS, B2_CURRICULUM, B3_TEACHER_BA, …
-  name         String
-  category     String                 // STANDARDS | STAFF | STRUCTURE | SUPPORTS
-  shortLabel   String                 // 1-3 word UI label
-  description  String
-  rubricJson   String                 // thresholds + evidence rules
-  yearbookYear Int      @default(2024)
-}
-
-model NieerAssessment {
-  id           String   @id @default(cuid())
-  scopeType    String                 // CLASS | SITE | FACILITY | STATE
-  scopeId      String                 // PreKClass.id | PreKSite.id | Facility.id | tenantId
-  periodLabel  String                 // "2025-2026"
-  totalMet     Int      @default(0)   // 0-10
-  partialCount Int      @default(0)
-  scoreJson    String                 // { B1_ELDS:"MET", B6_PD:"PARTIAL", ... }
-  evidenceJson String                 // pointers to records that proved each
-  computedAt   DateTime @default(now())
-  computedBy   String?                // user id or "SYSTEM"
 }
 
 // ════════════════════════════════════════════════════════════════════

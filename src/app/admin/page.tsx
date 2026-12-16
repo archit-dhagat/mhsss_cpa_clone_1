@@ -41,7 +41,7 @@ export default async function AdminConsole() {
           href="/admin/rules"
           icon={<BookOpen className="h-6 w-6" />}
           title="Indicator library"
-          body="Versioned rule library used during inspections. Federal CCDBG floor + state-specific extensions."
+          body="Versioned rule library used during inspections. National minimum standards + agency-specific extensions."
         />
         <Card
           href="/admin/tenants"

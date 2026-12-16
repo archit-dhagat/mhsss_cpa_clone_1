@@ -31,7 +31,7 @@ export function familyFeeMonthly(monthlyIncome: number, householdSize: number): 
   return 0;
 }
 
-// CAPS rate matrix — by age group, license type, with QR uplift handled separately.
+// CAPS rate matrix — by age group, license type, with centre-of-excellence uplift handled separately.
 export const CAPS_BASE_WEEKLY: Record<string, Record<string, number>> = {
   // age group: { CCLC: $/wk, FCCLH: $/wk }
   INFANT:      { CCLC: 240, FCCLH: 200 },
@@ -40,21 +40,19 @@ export const CAPS_BASE_WEEKLY: Record<string, Record<string, number>> = {
   SCHOOL_AGE:  { CCLC: 130, FCCLH: 110 },
 };
 
-export function qrUpliftPct(starLevel: number | null | undefined): number {
-  if (!starLevel) return 0;
-  if (starLevel === 1) return 12;
-  if (starLevel === 2) return 25;
-  if (starLevel === 3) return 42;
-  return 0;
+// TODO(phase-5): temporary rule until the subsidy rewrite — a centre of
+// excellence gets the old top-tier (3-star) uplift of 42%, everyone else 0.
+export function centreOfExcellenceUpliftPct(centreOfExcellence: boolean | null | undefined): number {
+  return centreOfExcellence ? 42 : 0;
 }
 
 export function calcWeeklyRate(
   ageGroup: string,
   licenseType: "CCLC" | "FCCLH",
-  starLevel: number | null
+  centreOfExcellence: boolean
 ): number {
   const base = CAPS_BASE_WEEKLY[ageGroup]?.[licenseType] ?? 200;
-  const uplift = qrUpliftPct(starLevel);
+  const uplift = centreOfExcellenceUpliftPct(centreOfExcellence);
   return Math.round(base * (1 + uplift / 100));
 }
 
@@ -94,7 +92,6 @@ export const PRIORITY_GROUP_LABEL: Record<string, string> = {
   DFCS_CUSTODY: "DFCS custody",
   DV: "Domestic violence",
   DISABILITY: "Children with disabilities",
-  PREK: "Pre-K enrolled",
   TANF: "TANF participant",
   DISASTER: "Disaster-affected",
   HOMELESS: "Lacks fixed/regular housing",

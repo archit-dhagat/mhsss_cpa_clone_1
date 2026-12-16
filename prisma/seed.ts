@@ -53,10 +53,6 @@ async function main() {
       { tenantId: tenant.id, domain: "RATIO", key: "FIVE_YEAR", value: JSON.stringify({ ratio: "1:20", maxGroup: 40 }) },
       { tenantId: tenant.id, domain: "INCOME_THRESHOLD", key: "CAPS_SMI_PCT_CAP", value: "85" },
       { tenantId: tenant.id, domain: "INCOME_THRESHOLD", key: "CAPS_ACTIVITY_HRS_PER_WEEK", value: "24" },
-      { tenantId: tenant.id, domain: "QR_THRESHOLD", key: "ONE_STAR_MIN", value: "15" },
-      { tenantId: tenant.id, domain: "QR_THRESHOLD", key: "TWO_STAR_MIN", value: "25" },
-      { tenantId: tenant.id, domain: "QR_THRESHOLD", key: "THREE_STAR_MIN", value: "36" },
-      { tenantId: tenant.id, domain: "QR_THRESHOLD", key: "ERS_MIN_PASSING", value: "3.0" },
     ],
   });
 
@@ -179,7 +175,7 @@ async function main() {
       city: "Atlanta", state: "GA", zip: "30319", county: "Fulton",
       ownershipType: "LLC",
       proposedCapacity: 75,
-      proposedAges: "Infant, Toddler, Preschool, Pre-K",
+      proposedAges: "Infant, Toddler, Preschool",
       hoursOfOperation: "6:00 AM – 6:30 PM",
       daysOfOperation: "Monday – Friday",
       contactPhone: "(404) 555-0123",
@@ -384,7 +380,7 @@ async function main() {
       type: "FCCLH" as const, capacity: 6,
       city: "Decatur", county: "DeKalb", zip: "30030",
       addr: "2210 Westchester Drive", issuedAgo: 30, feePaid: true,
-      starLevel: 2, acceptsCaps: true,
+      centreOfExcellence: false, acceptsCaps: true,
     },
     {
       applicantId: applicant2.id, owner: "Linda Parker",
@@ -392,7 +388,7 @@ async function main() {
       type: "CCLC" as const, capacity: 80,
       city: "Alpharetta", county: "Fulton", zip: "30022",
       addr: "5500 Windward Parkway", issuedAgo: 90, feePaid: true,
-      starLevel: 3, acceptsCaps: true,
+      centreOfExcellence: true, acceptsCaps: true,
     },
     {
       applicantId: applicant3.id, owner: "David Osei",
@@ -400,7 +396,7 @@ async function main() {
       type: "FCCLH" as const, capacity: 6,
       city: "Roswell", county: "Fulton", zip: "30075",
       addr: "1010 Holcomb Bridge Road", issuedAgo: 5, feePaid: false,
-      starLevel: null, acceptsCaps: false,
+      centreOfExcellence: false, acceptsCaps: false,
     },
     {
       applicantId: applicant4.id, owner: "Jamie Rivera",
@@ -408,19 +404,19 @@ async function main() {
       type: "CCLC" as const, capacity: 35,
       city: "Athens", county: "Clarke", zip: "30605",
       addr: "320 Prince Avenue", issuedAgo: 180, feePaid: true,
-      starLevel: 1, acceptsCaps: true,
+      centreOfExcellence: false, acceptsCaps: true,
     },
     {
       applicantId: applicant.id, owner: "Maria Chen",
-      centerName: "Magnolia Pre-K Academy",
+      centerName: "Magnolia Early Learning Academy",
       type: "CCLC" as const, capacity: 60,
       city: "Macon", county: "Bibb", zip: "31201",
       addr: "210 Cherry Street", issuedAgo: 365, feePaid: true,
-      starLevel: 3, acceptsCaps: true,
+      centreOfExcellence: true, acceptsCaps: true,
     },
   ];
 
-  const issuedFacilities: { facility: any; type: "CCLC" | "FCCLH"; starLevel: number | null }[] = [];
+  const issuedFacilities: { facility: any; type: "CCLC" | "FCCLH"; centreOfExcellence: boolean }[] = [];
 
   for (const ia of issuedApps) {
     const facility = await prisma.facility.create({
@@ -430,13 +426,12 @@ async function main() {
         addressLine1: ia.addr,
         city: ia.city, state: "GA", zip: ia.zip, county: ia.county,
         capacity: ia.capacity,
-        ages: ia.type === "CCLC" ? "Infant, Toddler, Preschool, Pre-K" : "Toddler, Preschool",
+        ages: ia.type === "CCLC" ? "Infant, Toddler, Preschool" : "Toddler, Preschool",
         phone: "(404) 555-0" + Math.floor(100 + Math.random() * 900),
         email: ia.centerName.toLowerCase().replace(/[^a-z]/g, "") + "@example.com",
         status: "ACTIVE",
         ownerId: ia.applicantId,
-        qrStarLevel: ia.starLevel,
-        qrLastRatedAt: ia.starLevel ? dateAgo(60) : null,
+        centreOfExcellence: ia.centreOfExcellence,
         acceptsCaps: ia.acceptsCaps,
       },
     });
@@ -462,7 +457,7 @@ async function main() {
         city: ia.city, state: "GA", zip: ia.zip, county: ia.county,
         ownershipType: ia.type === "CCLC" ? "LLC" : "INDIVIDUAL",
         proposedCapacity: ia.capacity,
-        proposedAges: ia.type === "CCLC" ? "Infant through Pre-K" : "Toddler, Preschool",
+        proposedAges: ia.type === "CCLC" ? "Infant through Preschool" : "Toddler, Preschool",
         contactPhone: facility.phone,
         contactEmail: facility.email,
         documents: { create: allDocsAccepted(ia.type, dateAgo(ia.issuedAgo + 50)) },
@@ -510,432 +505,10 @@ async function main() {
       },
     });
 
-    issuedFacilities.push({ facility, type: ia.type, starLevel: ia.starLevel });
+    issuedFacilities.push({ facility, type: ia.type, centreOfExcellence: ia.centreOfExcellence });
   }
 
   console.log("  ✓ Issued licenses (5)");
-
-  // ── Quality Rated portfolios ────────────────────────────────────────
-  for (const f of issuedFacilities) {
-    if (f.starLevel == null) continue;
-    const score = f.starLevel === 3 ? 38 + Math.floor(Math.random() * 5) : f.starLevel === 2 ? 28 + Math.floor(Math.random() * 6) : 18 + Math.floor(Math.random() * 6);
-    await prisma.qualityPortfolio.create({
-      data: {
-        facilityId: f.facility.id,
-        status: "RATED",
-        submittedAt: dateAgo(120),
-        ratedAt: dateAgo(60),
-        expiresAt: daysFromNow(3 * 365 - 60),
-        starLevel: f.starLevel,
-        totalScore: score,
-        s1QualScore: Math.min(9, Math.max(3, Math.round(score / 5) + 1)),
-        s2HealthScore: Math.min(9, Math.max(3, Math.round(score / 5))),
-        s3FamilyScore: Math.min(9, Math.max(3, Math.round(score / 5))),
-        s4TeachScore: Math.min(9, Math.max(3, Math.round(score / 5))),
-        s5RatiosScore: Math.min(9, Math.max(3, Math.round(score / 5))),
-        ersTool: f.type === "CCLC" ? "ECERS-3" : "FCCERS-R",
-        ersAvgScore: f.starLevel === 3 ? 5.4 : f.starLevel === 2 ? 4.6 : 3.5,
-        ersObservedAt: dateAgo(75),
-      },
-    });
-  }
-  // Plus one in-progress portfolio
-  await prisma.qualityPortfolio.create({
-    data: {
-      facilityId: issuedFacilities[2].facility.id, // Osei Family Daycare
-      status: "OBSERVATION_SCHEDULED",
-      submittedAt: dateAgo(20),
-    },
-  });
-
-  console.log("  ✓ Quality Rated portfolios");
-
-  // ── Pre-K sites + classes ──────────────────────────────────────────
-  // Magnolia Pre-K Academy & Bright Horizons → Pre-K sites
-  const prekFacility1 = issuedFacilities.find((f) => f.facility.name === "Magnolia Pre-K Academy")!;
-  const prekFacility2 = issuedFacilities.find((f) => f.facility.name === "Bright Horizons Learning Center")!;
-
-  const site1 = await prisma.preKSite.create({
-    data: {
-      facilityId: prekFacility1.facility.id,
-      siteName: "Magnolia Pre-K — Macon Site",
-      status: "ACTIVE",
-      classCount: 3,
-      perPupilGrant: 7800,
-    },
-  });
-  await prisma.preKClass.createMany({
-    data: [
-      { siteId: site1.id, className: "Sunflower Class", enrollment: 20, leadTeacher: "Ms. Patricia Lee", assistantTeacher: "Mr. Carlos Mendez", scheduleNote: "M-F 8:00 AM – 2:30 PM" },
-      { siteId: site1.id, className: "Hummingbird Class", enrollment: 19, leadTeacher: "Ms. Tanya Fields", assistantTeacher: "Ms. Brianna Wells", scheduleNote: "M-F 8:00 AM – 2:30 PM" },
-      { siteId: site1.id, className: "Magnolia Class", enrollment: 18, leadTeacher: "Mr. Joseph Tate", assistantTeacher: "Ms. Diane Ortiz", scheduleNote: "M-F 8:00 AM – 2:30 PM" },
-    ],
-  });
-
-  const site2 = await prisma.preKSite.create({
-    data: {
-      facilityId: prekFacility2.facility.id,
-      siteName: "Bright Horizons Pre-K — Alpharetta",
-      status: "ACTIVE",
-      classCount: 2,
-      perPupilGrant: 7800,
-    },
-  });
-  await prisma.preKClass.createMany({
-    data: [
-      { siteId: site2.id, className: "Bluebird Class", enrollment: 20, leadTeacher: "Ms. Rachel Singh", assistantTeacher: "Mr. Andre Peters", scheduleNote: "M-F 8:30 AM – 3:00 PM" },
-      { siteId: site2.id, className: "Cardinal Class", enrollment: 17, leadTeacher: "Mr. Devin Holmes", assistantTeacher: "Ms. Naomi Scott", scheduleNote: "M-F 8:30 AM – 3:00 PM" },
-    ],
-  });
-
-  // One probation site (demo)
-  const probSite = await prisma.preKSite.create({
-    data: {
-      facilityId: issuedFacilities[3].facility.id, // Hillside
-      siteName: "Hillside Pre-K — Athens",
-      status: "PROBATION",
-      classCount: 1,
-      perPupilGrant: 7500,
-    },
-  });
-  await prisma.preKClass.create({
-    data: { siteId: probSite.id, className: "Hillside A", enrollment: 14, leadTeacher: "Ms. Karen Bell", assistantTeacher: "(vacancy)", scheduleNote: "M-F 8:30 AM – 3:00 PM" },
-  });
-
-  console.log("  ✓ Pre-K sites + classes");
-
-  // ════════════════════════════════════════════════════════════════════
-  //   NIEER READINESS — seed evidence for B1..B10
-  //   Three deliberate score targets to make the demo land:
-  //     - Magnolia Pre-K Academy        → 10/10
-  //     - Bright Horizons Pre-K         →  8/10  (B6 partial, B10 partial)
-  //     - Hillside Pre-K                →  6/10  (B5/B6/B10 NOT_MET)
-  // ════════════════════════════════════════════════════════════════════
-
-  // Benchmark catalog (descriptions are kept in sync with lib/nieer.ts)
-  await prisma.nieerBenchmark.createMany({
-    data: [
-      { code: "B1_ELDS", name: "Early Learning & Development Standards", category: "STANDARDS", shortLabel: "Standards", description: "Comprehensive, age-appropriate ELDS aligned birth → 3rd grade.", rubricJson: JSON.stringify({ threshold: "comprehensive+training" }) },
-      { code: "B2_CURRICULUM", name: "Curriculum Supports", category: "SUPPORTS", shortLabel: "Curriculum", description: "Approved curricula + training + ongoing TA.", rubricJson: JSON.stringify({ minApproved: 2, requireTa: true }) },
-      { code: "B3_TEACHER_BA", name: "Lead Teacher Degree", category: "STAFF", shortLabel: "BA", description: "All lead teachers hold a BA or higher.", rubricJson: JSON.stringify({ verifiedBaPct: 1.0 }) },
-      { code: "B4_TEACHER_SPECIALIZED", name: "Teacher Specialized Training", category: "STAFF", shortLabel: "ECE", description: "Lead teachers specialized in ECE or related.", rubricJson: JSON.stringify({ specializedPct: 1.0 }) },
-      { code: "B5_ASSISTANT_CDA", name: "Assistant Teacher Degree", category: "STAFF", shortLabel: "CDA", description: "All assistants hold CDA or equivalent.", rubricJson: JSON.stringify({ cdaPct: 1.0 }) },
-      { code: "B6_PD", name: "Staff Professional Development", category: "STAFF", shortLabel: "PD", description: "15+ in-service hrs/yr + PD plan + coaching for all staff.", rubricJson: JSON.stringify({ minHours: 15, requirePlan: true, requireCoaching: true }) },
-      { code: "B7_CLASS_SIZE", name: "Maximum Class Size", category: "STRUCTURE", shortLabel: "Class ≤20", description: "Every class ≤20 children.", rubricJson: JSON.stringify({ maxClassSize: 20 }) },
-      { code: "B8_RATIO", name: "Staff-Child Ratio", category: "STRUCTURE", shortLabel: "Ratio 1:10", description: "Every class operates at 1:10 or better.", rubricJson: JSON.stringify({ maxRatio: 10 }) },
-      { code: "B9_SCREENING", name: "Screening & Referral", category: "SUPPORTS", shortLabel: "Screen+Refer", description: "Vision + hearing + developmental + referral follow-through.", rubricJson: JSON.stringify({ requireTypes: ["VISION", "HEARING", "DEVELOPMENTAL"] }) },
-      { code: "B10_CQI", name: "Continuous Quality Improvement", category: "SUPPORTS", shortLabel: "CQI", description: "Annual classroom observations + improvement plans.", rubricJson: JSON.stringify({ annualObservation: true, improvementPlanLink: true }) },
-    ],
-  });
-
-  // State-level policy context: ELDS comprehensive + training + curriculum TA
-  await prisma.stateConfig.createMany({
-    data: [
-      { tenantId: tenant.id, domain: "NIEER", key: "ELDS_COMPREHENSIVE", value: "true" },
-      { tenantId: tenant.id, domain: "NIEER", key: "ELDS_TRAINING", value: "true" },
-      { tenantId: tenant.id, domain: "NIEER", key: "CURRICULUM_TA", value: "true" },
-    ],
-  });
-
-  // Learning standards — 8 domains × 3 age bands = enough to satisfy B1
-  const domains = ["LANGUAGE", "LITERACY", "MATH", "SCIENCE", "SOCEMO", "PHYSICAL", "ARTS", "APPROACHES_TO_LEARNING"];
-  const ageBands = ["TODDLER", "PRESCHOOL_3", "PRE_K_4"];
-  await prisma.learningStandard.createMany({
-    data: domains.flatMap((d, di) =>
-      ageBands.map((b, bi) => ({
-        tenantId: tenant.id,
-        domain: d,
-        ageBand: b,
-        code: `GELDS-${d.slice(0, 3)}-${bi + 1}`,
-        description: `${d} standard for ${b.replace("_", " ").toLowerCase()}.`,
-      }))
-    ),
-  });
-
-  // Approved curricula + TA pipeline
-  const creative = await prisma.curriculum.create({
-    data: {
-      name: "The Creative Curriculum for Preschool (6th ed)",
-      publisher: "Teaching Strategies",
-      approvedByState: true,
-      approvalDate: dateAgo(540),
-      taResourcesJson: JSON.stringify({ trainingHrs: 24, coachContact: "ECE TA Center" }),
-    },
-  });
-  const owl = await prisma.curriculum.create({
-    data: {
-      name: "OWL — Opening the World of Learning",
-      publisher: "Savvas",
-      approvedByState: true,
-      approvalDate: dateAgo(720),
-      taResourcesJson: JSON.stringify({ trainingHrs: 18, coachContact: "ECE TA Center" }),
-    },
-  });
-  const highScope = await prisma.curriculum.create({
-    data: {
-      name: "HighScope Preschool Curriculum",
-      publisher: "HighScope",
-      approvedByState: true,
-      approvalDate: dateAgo(900),
-      taResourcesJson: JSON.stringify({ trainingHrs: 20, coachContact: "ECE TA Center" }),
-    },
-  });
-
-  console.log("  ✓ NIEER catalog (benchmarks, standards, curricula)");
-
-  // ─── Build evidence for each site at its score target ─────────────────
-  const allSites = [
-    {
-      site: site1,                                    // Magnolia — target 10/10
-      target: 10,
-      facilityId: prekFacility1.facility.id,
-      curriculum: creative,
-      taHrs: 36,
-    },
-    {
-      site: site2,                                    // Bright Horizons — target 8/10
-      target: 8,
-      facilityId: prekFacility2.facility.id,
-      curriculum: owl,
-      taHrs: 12,
-    },
-    {
-      site: probSite,                                 // Hillside — target 6/10
-      target: 6,
-      facilityId: issuedFacilities[3].facility.id,
-      curriculum: highScope,
-      taHrs: 0,
-    },
-  ];
-
-  for (const ctx of allSites) {
-    await prisma.curriculumAdoption.create({
-      data: {
-        siteId: ctx.site.id,
-        curriculumId: ctx.curriculum.id,
-        adoptedOn: dateAgo(180),
-        trainingHoursLogged: ctx.taHrs > 0 ? 24 : 0,
-        taContactHoursYtd: ctx.taHrs,
-      },
-    });
-
-    const classes = await prisma.preKClass.findMany({ where: { siteId: ctx.site.id } });
-
-    for (const c of classes) {
-      // ── Lead teacher (with BA + ECE) for all targets
-      const lead = await prisma.staff.create({
-        data: {
-          facilityId: ctx.facilityId,
-          firstName: c.leadTeacher.replace(/^(Mr\.|Ms\.)\s*/, "").split(" ")[0] ?? "Lead",
-          lastName: c.leadTeacher.replace(/^(Mr\.|Ms\.)\s*/, "").split(" ").slice(1).join(" ") || "Teacher",
-          role: "LEAD",
-          hireDate: dateAgo(400),
-        },
-      });
-      await prisma.credential.create({
-        data: {
-          staffId: lead.id,
-          type: "BA",
-          field: "ECE",
-          institution: "Georgia State University",
-          awardedOn: dateAgo(1500),
-          verifiedAt: dateAgo(380),
-          verifiedBy: "patricia.williams@decal.example",
-        },
-      });
-
-      // ── Assistant — BA-equivalent CDA at 8 & 10, "no CDA" at 6
-      if (c.assistantTeacher && c.assistantTeacher !== "(vacancy)") {
-        const ast = await prisma.staff.create({
-          data: {
-            facilityId: ctx.facilityId,
-            firstName: c.assistantTeacher.replace(/^(Mr\.|Ms\.)\s*/, "").split(" ")[0] ?? "Asst",
-            lastName: c.assistantTeacher.replace(/^(Mr\.|Ms\.)\s*/, "").split(" ").slice(1).join(" ") || "Aide",
-            role: "ASSISTANT",
-            hireDate: dateAgo(300),
-          },
-        });
-        if (ctx.target >= 8) {
-          await prisma.credential.create({
-            data: {
-              staffId: ast.id,
-              type: "CDA",
-              field: "ECE",
-              institution: "Council for Professional Recognition",
-              awardedOn: dateAgo(700),
-              verifiedAt: dateAgo(290),
-              verifiedBy: "patricia.williams@decal.example",
-            },
-          });
-        }
-
-        // PD records — 15+ hrs for ≥10/10, 8 hrs for 8/10 partial, 4 hrs for 6/10
-        const pdHours = ctx.target === 10 ? 18 : ctx.target === 8 ? 8 : 4;
-        await prisma.pdRecord.create({
-          data: {
-            staffId: ast.id,
-            topic: "Pre-K math interactions",
-            hours: pdHours,
-            occurredOn: dateAgo(90),
-            providerOrg: "Bright from the Start TA",
-          },
-        });
-        if (ctx.target === 10) {
-          await prisma.pdPlan.create({
-            data: {
-              staffId: ast.id,
-              planYear: new Date().getFullYear(),
-              goalsJson: JSON.stringify([
-                { goal: "Increase instructional support score by 0.5", dueOn: daysFromNow(180).toISOString(), status: "OPEN" },
-              ]),
-              signedBy: "patricia.williams@decal.example",
-              signedAt: dateAgo(60),
-            },
-          });
-          await prisma.coachingSession.create({
-            data: {
-              staffId: ast.id,
-              coachId: lead.id,
-              occurredOn: dateAgo(30),
-              focus: "CLASS — Instructional Support",
-              feedbackJson: JSON.stringify({ notes: "Strong language modeling; build out concept development." }),
-              followUpOn: daysFromNow(30),
-            },
-          });
-        }
-
-        await prisma.classAssignment.create({
-          data: { classId: c.id, staffId: ast.id, role: "ASSISTANT", effectiveOn: dateAgo(120) },
-        });
-      }
-
-      // Lead PD — same tiering
-      const leadHrs = ctx.target === 10 ? 22 : ctx.target === 8 ? 10 : 5;
-      await prisma.pdRecord.create({
-        data: { staffId: lead.id, topic: "GELDS implementation", hours: leadHrs, occurredOn: dateAgo(75), providerOrg: "Bright from the Start TA" },
-      });
-      if (ctx.target === 10) {
-        await prisma.pdPlan.create({
-          data: {
-            staffId: lead.id,
-            planYear: new Date().getFullYear(),
-            goalsJson: JSON.stringify([
-              { goal: "Complete CLASS observer reliability", dueOn: daysFromNow(120).toISOString(), status: "OPEN" },
-            ]),
-            signedBy: "patricia.williams@decal.example",
-            signedAt: dateAgo(60),
-          },
-        });
-        await prisma.coachingSession.create({
-          data: {
-            staffId: lead.id,
-            coachId: lead.id,
-            occurredOn: dateAgo(45),
-            focus: "Curriculum implementation",
-            feedbackJson: JSON.stringify({ notes: "Pacing strong; lift small-group instruction." }),
-            followUpOn: daysFromNow(45),
-          },
-        });
-      }
-
-      await prisma.classAssignment.create({
-        data: { classId: c.id, staffId: lead.id, role: "LEAD", effectiveOn: dateAgo(150) },
-      });
-
-      // Ratio snapshot — 1:10 or better everywhere except Hillside
-      await prisma.ratioSnapshot.create({
-        data: {
-          classId: c.id,
-          date: dateAgo(7),
-          childrenPresent: ctx.target === 6 ? 14 : Math.min(c.enrollment, 18),
-          staffPresent: ctx.target === 6 ? 1 : 2,
-          ratio: ctx.target === 6 ? 14 : Math.min(c.enrollment, 18) / 2,
-        },
-      });
-
-      // Screenings — full vision/hearing/developmental coverage for 8 & 10
-      if (ctx.target >= 8) {
-        const sampleKids = [
-          { f: "Aiden", l: "Garcia", dob: yearsAgo(4.2) },
-          { f: "Mia", l: "Patel", dob: yearsAgo(4.6) },
-          { f: "Noah", l: "Williams", dob: yearsAgo(4.4) },
-        ];
-        for (const k of sampleKids) {
-          for (const t of ["VISION", "HEARING", "DEVELOPMENTAL"] as const) {
-            await prisma.childScreening.create({
-              data: {
-                classId: c.id,
-                childFirstName: k.f,
-                childLastName: k.l,
-                childDob: k.dob,
-                type: t,
-                tool: t === "DEVELOPMENTAL" ? "ASQ-3" : t === "VISION" ? "Snellen" : "OAE",
-                performedOn: dateAgo(120),
-                result: "PASS",
-              },
-            });
-          }
-        }
-      } else {
-        // Hillside — only 1 child screened, with an unresolved referral
-        await prisma.childScreening.create({
-          data: {
-            classId: c.id,
-            childFirstName: "Jamal",
-            childLastName: "Brown",
-            childDob: yearsAgo(4.0),
-            type: "DEVELOPMENTAL",
-            tool: "ASQ-3",
-            performedOn: dateAgo(200),
-            result: "REFER",
-            referralStatus: "PENDING",
-            referralProvider: "Babies Can't Wait — DeKalb",
-          },
-        });
-      }
-
-      // Observations — annual cycle for 10; one observation for 8; none for 6
-      if (ctx.target === 10) {
-        await prisma.classroomObservation.create({
-          data: {
-            classId: c.id,
-            observerName: "Patricia Williams, CLASS-certified",
-            tool: "CLASS",
-            observedOn: dateAgo(120),
-            domainScoresJson: JSON.stringify({ EMOTIONAL_SUPPORT: 6.1, CLASSROOM_ORG: 5.8, INSTRUCTIONAL_SUPPORT: 5.2 }),
-            overallScore: 5.7,
-          },
-        });
-      } else if (ctx.target === 8) {
-        const obs = await prisma.classroomObservation.create({
-          data: {
-            classId: c.id,
-            observerName: "Patricia Williams, CLASS-certified",
-            tool: "CLASS",
-            observedOn: dateAgo(150),
-            domainScoresJson: JSON.stringify({ EMOTIONAL_SUPPORT: 5.4, CLASSROOM_ORG: 5.0, INSTRUCTIONAL_SUPPORT: 4.2 }),
-            overallScore: 4.9,
-          },
-        });
-        // Improvement plan linked — but not on every low-scoring class, hence PARTIAL
-        if (c.className.includes("Bluebird")) {
-          await prisma.improvementPlan.create({
-            data: {
-              siteId: ctx.site.id,
-              triggeredByObsId: obs.id,
-              goalsJson: JSON.stringify([
-                { focus: "Instructional Support", action: "8-week coaching cycle", dueOn: daysFromNow(60).toISOString(), status: "OPEN" },
-              ]),
-              status: "ACTIVE",
-            },
-          });
-        }
-      }
-      // ctx.target === 6: no observations → B10 NOT_MET
-    }
-  }
-
-  console.log("  ✓ NIEER evidence seeded (Magnolia 10/10 · Bright Horizons 8/10 · Hillside 6/10)");
 
   // ── Background Checks ──────────────────────────────────────────────
   const bgChecks = [
@@ -1104,7 +677,7 @@ async function main() {
   console.log("  ✓ Adverse actions (3)");
 
   // ── CAPS Subsidy ──────────────────────────────────────────────────
-  // Aisha Walker — APPROVED case w/ scholarships at Acorn (2 stars)
+  // Aisha Walker — APPROVED case w/ scholarships at Acorn
   const acorn = issuedFacilities[0].facility;
   const brightHorizons = issuedFacilities[1].facility;
 
@@ -1143,8 +716,8 @@ async function main() {
         childName: "Zara Walker",
         facilityId: acorn.id,
         scheduleType: "FULL_TIME",
-        weeklyRate: 233,  // 185 base * 1.25 (2-star uplift)
-        qrUpliftPct: 25,
+        weeklyRate: 185,  // base rate; Acorn is not a centre of excellence
+        qrUpliftPct: 0,
         effectiveAt: dateAgo(30),
         endsAt: daysFromNow(335),
         status: "ACTIVE",
@@ -1155,8 +728,8 @@ async function main() {
         childName: "Theo Walker",
         facilityId: acorn.id,
         scheduleType: "FULL_TIME",
-        weeklyRate: 213,  // 170 base * 1.25
-        qrUpliftPct: 25,
+        weeklyRate: 170,  // base rate
+        qrUpliftPct: 0,
         effectiveAt: dateAgo(30),
         endsAt: daysFromNow(335),
         status: "ACTIVE",
@@ -1208,32 +781,6 @@ async function main() {
 
   console.log("  ✓ CAPS subsidy data");
 
-  // ── Federal report snapshot ────────────────────────────────────────
-  await prisma.reportSnapshot.create({
-    data: {
-      reportType: "CCDBG_PERFORMANCE",
-      periodLabel: "FY 2026 Q2",
-      generatedAt: new Date(),
-      metricsJson: JSON.stringify({
-        licensedFacilities: 5,
-        applicationsInPipeline: 7,
-        crcCompletionRate: 0.94,
-        crcAvgDaysToDetermination: 18,
-        capsFamiliesServed: 1,
-        capsChildrenServed: 2,
-        capsAvgFamilyFee: 80,
-        ratedFacilitiesCount: 4,
-        ratedFacilitiesPct: 0.8,
-        avgInspectionScore: 4.6,
-        adverseActionsOpen: 2,
-        adverseActionsClosed: 1,
-        finesCollectedYTD: 0,
-      }),
-    },
-  });
-
-  console.log("  ✓ Reports");
-
   // ════════════════════════════════════════════════════════════════════
   //   COMPLIANCE SCAFFOLDING — seed the placeholders so the auditor
   //   dashboards have something to render.  None of this represents a
@@ -1273,8 +820,7 @@ async function main() {
       { resourceType: "AuditLog", retentionDays: 1095, disposition: "ARCHIVE", legalCitation: "FedRAMP Mod AU-11", approvedBy: "Aegis Admin", approvedAt: dateAgo(60) },
       { resourceType: "Document", retentionDays: 2555, disposition: "ARCHIVE", legalCitation: "GA OCGA Title 49-5", approvedBy: "Aegis Admin", approvedAt: dateAgo(60) },
       { resourceType: "BackgroundCheck", retentionDays: 1825, disposition: "ANONYMIZE", legalCitation: "CJIS Security Policy 5.4", approvedBy: "Aegis Admin", approvedAt: dateAgo(60) },
-      { resourceType: "CapsApplication", retentionDays: 2555, disposition: "ANONYMIZE", legalCitation: "CCDBG record retention", approvedBy: "Aegis Admin", approvedAt: dateAgo(60) },
-      { resourceType: "ChildScreening", retentionDays: 2190, disposition: "ANONYMIZE", legalCitation: "HIPAA 6yr min", approvedBy: "Aegis Admin", approvedAt: dateAgo(60) },
+      { resourceType: "CapsApplication", retentionDays: 2555, disposition: "ANONYMIZE", legalCitation: "Subsidy record retention", approvedBy: "Aegis Admin", approvedAt: dateAgo(60) },
       { resourceType: "PaymentToken", retentionDays: 2555, disposition: "DELETE", legalCitation: "SOX 7yr / PCI tokens", approvedBy: "Aegis Admin", approvedAt: dateAgo(60) },
     ],
   });
@@ -1396,7 +942,7 @@ async function main() {
     data: [
       {
         ticketNumber: "CHG-2026-0042",
-        title: "Update Pre-K per-pupil grant amount to $7,800",
+        title: "Update CCLC licence fee tier (101-200) to $225",
         category: "CONFIG",
         scopeFinancial: true,
         scopePci: false,
@@ -1406,7 +952,7 @@ async function main() {
         approvedAt: dateAgo(45),
         deployedBy: "ops@decal.example",
         deployedAt: dateAgo(44),
-        rollbackPlan: "Revert StateConfig entry PREK_PER_PUPIL_GRANT to $7,500.",
+        rollbackPlan: "Revert StateConfig entry CCLC_FEE_TIER_101_200 to $200.",
         status: "DEPLOYED",
       },
       {
@@ -1494,32 +1040,12 @@ function allDocsAccepted(type: "CCLC" | "FCCLH", uploadedAt: Date) {
 }
 
 async function wipe() {
-  // NIEER tables first (most leafs)
-  await prisma.nieerAssessment.deleteMany();
-  await prisma.improvementPlan.deleteMany();
-  await prisma.classroomObservation.deleteMany();
-  await prisma.childScreening.deleteMany();
-  await prisma.ratioSnapshot.deleteMany();
-  await prisma.classAssignment.deleteMany();
-  await prisma.coachingSession.deleteMany();
-  await prisma.pdPlan.deleteMany();
-  await prisma.pdRecord.deleteMany();
-  await prisma.credential.deleteMany();
-  await prisma.staff.deleteMany();
-  await prisma.curriculumAdoption.deleteMany();
-  await prisma.curriculum.deleteMany();
-  await prisma.learningStandard.deleteMany();
-  await prisma.nieerBenchmark.deleteMany();
-
   await prisma.applicationEvent.deleteMany();
   await prisma.inspectionFinding.deleteMany();
   await prisma.inspection.deleteMany();
   await prisma.license.deleteMany();
   await prisma.document.deleteMany();
   await prisma.application.deleteMany();
-  await prisma.preKClass.deleteMany();
-  await prisma.preKSite.deleteMany();
-  await prisma.qualityPortfolio.deleteMany();
   await prisma.capsAttendance.deleteMany();
   await prisma.capsPayment.deleteMany();
   await prisma.capsScholarship.deleteMany();
@@ -1529,7 +1055,6 @@ async function wipe() {
   await prisma.adverseAction.deleteMany();
   await prisma.backgroundCheckEvent.deleteMany();
   await prisma.backgroundCheck.deleteMany();
-  await prisma.reportSnapshot.deleteMany();
   await prisma.facility.deleteMany();
   await prisma.stateConfig.deleteMany();
   await prisma.tenant.deleteMany();

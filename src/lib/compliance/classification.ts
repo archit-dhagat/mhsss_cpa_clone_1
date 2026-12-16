@@ -78,12 +78,6 @@ export const DATA_MAP: FieldClassification[] = [
   { table: "CapsChild", field: "lastName", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2555, encryptionMode: "KMS", maskingRule: "first1+lastN" },
   { table: "CapsChild", field: "dateOfBirth", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2555, encryptionMode: "KMS", maskingRule: "redact" },
 
-  // ─── Child screening results (PHI when from a licensed provider) ─
-  { table: "ChildScreening", field: "childFirstName", category: "PHI", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2190, encryptionMode: "KMS", maskingRule: "first1+lastN" },
-  { table: "ChildScreening", field: "childLastName", category: "PHI", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2190, encryptionMode: "KMS", maskingRule: "first1+lastN" },
-  { table: "ChildScreening", field: "childDob", category: "PHI", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2190, encryptionMode: "KMS", maskingRule: "redact" },
-  { table: "ChildScreening", field: "result", category: "PHI", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2190, encryptionMode: "AT_REST_DB", maskingRule: "none" },
-
   // ─── Documents (variable — assume CONFIDENTIAL at minimum) ──────
   { table: "Document", field: "fileName", category: "INTERNAL", legalBasis: "CONTRACT", retentionDays: 2555, encryptionMode: "AT_REST_DB", maskingRule: "none" },
 

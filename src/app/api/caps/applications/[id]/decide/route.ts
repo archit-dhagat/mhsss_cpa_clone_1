@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
-import { calcWeeklyRate } from "@/lib/reference";
+import { calcWeeklyRate, centreOfExcellenceUpliftPct } from "@/lib/reference";
 
 const Schema = z.object({
   decision: z.enum(["UNDER_REVIEW", "APPROVED", "DENIED", "DOCS_REQUESTED"]),
@@ -55,8 +55,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     if (acceptingFacility) {
       const certifiedUntil = (extraData.certifiedUntil as Date) ?? new Date();
       for (const child of c.children) {
-        const weeklyRate = calcWeeklyRate(child.ageGroup, acceptingFacility.licenseType as "CCLC" | "FCCLH", acceptingFacility.qrStarLevel);
-        const qrUplift = acceptingFacility.qrStarLevel === 3 ? 42 : acceptingFacility.qrStarLevel === 2 ? 25 : acceptingFacility.qrStarLevel === 1 ? 12 : 0;
+        // TODO(phase-5): temporary uplift rule (centre of excellence → 42%, else 0) until the subsidy rewrite.
+        const weeklyRate = calcWeeklyRate(child.ageGroup, acceptingFacility.licenseType as "CCLC" | "FCCLH", acceptingFacility.centreOfExcellence);
+        const qrUplift = centreOfExcellenceUpliftPct(acceptingFacility.centreOfExcellence);
         await prisma.capsScholarship.create({
           data: {
             applicationId: c.id,

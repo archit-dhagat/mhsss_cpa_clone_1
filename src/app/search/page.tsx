@@ -46,7 +46,6 @@ export default async function PublicSearch({
             </div>
           </Link>
           <div className="flex items-center gap-4 text-sm">
-            <Link href="/public/state-quality" className="text-navy-100 hover:text-white">State quality snapshot</Link>
             <Link href="/login" className="text-navy-100 hover:text-white">Sign in</Link>
           </div>
         </div>
@@ -111,12 +110,10 @@ export default async function PublicSearch({
                       {f.addressLine1}, {f.city}, {f.state} {f.zip}
                     </div>
                     <div className="mt-2 flex items-center gap-2 flex-wrap">
-                      {f.qrStarLevel != null && f.qrStarLevel > 0 && (
-                        <span className="inline-flex items-center gap-0.5 text-accent-500">
-                          {Array.from({ length: f.qrStarLevel }).map((_, i) => (
-                            <Star key={i} className="h-3.5 w-3.5 fill-current" />
-                          ))}
-                          <span className="text-[11px] text-slate-600 ml-1">Quality Rated</span>
+                      {f.centreOfExcellence && (
+                        <span className="inline-flex items-center gap-1 text-accent-500">
+                          <Star className="h-3.5 w-3.5 fill-current" />
+                          <span className="text-[11px] text-slate-600">Centre of excellence</span>
                         </span>
                       )}
                       {f.acceptsCaps && (
