@@ -113,7 +113,7 @@ export function WorkQueue({
         {groups.map((g) => (
           <Chip key={g.id} active={group === g.id} onClick={() => setGroup(g.id)} testId={`chip-${g.id}`}>
             {g.label}
-            <span className={cn("tabular rounded-full px-1.5 text-sm", group === g.id ? "bg-paper/20" : "bg-ink-100 text-muted")}>
+            <span className={cn("tabular rounded-full px-1.5 text-sm", group === g.id ? "bg-paper/15" : "bg-ink-100 text-muted")}>
               {g.count}
             </span>
           </Chip>
