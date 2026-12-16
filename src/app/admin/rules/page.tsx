@@ -1,57 +1,29 @@
-import { INDICATOR_LIBRARY } from "@/lib/reference";
-import { GenericBadge } from "@/components/StatusBadge";
+import { STANDARD_AREAS } from "@/lib/standards";
+import { ConfigSection, IllustrativeNote } from "../_lib/config";
 
-export default function RulesPage() {
-  // Group by chapter
-  const byChapter = INDICATOR_LIBRARY.reduce<Record<string, typeof INDICATOR_LIBRARY>>((acc, r) => {
-    (acc[r.chapter] ||= []).push(r);
-    return acc;
-  }, {});
-
+export default function StandardsPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Indicator library</h1>
-        <p className="text-slate-600 mt-1">
-          {INDICATOR_LIBRARY.length} rules in the current state library, used during inspections and enforcement.
-        </p>
-      </div>
-
-      <div className="rounded-md bg-slate-50 border border-slate-200 p-4 text-sm text-slate-700">
-        <strong>Versioned per LicensingYear.</strong> Each rule carries a severity class (A–D), correctable flag,
-        evidence requirement, and citation history pointer. The agency adopts the national minimum standards and may add
-        agency-specific extensions.
-      </div>
-
-      {Object.entries(byChapter).map(([chapter, rules]) => (
-        <section key={chapter}>
-          <h2 className="text-lg font-bold mb-2 text-navy-900">{chapter}</h2>
-          <div className="card overflow-hidden">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Code</th>
-                  <th>Description</th>
-                  <th>Severity</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rules.map((r) => (
-                  <tr key={r.code}>
-                    <td className="font-mono text-xs">{r.code}</td>
-                    <td>{r.description}</td>
-                    <td>
-                      <GenericBadge tone={r.severity === "D" ? "danger" : r.severity === "C" ? "warn" : "info"}>
-                        Class {r.severity}
-                      </GenericBadge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      ))}
+      <h1 className="text-3xl font-semibold">Minimum Standards</h1>
+      <IllustrativeNote />
+      <ConfigSection title="Assessment areas" description="Used on the inspector's assessment form.">
+        <ul className="divide-y divide-line">
+          {STANDARD_AREAS.map((a, i) => (
+            <li key={a.code} className="flex gap-4 px-5 py-4 sm:px-6">
+              <span
+                aria-hidden="true"
+                className="tabular flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700"
+              >
+                {i + 1}
+              </span>
+              <div className="min-w-0">
+                <p className="text-base font-semibold text-foreground">{a.label}</p>
+                <p className="mt-0.5 text-[0.9375rem] text-muted">{a.examples.join(" · ")}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </ConfigSection>
     </div>
   );
 }

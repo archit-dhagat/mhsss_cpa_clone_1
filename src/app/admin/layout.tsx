@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { LayoutDashboard, DollarSign, Users, BookOpen, Building, ScrollText, ShieldCheck } from "lucide-react";
+import { LayoutDashboard, Banknote, Users, BookOpen, MapPinned, ScrollText, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -11,15 +11,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <AppShell
       session={session}
-      brandLine="State Configuration"
+      brandLine="MHSSS Administration"
+      region="All regions"
       nav={[
-        { href: "/admin", label: "Console", icon: <LayoutDashboard className="h-4 w-4" /> },
-        { href: "/admin/fees", label: "Fee schedule", icon: <DollarSign className="h-4 w-4" /> },
-        { href: "/admin/ratios", label: "Ratio table", icon: <Users className="h-4 w-4" /> },
-        { href: "/admin/rules", label: "Indicator library", icon: <BookOpen className="h-4 w-4" /> },
-        { href: "/admin/tenants", label: "Tenants", icon: <Building className="h-4 w-4" /> },
-        { href: "/admin/compliance", label: "Compliance & Security", icon: <ShieldCheck className="h-4 w-4" /> },
-        { href: "/regulator", label: "← Back to console", icon: <ScrollText className="h-4 w-4" /> },
+        { href: "/admin", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
+        { href: "/admin/fees", label: "Licence fees", icon: <Banknote className="h-4 w-4" /> },
+        { href: "/admin/ratios", label: "Licensing rules", icon: <SlidersHorizontal className="h-4 w-4" /> },
+        { href: "/admin/rules", label: "Minimum Standards", icon: <BookOpen className="h-4 w-4" /> },
+        { href: "/admin/regions", label: "Regions", icon: <MapPinned className="h-4 w-4" /> },
+        { href: "/admin/compliance", label: "Security and audit", icon: <ShieldCheck className="h-4 w-4" /> },
+        { href: "/regulator", label: "Licensing console", icon: <ScrollText className="h-4 w-4" /> },
       ]}
     >
       {children}
