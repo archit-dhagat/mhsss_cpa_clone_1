@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, HandCoins, Search } from "lucide-react";
+import { ArrowRight, FilePlus, HandCoins, HeartHandshake, ListChecks, Search } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { fmtMoney } from "@/lib/format";
@@ -93,6 +93,32 @@ export default async function ParentHome() {
           )}
         </section>
       )}
+
+      <section aria-labelledby="adoption-heading" className="card card-body space-y-4">
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"
+          >
+            <HeartHandshake className="h-6 w-6" />
+          </span>
+          <h2 id="adoption-heading" className="text-2xl font-semibold">
+            Adoption and foster care
+          </h2>
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button asChild variant="secondary" size="lg" className="w-full sm:w-auto">
+            <Link href="/adoption/track">
+              <ListChecks aria-hidden="true" /> My applications
+            </Link>
+          </Button>
+          <Button asChild variant="secondary" size="lg" className="w-full sm:w-auto">
+            <Link href="/adoption/apply">
+              <FilePlus aria-hidden="true" /> Apply to adopt or foster
+            </Link>
+          </Button>
+        </div>
+      </section>
 
       <section aria-labelledby="find-heading">
         <h2 id="find-heading" className="sr-only">
