@@ -1,31 +1,62 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, FileText, Phone, Mail } from "lucide-react";
+import { ArrowRight, HandCoins, Search } from "lucide-react";
+import { fmtMoney } from "@/lib/format";
+import { Card, CardContent } from "@/components/ui/card";
+import { InfoTip } from "@/components/ui/InfoTip";
+import { SUBSIDY_AMOUNT_PER_CHILD_GYD, SUBSIDY_DOC_LABEL, SUBSIDY_PERIOD_MONTHS } from "@/lib/subsidy";
 
+// Facts only: what the portal itself does. Contact details and legal process
+// are not shown until the agency supplies them.
 export default function ParentHelpPage() {
   return (
-    <div>
-      <h1 className="text-3xl font-bold mb-1">Help & resources</h1>
-      <p className="text-slate-600 mb-6">Common questions and where to get support.</p>
+    <div className="space-y-6">
+      <h1 className="text-display-sm">Help</h1>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Card icon={<BookOpen className="h-5 w-5" />} title="What is the family subsidy?" body="A program that helps eligible families pay for licensed child care while parents work, study, or train." />
-        <Card icon={<FileText className="h-5 w-5" />} title="What documents do I need?" body="Proof of income, activity (employer letter or school enrollment), citizenship/immigration, and child immunization records." />
-        <Card icon={<Phone className="h-5 w-5" />} title="Speak to a case manager" body="Once your application is submitted, a case manager will reach out within 30 days." />
-        <Card icon={<Mail className="h-5 w-5" />} title="Find a quality provider" body="Use our public directory to search licensed providers — centre-of-excellence status and subsidy acceptance shown on every listing." />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Card>
+          <CardContent className="space-y-3">
+            <h2 className="flex items-center gap-2 text-xl font-semibold">
+              <HandCoins className="h-5 w-5 text-gold-700" aria-hidden="true" /> Childcare subsidy
+            </h2>
+            <p className="tabular text-lg">
+              {fmtMoney(SUBSIDY_AMOUNT_PER_CHILD_GYD)} per child · {SUBSIDY_PERIOD_MONTHS} months
+            </p>
+            <Link
+              href="/parent/subsidy/apply"
+              className="inline-flex min-h-[3rem] items-center gap-1 font-medium text-brand-700 hover:underline"
+            >
+              Apply <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="space-y-3">
+            <h2 className="flex items-center gap-1 text-xl font-semibold">
+              What to have ready
+              <InfoTip label="About the documents">
+                A photo or scan of each. This demo stores the file name only.
+              </InfoTip>
+            </h2>
+            <ul className="list-disc space-y-1 pl-5 text-lg">
+              {Object.values(SUBSIDY_DOC_LABEL).map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+
+        <Card className="md:col-span-2">
+          <CardContent>
+            <Link
+              href="/search"
+              className="inline-flex min-h-[3rem] items-center gap-2 text-lg font-medium text-brand-700 hover:underline"
+            >
+              <Search className="h-5 w-5" aria-hidden="true" /> Find a licensed centre
+            </Link>
+          </CardContent>
+        </Card>
       </div>
-    </div>
-  );
-}
-
-function Card({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) {
-  return (
-    <div className="card card-body">
-      <div className="text-navy-900 mb-2">{icon}</div>
-      <div className="font-bold text-navy-900">{title}</div>
-      <div className="text-sm text-slate-600 mt-1">{body}</div>
-      <Link href="#" className="inline-flex items-center gap-1 text-sm font-semibold text-accent-500 mt-3">
-        Learn more <ArrowRight className="h-3 w-3" />
-      </Link>
     </div>
   );
 }
