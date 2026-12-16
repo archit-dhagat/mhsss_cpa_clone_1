@@ -32,7 +32,7 @@ export function AuthShell({
       {/* Identity panel */}
       <aside className="hidden bg-masthead text-paper lg:flex lg:w-[44%] lg:max-w-[40rem] lg:flex-col">
         <div className="flex flex-1 flex-col justify-between gap-8 p-10 xl:p-14">
-          <Link href="/" className="inline-flex self-start rounded-md focus-visible:outline-paper" aria-label="Childcare Portal home">
+          <Link href="/" className="inline-flex min-h-[3rem] items-center self-start rounded-md focus-visible:outline-paper" aria-label="Childcare Portal home">
             <BrandMark variant="agency" tone="inverse" size="md" />
           </Link>
           <div className="max-w-md">

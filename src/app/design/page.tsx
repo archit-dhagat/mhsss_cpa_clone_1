@@ -30,7 +30,7 @@ export default function DesignSystemPage() {
     <div className="min-h-dvh bg-background">
       <header className="sticky top-0 z-30 border-b border-line bg-surface">
         <div className="mx-auto flex h-16 w-full max-w-page items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <Link href="/" className="flex min-w-0 items-center rounded-md" aria-label="Childcare Portal home">
+          <Link href="/" className="flex min-h-[3rem] min-w-0 items-center rounded-md" aria-label="Childcare Portal home">
             <BrandMark variant="product" size="sm" />
           </Link>
           <div className="flex items-center gap-2">

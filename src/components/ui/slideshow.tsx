@@ -135,6 +135,11 @@ export function Slideshow({
         />
       </div>
 
+      {/* Captions come only from client-supplied content. The line keeps its height so nothing shifts. */}
+      {slides.some((slide) => slide.caption) && (
+        <p className="mt-2 min-h-[1.5rem] px-1 text-[0.9375rem] text-paper/85">{slides[index].caption}</p>
+      )}
+
       {count > 1 && (
         <div className="mt-2 flex items-center gap-1">
           <button type="button" className={CONTROL} onClick={() => go(index - 1)} aria-label="Previous photograph">

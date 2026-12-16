@@ -45,7 +45,7 @@ const AUDIENCES: Audience[] = [
   {
     title: "Public",
     info: "Anyone can look up a licensed centre. You do not need an account.",
-    photo: PHOTOS.gathering,
+    photo: PHOTOS.earlyChildhood,
     primary: { href: "/search", label: "Find a day care" },
   },
   {
@@ -94,7 +94,7 @@ export default function Landing() {
 
       <header className="bg-masthead text-paper">
         <div className="mx-auto flex h-[4.5rem] w-full max-w-page items-center gap-3 px-4 sm:px-6 lg:px-8">
-          <Link href="/" className="flex min-w-0 items-center rounded-md py-1 focus-visible:outline-paper" aria-label="Childcare Portal home">
+          <Link href="/" className="flex min-h-[3rem] min-w-0 items-center rounded-md focus-visible:outline-paper" aria-label="Childcare Portal home">
             <BrandMark variant="product" tone="inverse" size="md" className="md:hidden" />
             <BrandMark variant="agency" tone="inverse" size="md" className="hidden md:inline-flex" />
           </Link>
@@ -317,14 +317,18 @@ export default function Landing() {
                 <blockquote className="mt-5 max-w-xl text-lg leading-relaxed text-foreground">{minister.message}</blockquote>
               )}
             </div>
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {MINISTER_PHOTOS.map((photo) => (
-                <li key={photo.src.src} className="mx-auto w-full max-w-[26rem] sm:max-w-none">
-                  {/* Shown below natural size so the small source files stay sharp. */}
+            {/* Shown below natural size so the small source files stay sharp. */}
+            <ul className="mx-auto grid w-full max-w-[26rem] grid-cols-2 gap-3 sm:max-w-none sm:grid-cols-3 sm:grid-rows-2">
+              {MINISTER_PHOTOS.map((photo, i) => (
+                <li key={photo.src.src} className={i === 0 ? "col-span-2 sm:row-span-2" : undefined}>
                   <Photo
                     photo={photo}
-                    sizes="(min-width: 1400px) 380px, (min-width: 1024px) 28vw, (min-width: 640px) 45vw, 92vw"
-                    className="aspect-[3/2] w-full"
+                    sizes={
+                      i === 0
+                        ? "(min-width: 1400px) 500px, (min-width: 1024px) 36vw, (min-width: 640px) 60vw, 92vw"
+                        : "(min-width: 1400px) 245px, (min-width: 1024px) 18vw, (min-width: 640px) 30vw, 45vw"
+                    }
+                    className={i === 0 ? "aspect-[4/3] w-full sm:h-full" : "aspect-[4/3] w-full"}
                   />
                 </li>
               ))}

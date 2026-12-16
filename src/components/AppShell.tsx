@@ -216,7 +216,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
 
           <Link
             href="/"
-            className="flex min-w-0 shrink items-center rounded-md py-1 pr-1 focus-visible:outline-paper"
+            className="flex min-h-[3rem] min-w-0 shrink items-center rounded-md pr-1 focus-visible:outline-paper"
             aria-label="Childcare Portal home"
           >
             <BrandMark variant="product" tone="inverse" size="sm" className="xl:hidden" />
@@ -244,7 +244,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
                 autoComplete="off"
                 placeholder="Search licensed centres"
                 data-own-focus=""
-                className="h-11 w-full rounded-md border border-paper/20 bg-paper/10 pl-11 pr-4 text-base text-paper transition-colors placeholder:text-paper/70 hover:bg-paper/15 focus:border-paper/70 focus:bg-paper/15 focus:outline-none focus:ring-2 focus:ring-paper/30"
+                className="h-12 w-full rounded-md border border-paper/20 bg-paper/10 pl-11 pr-4 text-base text-paper transition-colors placeholder:text-paper/70 hover:bg-paper/15 focus:border-paper/70 focus:bg-paper/15 focus:outline-none focus:ring-2 focus:ring-paper/30"
               />
             </div>
           </form>

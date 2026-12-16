@@ -88,7 +88,7 @@ export function LoginForm({ error }: { error?: string }) {
             type="button"
             onClick={() => setShowPassword((v) => !v)}
             aria-pressed={showPassword}
-            className="absolute right-1 top-1/2 inline-flex h-10 -translate-y-1/2 items-center gap-1.5 rounded px-2.5 text-[0.9375rem] font-medium text-ink-700 transition-colors hover:bg-ink-100"
+            className="tap-target absolute right-1 top-1/2 inline-flex h-10 -translate-y-1/2 items-center gap-1.5 rounded px-2.5 text-[0.9375rem] font-medium text-ink-700 transition-colors hover:bg-ink-100"
           >
             {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
             {showPassword ? "Hide" : "Show"}
