@@ -1,12 +1,17 @@
 /**
- * Seed the demo database with realistic data spanning all 7 modules.
+ * Seed the demo database for the Guyana CPA childcare portal
+ * (Ministry of Human Services and Social Security · Childcare and
+ * Protection Agency).
  *
- * Personas seeded:
- *   - applicant@demo.gov  Maria Chen      (APPLICANT, has 4 license apps + a CRC)
- *   - regulator@demo.gov  Patricia Williams (REGULATOR)
- *   - inspector@demo.gov  Michael Johnson (INSPECTOR)
- *   - admin@demo.gov      Aegis Admin     (ADMIN)
- *   - parent@demo.gov     Aisha Walker    (PARENT, on CAPS)
+ * All facility and person names are invented — check them against the
+ * CPA register before a live demo.
+ *
+ * Personas (password demo1234):
+ *   - applicant@demo.gov  Savitri Ramdeen  (provider, Region 4, 4 applications)
+ *   - regulator@demo.gov  Roxanne Bacchus  (CPA licensing officer, Region 4)
+ *   - inspector@demo.gov  Trevor Alleyne   (inspector, Regions 4 and 6)
+ *   - admin@demo.gov      MHSSS Admin      (administrator, all regions)
+ *   - parent@demo.gov     Candace Lewis    (working parent, Region 3)
  *
  * Re-run with: npm run db:reset
  */
@@ -15,10 +20,33 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { CONTROL_CATALOG } from "../src/lib/compliance/controls";
 import { DATA_MAP } from "../src/lib/compliance/classification";
+import { CONFIG_DEFAULTS, LICENCE_TYPE_CODE, RATIO_DEFAULTS, REGIONS, findRegion, type LicenceType } from "../src/lib/guyana";
+import { requiredDocs } from "../src/lib/documents";
+import { calcLicenseFee, fmtMoney, formatLicenceNumber } from "../src/lib/format";
+import { calcWeeklyRate } from "../src/lib/reference";
+import type { AppStatus } from "../src/lib/statuses";
 
 const prisma = new PrismaClient();
 
 const PASSWORD = "demo1234";
+
+function dateAgo(days: number, hours = 0): Date {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  d.setHours(d.getHours() - hours);
+  return d;
+}
+function daysFromNow(days: number, hours = 0): Date {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  d.setHours(d.getHours() + hours);
+  return d;
+}
+function addMonths(d: Date, months: number): Date {
+  const r = new Date(d);
+  r.setMonth(r.getMonth() + months);
+  return r;
+}
 
 async function main() {
   console.log("Seeding…");
@@ -26,546 +54,381 @@ async function main() {
 
   const passwordHash = await bcrypt.hash(PASSWORD, 10);
 
-  // ── Tenant ──────────────────────────────────────────────────
+  // ── Regions ─────────────────────────────────────────────────
+  await prisma.region.createMany({
+    data: REGIONS.map((r) => ({ id: r.id, number: r.number, name: r.name, capital: r.capital })),
+  });
+  console.log("  ✓ Regions (10)");
+
+  // ── Tenant + config ─────────────────────────────────────────
   const tenant = await prisma.tenant.create({
     data: {
-      code: "GA",
-      name: "Georgia",
-      agencyName: "Bright from the Start: Georgia DECAL",
+      code: "GY",
+      name: "Guyana",
+      agencyName: "Ministry of Human Services and Social Security · Childcare and Protection Agency (CPA)",
       brandColor: "#0a2a4e",
     },
   });
 
-  // Sample state config rows
+  const cfg = (domain: string, key: string, value: unknown) => ({
+    tenantId: tenant.id,
+    domain,
+    key,
+    value: typeof value === "string" ? value : JSON.stringify(value),
+  });
   await prisma.stateConfig.createMany({
     data: [
-      { tenantId: tenant.id, domain: "FEE", key: "CCLC_FEE_TIER_1_25", value: "50" },
-      { tenantId: tenant.id, domain: "FEE", key: "CCLC_FEE_TIER_26_50", value: "100" },
-      { tenantId: tenant.id, domain: "FEE", key: "CCLC_FEE_TIER_51_100", value: "150" },
-      { tenantId: tenant.id, domain: "FEE", key: "CCLC_FEE_TIER_101_200", value: "200" },
-      { tenantId: tenant.id, domain: "FEE", key: "CCLC_FEE_TIER_200PLUS", value: "250" },
-      { tenantId: tenant.id, domain: "FEE", key: "FCCLH_FLAT", value: "50" },
-      { tenantId: tenant.id, domain: "RATIO", key: "INFANT", value: JSON.stringify({ ratio: "1:6", maxGroup: 12 }) },
-      { tenantId: tenant.id, domain: "RATIO", key: "ONE_YEAR", value: JSON.stringify({ ratio: "1:8", maxGroup: 16 }) },
-      { tenantId: tenant.id, domain: "RATIO", key: "TWO_YEAR", value: JSON.stringify({ ratio: "1:10", maxGroup: 20 }) },
-      { tenantId: tenant.id, domain: "RATIO", key: "THREE_YEAR", value: JSON.stringify({ ratio: "1:15", maxGroup: 30 }) },
-      { tenantId: tenant.id, domain: "RATIO", key: "FOUR_YEAR", value: JSON.stringify({ ratio: "1:18", maxGroup: 36 }) },
-      { tenantId: tenant.id, domain: "RATIO", key: "FIVE_YEAR", value: JSON.stringify({ ratio: "1:20", maxGroup: 40 }) },
-      { tenantId: tenant.id, domain: "INCOME_THRESHOLD", key: "CAPS_SMI_PCT_CAP", value: "85" },
-      { tenantId: tenant.id, domain: "INCOME_THRESHOLD", key: "CAPS_ACTIVITY_HRS_PER_WEEK", value: "24" },
+      // Licence fee per service type — ILLUSTRATIVE (amount not published).
+      ...Object.entries(CONFIG_DEFAULTS.FEE).map(([k, v]) => cfg("FEE", k, v)),
+      // Staff ratios per Regulation 18 — ratio values TO CONFIRM; max group 12 (under 2) / 26 (over 2).
+      ...Object.entries(RATIO_DEFAULTS).map(([k, v]) => cfg("RATIO", k, v)),
+      ...Object.entries(CONFIG_DEFAULTS.SPACE).map(([k, v]) => cfg("SPACE", k, v)),
+      ...Object.entries(CONFIG_DEFAULTS.LICENCE).map(([k, v]) => cfg("LICENCE", k, v)),
+      ...Object.entries(CONFIG_DEFAULTS.PENALTY).map(([k, v]) => cfg("PENALTY", k, v)),
+      // Working-parent subsidy (2024 pilot) — eligibility rules to confirm.
+      ...Object.entries(CONFIG_DEFAULTS.SUBSIDY).map(([k, v]) => cfg("SUBSIDY", k, v)),
     ],
   });
 
   // ── Users ──────────────────────────────────────────────────
-  const applicant = await prisma.user.create({
-    data: { email: "applicant@demo.gov", passwordHash, name: "Maria Chen", role: "APPLICANT" },
-  });
-  const applicant2 = await prisma.user.create({
-    data: { email: "linda.parker@example.com", passwordHash, name: "Linda Parker", role: "APPLICANT" },
-  });
-  const applicant3 = await prisma.user.create({
-    data: { email: "david.osei@example.com", passwordHash, name: "David Osei", role: "APPLICANT" },
-  });
-  const applicant4 = await prisma.user.create({
-    data: { email: "jamie.rivera@example.com", passwordHash, name: "Jamie Rivera", role: "APPLICANT" },
-  });
-  const regulator = await prisma.user.create({
-    data: { email: "regulator@demo.gov", passwordHash, name: "Patricia Williams", role: "REGULATOR" },
-  });
-  const inspector = await prisma.user.create({
-    data: { email: "inspector@demo.gov", passwordHash, name: "Michael Johnson", role: "INSPECTOR" },
-  });
-  await prisma.user.create({
-    data: { email: "admin@demo.gov", passwordHash, name: "Aegis Admin", role: "ADMIN" },
-  });
-  const parent = await prisma.user.create({
-    data: { email: "parent@demo.gov", passwordHash, name: "Aisha Walker", role: "PARENT" },
-  });
-  const parent2 = await prisma.user.create({
-    data: { email: "robert.kim@example.com", passwordHash, name: "Robert Kim", role: "PARENT" },
-  });
-
-  console.log("  ✓ Users (9)");
-
-  function dateAgo(days: number, hours = 0): Date {
-    const d = new Date();
-    d.setDate(d.getDate() - days);
-    d.setHours(d.getHours() - hours);
-    return d;
-  }
-  function daysFromNow(days: number, hours = 0): Date {
-    const d = new Date();
-    d.setDate(d.getDate() + days);
-    d.setHours(d.getHours() + hours);
-    return d;
-  }
-
-  // ── Applications across the lifecycle ──────────────────────────────
-  // App 1: DRAFT
-  await prisma.application.create({
-    data: {
-      applicantId: applicant.id,
-      licenseType: "FCCLH",
-      status: "DRAFT",
-      centerName: "Chen Family Daycare",
-      addressLine1: "1842 Peachtree Avenue",
-      city: "Atlanta", state: "GA", zip: "30309", county: "Fulton",
-      ownershipType: "INDIVIDUAL",
-      proposedCapacity: 6,
-      proposedAges: "Infant, Toddler, Preschool",
-      hoursOfOperation: "7:00 AM – 6:00 PM",
-      daysOfOperation: "Monday – Friday",
-      contactPhone: "(404) 555-0101",
-      contactEmail: "maria@chenfamilydaycare.example",
-      events: { create: [{ eventType: "STATUS_CHANGE", toStatus: "DRAFT", actorId: applicant.id, note: "Application started", createdAt: dateAgo(1) }] },
-    },
-  });
-
-  // App 2: SUBMITTED
-  await prisma.application.create({
-    data: {
-      applicantId: applicant.id,
-      licenseType: "FCCLH",
-      status: "SUBMITTED",
-      submittedAt: dateAgo(0, 6),
-      centerName: "Sunshine Family Home",
-      addressLine1: "423 Oak Street",
-      city: "Marietta", state: "GA", zip: "30060", county: "Cobb",
-      ownershipType: "INDIVIDUAL",
-      proposedCapacity: 6,
-      proposedAges: "Toddler, Preschool",
-      hoursOfOperation: "6:30 AM – 6:00 PM",
-      daysOfOperation: "Monday – Friday",
-      contactPhone: "(770) 555-0102",
-      contactEmail: "sunshine@example.com",
-      documents: {
-        create: [
-          { kind: "IDENTITY_AFFIDAVIT", fileName: "lawful_presence_affidavit.pdf", sizeBytes: 184320, status: "PENDING", uploadedAt: dateAgo(1) },
-          { kind: "OWNERSHIP_PROOF", fileName: "lease_agreement_signed.pdf", sizeBytes: 422960, status: "PENDING", uploadedAt: dateAgo(1) },
-          { kind: "LOM_CERTIFICATE", fileName: "lom_certificate_2026.pdf", sizeBytes: 95300, status: "PENDING", uploadedAt: dateAgo(1) },
-          { kind: "DIRECTOR_TRAINING", fileName: "ten_hour_pre_service_training.pdf", sizeBytes: 312800, status: "PENDING", uploadedAt: dateAgo(1) },
-          { kind: "CPR_FIRST_AID", fileName: "cpr_first_aid_pediatric.pdf", sizeBytes: 88400, status: "PENDING", uploadedAt: dateAgo(1) },
-          { kind: "EMPLOYMENT_HISTORY", fileName: "ten_year_employment_history.pdf", sizeBytes: 128500, status: "PENDING", uploadedAt: dateAgo(1) },
-          { kind: "BACKGROUND_CHECK", fileName: "crc_satisfactory_determination.pdf", sizeBytes: 78200, status: "PENDING", uploadedAt: dateAgo(1) },
-          { kind: "OPERATIONAL_PLAN", fileName: "operational_plan.pdf", sizeBytes: 198100, status: "PENDING", uploadedAt: dateAgo(1) },
-          { kind: "ZONING_LETTER", fileName: "zoning_approval_cobb_county.pdf", sizeBytes: 65300, status: "PENDING", uploadedAt: dateAgo(1) },
-          { kind: "HEALTH_DEPT_LETTER", fileName: "health_dept_water_septic_approval.pdf", sizeBytes: 110200, status: "PENDING", uploadedAt: dateAgo(1) },
-        ],
-      },
-      events: {
-        create: [
-          { eventType: "STATUS_CHANGE", toStatus: "DRAFT", actorId: applicant.id, createdAt: dateAgo(2) },
-          { eventType: "DOC_UPLOAD", actorId: applicant.id, note: "Uploaded 10 documents", createdAt: dateAgo(1) },
-          { eventType: "STATUS_CHANGE", fromStatus: "DRAFT", toStatus: "SUBMITTED", actorId: applicant.id, note: "Application submitted", createdAt: dateAgo(0, 6) },
-        ],
-      },
-    },
-  });
-
-  // App 3: UNDER_REVIEW
-  await prisma.application.create({
-    data: {
-      applicantId: applicant2.id,
-      licenseType: "CCLC",
-      status: "UNDER_REVIEW",
-      submittedAt: dateAgo(3),
-      reviewerId: regulator.id,
-      centerName: "Bright Beginnings Learning Center",
-      addressLine1: "2200 Lenox Road NE",
-      city: "Atlanta", state: "GA", zip: "30319", county: "Fulton",
-      ownershipType: "LLC",
-      proposedCapacity: 75,
-      proposedAges: "Infant, Toddler, Preschool",
-      hoursOfOperation: "6:00 AM – 6:30 PM",
-      daysOfOperation: "Monday – Friday",
-      contactPhone: "(404) 555-0123",
-      contactEmail: "info@brightbeginnings.example",
-      documents: {
-        create: [
-          { kind: "IDENTITY_AFFIDAVIT", fileName: "affidavit_lparker.pdf", sizeBytes: 192000, status: "ACCEPTED", uploadedAt: dateAgo(4) },
-          { kind: "CORPORATE_DOCS", fileName: "articles_of_organization_LLC.pdf", sizeBytes: 245000, status: "ACCEPTED", uploadedAt: dateAgo(4) },
-          { kind: "OWNERSHIP_PROOF", fileName: "commercial_lease.pdf", sizeBytes: 612000, status: "ACCEPTED", uploadedAt: dateAgo(4) },
-          { kind: "LOM_CERTIFICATE", fileName: "LOM_Parker.pdf", sizeBytes: 92000, status: "ACCEPTED", uploadedAt: dateAgo(4) },
-          { kind: "DIRECTOR_TRAINING", fileName: "40_hour_director_cert.pdf", sizeBytes: 410000, status: "ACCEPTED", uploadedAt: dateAgo(4) },
-          { kind: "CPR_FIRST_AID", fileName: "cpr_pediatric.pdf", sizeBytes: 87000, status: "ACCEPTED", uploadedAt: dateAgo(4) },
-          { kind: "CREDENTIALS", fileName: "bachelors_early_childhood.pdf", sizeBytes: 156000, status: "PENDING", uploadedAt: dateAgo(4) },
-          { kind: "EMPLOYMENT_HISTORY", fileName: "10yr_history.pdf", sizeBytes: 134000, status: "PENDING", uploadedAt: dateAgo(4) },
-          { kind: "BACKGROUND_CHECK", fileName: "comprehensive_crc.pdf", sizeBytes: 78000, status: "ACCEPTED", uploadedAt: dateAgo(4) },
-          { kind: "FLOOR_PLAN", fileName: "floor_plan_brightbeginnings.pdf", sizeBytes: 1240000, status: "PENDING", uploadedAt: dateAgo(4) },
-          { kind: "SITE_PLAN", fileName: "site_plan.pdf", sizeBytes: 980000, status: "PENDING", uploadedAt: dateAgo(4) },
-          { kind: "OPERATIONAL_PLAN", fileName: "operational_plan_75cap.pdf", sizeBytes: 320000, status: "PENDING", uploadedAt: dateAgo(4) },
-          { kind: "ZONING_LETTER", fileName: "zoning_fulton_co.pdf", sizeBytes: 64000, status: "ACCEPTED", uploadedAt: dateAgo(4) },
-          { kind: "FIRE_CO", fileName: "fire_certificate_of_occupancy.pdf", sizeBytes: 110000, status: "ACCEPTED", uploadedAt: dateAgo(4) },
-          { kind: "BUILDING_CO", fileName: "building_co.pdf", sizeBytes: 102000, status: "ACCEPTED", uploadedAt: dateAgo(4) },
-          { kind: "HEALTH_DEPT_LETTER", fileName: "health_dept_letter.pdf", sizeBytes: 89000, status: "ACCEPTED", uploadedAt: dateAgo(4) },
-        ],
-      },
-      events: {
-        create: [
-          { eventType: "STATUS_CHANGE", toStatus: "DRAFT", actorId: applicant2.id, createdAt: dateAgo(5) },
-          { eventType: "DOC_UPLOAD", actorId: applicant2.id, note: "Uploaded application packet", createdAt: dateAgo(4) },
-          { eventType: "STATUS_CHANGE", fromStatus: "DRAFT", toStatus: "SUBMITTED", actorId: applicant2.id, createdAt: dateAgo(3) },
-          { eventType: "STATUS_CHANGE", fromStatus: "SUBMITTED", toStatus: "UNDER_REVIEW", actorId: regulator.id, note: "Started review", createdAt: dateAgo(2) },
-          { eventType: "DOC_REVIEW", actorId: regulator.id, note: "Accepted: 11 of 16 documents", createdAt: dateAgo(1) },
-        ],
-      },
-    },
-  });
-
-  // App 4: DOCS_REQUESTED
-  await prisma.application.create({
-    data: {
-      applicantId: applicant3.id,
-      licenseType: "FCCLH",
-      status: "DOCS_REQUESTED",
-      submittedAt: dateAgo(6),
-      reviewerId: regulator.id,
-      reviewerNotes: "Floor plan unclear; CPR card expired. Please correct and resubmit.",
-      centerName: "Little Stars Family Home",
-      addressLine1: "98 Cherry Lane",
-      city: "Decatur", state: "GA", zip: "30030", county: "DeKalb",
-      ownershipType: "INDIVIDUAL",
-      proposedCapacity: 6,
-      proposedAges: "Infant, Toddler",
-      hoursOfOperation: "7:00 AM – 5:30 PM",
-      daysOfOperation: "Monday – Friday",
-      contactPhone: "(404) 555-0144",
-      contactEmail: "littlestars@example.com",
-      documents: {
-        create: [
-          { kind: "IDENTITY_AFFIDAVIT", fileName: "affidavit_dosei.pdf", sizeBytes: 188000, status: "ACCEPTED", uploadedAt: dateAgo(7) },
-          { kind: "OWNERSHIP_PROOF", fileName: "deed_decatur_home.pdf", sizeBytes: 220000, status: "ACCEPTED", uploadedAt: dateAgo(7) },
-          { kind: "LOM_CERTIFICATE", fileName: "lom_cert.pdf", sizeBytes: 82000, status: "ACCEPTED", uploadedAt: dateAgo(7) },
-          { kind: "DIRECTOR_TRAINING", fileName: "five_areas_pre_service.pdf", sizeBytes: 298000, status: "ACCEPTED", uploadedAt: dateAgo(7) },
-          { kind: "CPR_FIRST_AID", fileName: "cpr_card_expired.pdf", sizeBytes: 72000, status: "REJECTED", reviewerNote: "CPR/First Aid certificate expired August 2025. Please obtain a current pediatric-specific certification.", uploadedAt: dateAgo(7) },
-          { kind: "BACKGROUND_CHECK", fileName: "crc_letter.pdf", sizeBytes: 76000, status: "ACCEPTED", uploadedAt: dateAgo(7) },
-          { kind: "OPERATIONAL_PLAN", fileName: "operational_plan_unclear.pdf", sizeBytes: 88000, status: "REJECTED", reviewerNote: "Operational plan does not include emergency evacuation procedures or transportation policy.", uploadedAt: dateAgo(7) },
-          { kind: "ZONING_LETTER", fileName: "zoning_dekalb.pdf", sizeBytes: 58000, status: "ACCEPTED", uploadedAt: dateAgo(7) },
-          { kind: "HEALTH_DEPT_LETTER", fileName: "water_sewer_bill.pdf", sizeBytes: 92000, status: "ACCEPTED", uploadedAt: dateAgo(7) },
-        ],
-      },
-      events: {
-        create: [
-          { eventType: "STATUS_CHANGE", toStatus: "DRAFT", actorId: applicant3.id, createdAt: dateAgo(8) },
-          { eventType: "STATUS_CHANGE", fromStatus: "DRAFT", toStatus: "SUBMITTED", actorId: applicant3.id, createdAt: dateAgo(6) },
-          { eventType: "STATUS_CHANGE", fromStatus: "SUBMITTED", toStatus: "UNDER_REVIEW", actorId: regulator.id, createdAt: dateAgo(5) },
-          { eventType: "DOC_REVIEW", actorId: regulator.id, note: "Rejected: CPR/First Aid (expired), Operational Plan (incomplete)", createdAt: dateAgo(2) },
-          { eventType: "STATUS_CHANGE", fromStatus: "UNDER_REVIEW", toStatus: "DOCS_REQUESTED", actorId: regulator.id, note: "Floor plan unclear; CPR card expired. Please correct and resubmit.", createdAt: dateAgo(2) },
-        ],
-      },
-    },
-  });
-
-  // App 5: APPROVED
-  await prisma.application.create({
-    data: {
-      applicantId: applicant4.id,
-      licenseType: "FCCLH",
-      status: "APPROVED",
-      submittedAt: dateAgo(14),
-      decidedAt: dateAgo(2),
-      reviewerId: regulator.id,
-      centerName: "Rivera Family Childcare",
-      addressLine1: "551 Magnolia Drive",
-      city: "Savannah", state: "GA", zip: "31401", county: "Chatham",
-      ownershipType: "INDIVIDUAL",
-      proposedCapacity: 6,
-      proposedAges: "Toddler, Preschool",
-      hoursOfOperation: "6:30 AM – 5:30 PM",
-      daysOfOperation: "Monday – Friday",
-      contactPhone: "(912) 555-0167",
-      contactEmail: "jamie.rivera@example.com",
-      documents: { create: allDocsAccepted("FCCLH", dateAgo(13)) },
-      events: {
-        create: [
-          { eventType: "STATUS_CHANGE", toStatus: "DRAFT", actorId: applicant4.id, createdAt: dateAgo(20) },
-          { eventType: "DOC_UPLOAD", actorId: applicant4.id, note: "Uploaded full document packet", createdAt: dateAgo(15) },
-          { eventType: "STATUS_CHANGE", fromStatus: "DRAFT", toStatus: "SUBMITTED", actorId: applicant4.id, createdAt: dateAgo(14) },
-          { eventType: "STATUS_CHANGE", fromStatus: "SUBMITTED", toStatus: "UNDER_REVIEW", actorId: regulator.id, createdAt: dateAgo(10) },
-          { eventType: "DOC_REVIEW", actorId: regulator.id, note: "All documents accepted", createdAt: dateAgo(3) },
-          { eventType: "STATUS_CHANGE", fromStatus: "UNDER_REVIEW", toStatus: "APPROVED", actorId: regulator.id, note: "All documents in order — proceed to inspection", createdAt: dateAgo(2) },
-        ],
-      },
-    },
-  });
-
-  // App 6: INSPECTION_SCHEDULED
-  const app6 = await prisma.application.create({
-    data: {
-      applicantId: applicant.id,
-      licenseType: "CCLC",
-      status: "INSPECTION_SCHEDULED",
-      submittedAt: dateAgo(28),
-      decidedAt: dateAgo(7),
-      reviewerId: regulator.id,
-      centerName: "Tiny Tots Academy",
-      addressLine1: "411 Howell Mill Road",
-      city: "Atlanta", state: "GA", zip: "30318", county: "Fulton",
-      ownershipType: "CORPORATION",
-      proposedCapacity: 50,
-      proposedAges: "Infant, Toddler, Preschool",
-      hoursOfOperation: "6:30 AM – 6:00 PM",
-      daysOfOperation: "Monday – Friday",
-      contactPhone: "(404) 555-0188",
-      contactEmail: "info@tinytotsacademy.example",
-      documents: { create: allDocsAccepted("CCLC", dateAgo(27)) },
-      events: {
-        create: [
-          { eventType: "STATUS_CHANGE", toStatus: "DRAFT", actorId: applicant.id, createdAt: dateAgo(35) },
-          { eventType: "STATUS_CHANGE", fromStatus: "DRAFT", toStatus: "SUBMITTED", actorId: applicant.id, createdAt: dateAgo(28) },
-          { eventType: "STATUS_CHANGE", fromStatus: "SUBMITTED", toStatus: "UNDER_REVIEW", actorId: regulator.id, createdAt: dateAgo(20) },
-          { eventType: "DOC_REVIEW", actorId: regulator.id, note: "All documents accepted", createdAt: dateAgo(10) },
-          { eventType: "STATUS_CHANGE", fromStatus: "UNDER_REVIEW", toStatus: "APPROVED", actorId: regulator.id, createdAt: dateAgo(7) },
-          { eventType: "INSPECTION_SCHEDULED", fromStatus: "APPROVED", toStatus: "INSPECTION_SCHEDULED", actorId: regulator.id, note: "Scheduled for next Tuesday 10:00 AM", createdAt: dateAgo(5) },
-          { eventType: "STATUS_CHANGE", fromStatus: "APPROVED", toStatus: "INSPECTION_SCHEDULED", actorId: regulator.id, createdAt: dateAgo(5) },
-        ],
-      },
-    },
-  });
-  await prisma.inspection.create({
-    data: { applicationId: app6.id, inspectorId: inspector.id, scheduledFor: daysFromNow(3, 0) },
-  });
-
-  // App 7: INSPECTION_COMPLETE
-  const app7 = await prisma.application.create({
-    data: {
-      applicantId: applicant2.id,
-      licenseType: "CCLC",
-      status: "INSPECTION_COMPLETE",
-      submittedAt: dateAgo(45),
-      decidedAt: dateAgo(15),
-      reviewerId: regulator.id,
-      centerName: "Discovery Kids Center",
-      addressLine1: "780 Roswell Road",
-      city: "Atlanta", state: "GA", zip: "30342", county: "Fulton",
-      ownershipType: "LLC",
-      proposedCapacity: 100,
-      proposedAges: "Infant, Toddler, Preschool, School-Age",
-      hoursOfOperation: "6:00 AM – 7:00 PM",
-      daysOfOperation: "Monday – Friday",
-      contactPhone: "(404) 555-0199",
-      contactEmail: "info@discoverykids.example",
-      documents: { create: allDocsAccepted("CCLC", dateAgo(44)) },
-      events: {
-        create: [
-          { eventType: "STATUS_CHANGE", toStatus: "SUBMITTED", actorId: applicant2.id, createdAt: dateAgo(45) },
-          { eventType: "STATUS_CHANGE", fromStatus: "SUBMITTED", toStatus: "UNDER_REVIEW", actorId: regulator.id, createdAt: dateAgo(40) },
-          { eventType: "STATUS_CHANGE", fromStatus: "UNDER_REVIEW", toStatus: "APPROVED", actorId: regulator.id, createdAt: dateAgo(20) },
-          { eventType: "INSPECTION_SCHEDULED", actorId: regulator.id, createdAt: dateAgo(15) },
-          { eventType: "STATUS_CHANGE", fromStatus: "APPROVED", toStatus: "INSPECTION_SCHEDULED", actorId: regulator.id, createdAt: dateAgo(15) },
-          { eventType: "INSPECTION_COMPLETED", actorId: inspector.id, note: "Passed — facility meets all requirements", createdAt: dateAgo(2) },
-          { eventType: "STATUS_CHANGE", fromStatus: "INSPECTION_SCHEDULED", toStatus: "INSPECTION_COMPLETE", actorId: inspector.id, createdAt: dateAgo(2) },
-        ],
-      },
-    },
-  });
-  await prisma.inspection.create({
-    data: {
-      applicationId: app7.id,
-      inspectorId: inspector.id,
-      scheduledFor: dateAgo(2, 6),
-      completedAt: dateAgo(2),
-      outcome: "PASSED",
-      notes: "Facility meets all licensing requirements. Excellent organization and documentation.",
-    },
-  });
-
-  console.log("  ✓ Pre-license applications (7)");
-
-  // ── Issued licenses + facilities ────────────────────────────────────
-  const issuedApps = [
-    {
-      applicantId: applicant.id, owner: "Maria Chen",
-      centerName: "Acorn Early Learning",
-      type: "FCCLH" as const, capacity: 6,
-      city: "Decatur", county: "DeKalb", zip: "30030",
-      addr: "2210 Westchester Drive", issuedAgo: 30, feePaid: true,
-      centreOfExcellence: false, acceptsCaps: true,
-    },
-    {
-      applicantId: applicant2.id, owner: "Linda Parker",
-      centerName: "Bright Horizons Learning Center",
-      type: "CCLC" as const, capacity: 80,
-      city: "Alpharetta", county: "Fulton", zip: "30022",
-      addr: "5500 Windward Parkway", issuedAgo: 90, feePaid: true,
-      centreOfExcellence: true, acceptsCaps: true,
-    },
-    {
-      applicantId: applicant3.id, owner: "David Osei",
-      centerName: "Osei Family Daycare",
-      type: "FCCLH" as const, capacity: 6,
-      city: "Roswell", county: "Fulton", zip: "30075",
-      addr: "1010 Holcomb Bridge Road", issuedAgo: 5, feePaid: false,
-      centreOfExcellence: false, acceptsCaps: false,
-    },
-    {
-      applicantId: applicant4.id, owner: "Jamie Rivera",
-      centerName: "Hillside Children's Center",
-      type: "CCLC" as const, capacity: 35,
-      city: "Athens", county: "Clarke", zip: "30605",
-      addr: "320 Prince Avenue", issuedAgo: 180, feePaid: true,
-      centreOfExcellence: false, acceptsCaps: true,
-    },
-    {
-      applicantId: applicant.id, owner: "Maria Chen",
-      centerName: "Magnolia Early Learning Academy",
-      type: "CCLC" as const, capacity: 60,
-      city: "Macon", county: "Bibb", zip: "31201",
-      addr: "210 Cherry Street", issuedAgo: 365, feePaid: true,
-      centreOfExcellence: true, acceptsCaps: true,
-    },
-  ];
-
-  const issuedFacilities: { facility: any; type: "CCLC" | "FCCLH"; centreOfExcellence: boolean }[] = [];
-
-  for (const ia of issuedApps) {
-    const facility = await prisma.facility.create({
+  const OTHER_REGIONS = ["R1", "R2", "R3", "R5", "R6", "R7", "R8", "R9", "R10"];
+  const user = (email: string, name: string, role: string, regionId: string | null, coverage: string[] = []) =>
+    prisma.user.create({
       data: {
-        name: ia.centerName,
-        licenseType: ia.type,
-        addressLine1: ia.addr,
-        city: ia.city, state: "GA", zip: ia.zip, county: ia.county,
-        capacity: ia.capacity,
-        ages: ia.type === "CCLC" ? "Infant, Toddler, Preschool" : "Toddler, Preschool",
-        phone: "(404) 555-0" + Math.floor(100 + Math.random() * 900),
-        email: ia.centerName.toLowerCase().replace(/[^a-z]/g, "") + "@example.com",
-        status: "ACTIVE",
-        ownerId: ia.applicantId,
-        centreOfExcellence: ia.centreOfExcellence,
-        acceptsCaps: ia.acceptsCaps,
+        email,
+        passwordHash,
+        name,
+        role,
+        regionId,
+        ...(coverage.length ? { coverageRegions: { connect: coverage.map((id) => ({ id })) } } : {}),
       },
     });
 
-    const fee = calcFee(ia.type, ia.capacity);
-    const issuedAt = dateAgo(ia.issuedAgo);
-    const expiresAt = new Date(issuedAt);
-    expiresAt.setFullYear(expiresAt.getFullYear() + 1);
+  const applicant = await user("applicant@demo.gov", "Savitri Ramdeen", "APPLICANT", "R4");
+  const marcia = await user("marcia.fraser@example.com", "Marcia Fraser", "APPLICANT", "R7");
+  const dennis = await user("dennis.hinds@example.com", "Dennis Hinds", "APPLICANT", "R9");
+  const neesha = await user("neesha.mohamed@example.com", "Neesha Mohamed", "APPLICANT", "R6");
+  const regulator = await user("regulator@demo.gov", "Roxanne Bacchus", "REGULATOR", "R4", ["R4"]);
+  const officer2 = await user("kezia.persaud@example.com", "Kezia Persaud", "REGULATOR", "R6", OTHER_REGIONS);
+  const inspector = await user("inspector@demo.gov", "Trevor Alleyne", "INSPECTOR", "R4", ["R4", "R6"]);
+  const inspector2 = await user(
+    "shawn.daniels@example.com",
+    "Shawn Daniels",
+    "INSPECTOR",
+    "R2",
+    OTHER_REGIONS.filter((r) => r !== "R6")
+  );
+  await user("admin@demo.gov", "MHSSS Admin", "ADMIN", null);
+  const parent = await user("parent@demo.gov", "Candace Lewis", "PARENT", "R3");
+  const parent2 = await user("ravi.singh@example.com", "Ravi Singh", "PARENT", "R4");
+
+  console.log("  ✓ Users (11)");
+
+  const officerFor = (regionId: string) => (regionId === "R4" ? regulator : officer2);
+  const inspectorFor = (regionId: string) => (regionId === "R4" || regionId === "R6" ? inspector : inspector2);
+
+  // Licence-number sequence per (type, region); persisted at the end so
+  // the first number issued live continues from here.
+  const seq = new Map<string, number>();
+  const nextLicenceNumber = (type: LicenceType, regionId: string) => {
+    const key = `${LICENCE_TYPE_CODE[type]}-${regionId}`;
+    const n = (seq.get(key) ?? 0) + 1;
+    seq.set(key, n);
+    return formatLicenceNumber(type, regionId, n);
+  };
+
+  // ── The 12 seeded facilities / applications ─────────────────
+  interface Seed {
+    key: string;
+    name: string;
+    owner: { id: string };
+    type: LicenceType;
+    regionId: string;
+    town: string;
+    address: string;
+    capacity: number;
+    ages: string;
+    status: AppStatus;
+    centreOfExcellence?: boolean;
+    acceptsSubsidy?: boolean;
+    startedAgo: number; // days since the application was started
+    feePaid?: boolean;
+    phone: string;
+  }
+
+  const SEEDS: Seed[] = [
+    { key: "hillside", name: "Hillside Children's Centre", owner: marcia, type: "DAY_CARE", regionId: "R1", town: "Mabaruma", address: "Lot 12 Hosororo Road", capacity: 30, ages: "1–2, 2–3, 3–5 years", status: "LICENSED", acceptsSubsidy: true, startedAgo: 240, feePaid: true, phone: "+592 777 5012" },
+    { key: "tinytots", name: "Tiny Tots Day Care Centre", owner: marcia, type: "DAY_CARE", regionId: "R2", town: "Anna Regina", address: "Lot 4 Public Road", capacity: 40, ages: "1–2, 2–3, 3–5 years", status: "ASSESSMENT_SCHEDULED", startedAgo: 50, phone: "+592 771 4410" },
+    { key: "mangotree", name: "Mango Tree Home Care", owner: neesha, type: "HOME_BASED", regionId: "R3", town: "Vreed-en-Hoop", address: "Lot 27 Best Village", capacity: 6, ages: "0–1, 1–2, 2–3 years", status: "SUBMITTED", startedAgo: 3, phone: "+592 264 2290" },
+    { key: "ramdeen", name: "Ramdeen Home Care", owner: applicant, type: "HOME_BASED", regionId: "R4", town: "Diamond, East Bank Demerara", address: "Lot 88 Diamond New Scheme", capacity: 6, ages: "0–1, 1–2, 2–3 years", status: "DRAFT", startedAgo: 1, phone: "+592 216 0101" },
+    { key: "kaieteur", name: "Kaieteur Kids Day Care Centre", owner: applicant, type: "DAY_CARE", regionId: "R4", town: "Campbellville, Georgetown", address: "Lot 41 Sheriff Street", capacity: 45, ages: "1–2, 2–3, 3–5 years", status: "UNDER_REVIEW", startedAgo: 6, phone: "+592 227 4123" },
+    { key: "discovery", name: "Discovery Kids Centre", owner: applicant, type: "DAY_CARE", regionId: "R4", town: "Kitty, Georgetown", address: "Lot 9 Pike Street", capacity: 60, ages: "0–1, 1–2, 2–3, 3–5 years", status: "ASSESSMENT_COMPLETE", startedAgo: 45, phone: "+592 226 1990" },
+    { key: "sunrise", name: "Sunrise Day Care Centre", owner: applicant, type: "DAY_CARE", regionId: "R4", town: "Bel Air Park, Georgetown", address: "Lot 3 Duncan Street", capacity: 50, ages: "0–1, 1–2, 2–3, 3–5 years", status: "LICENSED", centreOfExcellence: true, acceptsSubsidy: true, startedAgo: 150, feePaid: true, phone: "+592 225 8800" },
+    { key: "acorn", name: "Acorn Home Care", owner: dennis, type: "HOME_BASED", regionId: "R5", town: "Fort Wellington", address: "Lot 15 Main Road", capacity: 6, ages: "1–2, 2–3, 3–5 years", status: "LICENSED", acceptsSubsidy: true, startedAgo: 90, feePaid: true, phone: "+592 232 0450" },
+    { key: "mohamed", name: "Mohamed Family Care", owner: neesha, type: "HOME_BASED", regionId: "R6", town: "New Amsterdam", address: "Lot 61 Strand", capacity: 6, ages: "1–2, 2–3 years", status: "REGISTERED", startedAgo: 30, phone: "+592 333 2611" },
+    { key: "bartica", name: "Bartica Early Learning Centre", owner: marcia, type: "DAY_CARE", regionId: "R7", town: "Bartica", address: "Lot 7 Second Avenue", capacity: 35, ages: "2–3, 3–5 years", status: "LICENSED", centreOfExcellence: true, acceptsSubsidy: true, startedAgo: 360, feePaid: true, phone: "+592 455 2207" },
+    { key: "hinds", name: "Hinds Home Care", owner: dennis, type: "HOME_BASED", regionId: "R9", town: "Lethem", address: "Lot 2 Culvert City", capacity: 6, ages: "1–2, 2–3, 3–5 years", status: "LICENSED", startedAgo: 65, feePaid: false, phone: "+592 772 2034" },
+    { key: "littlestars", name: "Little Stars Home Care", owner: neesha, type: "HOME_BASED", regionId: "R10", town: "Linden", address: "Lot 19 Mackenzie", capacity: 6, ages: "0–1, 1–2 years", status: "DOCS_REQUESTED", startedAgo: 12, phone: "+592 444 6120" },
+  ];
+
+  // Ordered path through the flow; each seeded app walks it up to its status.
+  const PATH: AppStatus[] = [
+    "DRAFT",
+    "SUBMITTED",
+    "UNDER_REVIEW",
+    "EXTERNAL_CHECKS",
+    "REGISTERED",
+    "ASSESSMENT_SCHEDULED",
+    "ASSESSMENT_COMPLETE",
+    "LICENSED",
+  ];
+
+  const facilityByKey: Record<string, { id: string; name: string; licenseType: string; centreOfExcellence: boolean }> = {};
+  let licensed = 0;
+
+  for (const s of SEEDS) {
+    const region = findRegion(s.regionId)!;
+    const officer = officerFor(s.regionId);
+    const insp = inspectorFor(s.regionId);
+    const target = s.status === "DOCS_REQUESTED" ? "UNDER_REVIEW" : s.status;
+    const steps = PATH.slice(0, PATH.indexOf(target) + 1);
+    // Spread the steps from startedAgo down to ~1 day ago.
+    const span = Math.max(s.startedAgo - 1, 0);
+    const at = (i: number) => dateAgo(Math.round(s.startedAgo - (span * i) / Math.max(steps.length - 1, 1)), i === 0 ? 0 : 2);
+    const stepAt: Partial<Record<AppStatus, Date>> = {};
+    steps.forEach((st, i) => (stepAt[st] = at(i)));
+
+    const events: any[] = [];
+    steps.forEach((st, i) => {
+      const when = stepAt[st]!;
+      const from = i === 0 ? null : steps[i - 1];
+      const actorId =
+        st === "DRAFT" || st === "SUBMITTED"
+          ? s.owner.id
+          : st === "ASSESSMENT_COMPLETE"
+          ? insp.id
+          : officer.id;
+      if (st === "EXTERNAL_CHECKS") {
+        events.push({ eventType: "NOTE", actorId, note: "Sent to Guyana Fire Service and public health for checks", createdAt: when });
+      }
+      if (st === "REGISTERED") {
+        events.push({ eventType: "EXTERNAL_CHECK", actorId, note: "Fire Service check: passed", createdAt: when });
+        events.push({ eventType: "EXTERNAL_CHECK", actorId, note: "Public health check: passed", createdAt: when });
+      }
+      if (st === "ASSESSMENT_SCHEDULED") {
+        events.push({ eventType: "INSPECTION_SCHEDULED", fromStatus: from, toStatus: st, actorId, note: "Performance Monitoring Assessment scheduled", createdAt: when });
+        return;
+      }
+      if (st === "ASSESSMENT_COMPLETE") {
+        events.push({ eventType: "INSPECTION_COMPLETED", fromStatus: from, toStatus: st, actorId, note: "Assessment passed — centre meets the Minimum Standards", createdAt: when });
+        return;
+      }
+      if (st === "LICENSED") {
+        events.push({ eventType: "LICENSE_ISSUED", fromStatus: from, toStatus: st, actorId, note: "Licence issued", createdAt: when });
+        return;
+      }
+      events.push({
+        eventType: "STATUS_CHANGE",
+        fromStatus: from,
+        toStatus: st,
+        actorId,
+        note: st === "DRAFT" ? "Application started" : st === "SUBMITTED" ? "Application submitted for review" : st === "UNDER_REVIEW" ? "Started review" : undefined,
+        createdAt: when,
+      });
+    });
+
+    // Documents
+    const docsAt = stepAt.SUBMITTED ?? stepAt.DRAFT!;
+    let documents: any[] = [];
+    if (s.status !== "DRAFT") {
+      documents = requiredDocs(s.type).map((d) => ({
+        kind: d.code,
+        fileName: `${d.code.toLowerCase()}.pdf`,
+        sizeBytes: 80000 + d.code.length * 9000,
+        status: PATH.indexOf(target) >= PATH.indexOf("EXTERNAL_CHECKS") ? "ACCEPTED" : "PENDING",
+        uploadedAt: docsAt,
+      }));
+    } else {
+      documents = [
+        { kind: "PHOTO_ID", fileName: "national_id_ramdeen.pdf", sizeBytes: 184320, status: "PENDING", uploadedAt: dateAgo(0, 20) },
+        { kind: "OWNERSHIP_PROOF", fileName: "transport_lot88_diamond.pdf", sizeBytes: 422960, status: "PENDING", uploadedAt: dateAgo(0, 20) },
+      ];
+    }
+    if (s.key === "kaieteur") {
+      // Under review: about half accepted so far.
+      documents = documents.map((d, i) => ({ ...d, status: i % 2 === 0 ? "ACCEPTED" : "PENDING" }));
+      events.push({ eventType: "DOC_REVIEW", actorId: officer.id, note: `Accepted: ${Math.ceil(documents.length / 2)} of ${documents.length} documents`, createdAt: dateAgo(0, 4) });
+    }
+    let reviewerNotes: string | undefined;
+    if (s.key === "littlestars") {
+      reviewerNotes = "Food handler's certificate has expired. Please upload a current certificate and resubmit.";
+      documents = documents.map((d) =>
+        d.kind === "FOOD_HANDLER_CERT"
+          ? { ...d, fileName: "food_handler_certificate_2024.pdf", status: "REJECTED", reviewerNote: "Certificate expired in October 2026. Please upload a current food handler's certificate." }
+          : { ...d, status: "ACCEPTED" }
+      );
+      events.push({ eventType: "DOC_REVIEW", actorId: officer.id, note: "Rejected: food handler's certificate (expired)", createdAt: dateAgo(2) });
+      events.push({ eventType: "STATUS_CHANGE", fromStatus: "UNDER_REVIEW", toStatus: "DOCS_REQUESTED", actorId: officer.id, note: reviewerNotes, createdAt: dateAgo(2) });
+    }
+
+    const isLicensed = s.status === "LICENSED";
+    const fee = calcLicenseFee(s.type);
+    const issuedAt = stepAt.LICENSED;
+    if (isLicensed && s.feePaid) {
+      events.push({ eventType: "NOTE", actorId: s.owner.id, note: `Licence fee paid (${fmtMoney(fee)})`, createdAt: issuedAt });
+    }
+
+    // Facility exists once licensed.
+    let facilityId: string | undefined;
+    if (isLicensed) {
+      const facility = await prisma.facility.create({
+        data: {
+          name: s.name,
+          licenseType: s.type,
+          addressLine1: s.address,
+          city: s.town,
+          state: `Region ${region.number}`,
+          zip: "",
+          county: region.name,
+          regionId: s.regionId,
+          capacity: s.capacity,
+          ages: s.ages,
+          phone: s.phone,
+          email: s.name.toLowerCase().replace(/[^a-z]/g, "") + "@example.gy",
+          status: "ACTIVE",
+          ownerId: s.owner.id,
+          centreOfExcellence: !!s.centreOfExcellence,
+          acceptsCaps: !!s.acceptsSubsidy,
+        },
+      });
+      facilityId = facility.id;
+      facilityByKey[s.key] = facility;
+    }
 
     const app = await prisma.application.create({
       data: {
-        applicantId: ia.applicantId,
-        facilityId: facility.id,
-        licenseType: ia.type,
-        status: "LICENSE_ISSUED",
-        submittedAt: dateAgo(ia.issuedAgo + 60),
-        decidedAt: issuedAt,
-        feeAmount: fee,
-        feePaidAt: ia.feePaid ? dateAgo(ia.issuedAgo - 5) : null,
-        reviewerId: regulator.id,
-        centerName: ia.centerName,
-        addressLine1: ia.addr,
-        city: ia.city, state: "GA", zip: ia.zip, county: ia.county,
-        ownershipType: ia.type === "CCLC" ? "LLC" : "INDIVIDUAL",
-        proposedCapacity: ia.capacity,
-        proposedAges: ia.type === "CCLC" ? "Infant through Preschool" : "Toddler, Preschool",
-        contactPhone: facility.phone,
-        contactEmail: facility.email,
-        documents: { create: allDocsAccepted(ia.type, dateAgo(ia.issuedAgo + 50)) },
-        events: {
-          create: [
-            { eventType: "STATUS_CHANGE", toStatus: "SUBMITTED", actorId: ia.applicantId, createdAt: dateAgo(ia.issuedAgo + 60) },
-            { eventType: "STATUS_CHANGE", fromStatus: "SUBMITTED", toStatus: "UNDER_REVIEW", actorId: regulator.id, createdAt: dateAgo(ia.issuedAgo + 50) },
-            { eventType: "STATUS_CHANGE", fromStatus: "UNDER_REVIEW", toStatus: "APPROVED", actorId: regulator.id, createdAt: dateAgo(ia.issuedAgo + 30) },
-            { eventType: "STATUS_CHANGE", fromStatus: "APPROVED", toStatus: "INSPECTION_SCHEDULED", actorId: regulator.id, createdAt: dateAgo(ia.issuedAgo + 20) },
-            { eventType: "INSPECTION_COMPLETED", actorId: inspector.id, note: "Passed — clean inspection", createdAt: dateAgo(ia.issuedAgo + 5) },
-            { eventType: "STATUS_CHANGE", fromStatus: "INSPECTION_SCHEDULED", toStatus: "INSPECTION_COMPLETE", actorId: inspector.id, createdAt: dateAgo(ia.issuedAgo + 5) },
-            { eventType: "LICENSE_ISSUED", fromStatus: "INSPECTION_COMPLETE", toStatus: "LICENSE_ISSUED", actorId: regulator.id, note: "License issued", createdAt: issuedAt },
-            { eventType: "STATUS_CHANGE", fromStatus: "INSPECTION_COMPLETE", toStatus: "LICENSE_ISSUED", actorId: regulator.id, createdAt: issuedAt },
-            ...(ia.feePaid
-              ? [{ eventType: "NOTE", actorId: ia.applicantId, note: `License fee paid ($${fee.toFixed(2)})`, createdAt: dateAgo(ia.issuedAgo - 5) }]
-              : []),
-          ],
+        applicantId: s.owner.id,
+        facilityId,
+        licenseType: s.type,
+        status: s.status,
+        regionId: s.regionId,
+        centerName: s.name,
+        addressLine1: s.address,
+        city: s.town,
+        state: `Region ${region.number}`,
+        zip: "",
+        county: region.name,
+        ownershipType: s.type === "HOME_BASED" ? "INDIVIDUAL" : "BUSINESS",
+        proposedCapacity: s.capacity,
+        proposedAges: s.ages,
+        hoursOfOperation: "7:00 – 17:30",
+        daysOfOperation: "Monday – Friday",
+        contactPhone: s.phone,
+        contactEmail: s.name.toLowerCase().replace(/[^a-z]/g, "") + "@example.gy",
+        submittedAt: stepAt.SUBMITTED ?? null,
+        reviewerId: stepAt.UNDER_REVIEW ? officer.id : null,
+        reviewerNotes,
+        decidedAt: issuedAt ?? null,
+        feeAmount: isLicensed ? fee : null,
+        feePaidAt: isLicensed && s.feePaid ? issuedAt : null,
+        documents: { create: documents },
+        events: { create: events },
+      },
+    });
+
+    // External checks (Fire Service + public health) once sent.
+    if (stepAt.EXTERNAL_CHECKS) {
+      const done = !!stepAt.REGISTERED;
+      for (const agency of ["FIRE_SERVICE", "PUBLIC_HEALTH"]) {
+        await prisma.externalCheck.create({
+          data: {
+            applicationId: app.id,
+            agency,
+            status: done ? "PASSED" : "PENDING",
+            reference: done
+              ? agency === "FIRE_SERVICE"
+                ? `GFS-${region.id}-2026-${String(100 + PATH.indexOf(target) * 7 + s.capacity).padStart(4, "0")}`
+                : `EHD-${region.id}-2026-${String(200 + s.capacity).padStart(4, "0")}`
+              : null,
+            requestedAt: stepAt.EXTERNAL_CHECKS,
+            completedAt: done ? stepAt.REGISTERED : null,
+            recordedById: done ? officer.id : null,
+          },
+        });
+      }
+    }
+
+    // Assessments
+    if (s.status === "ASSESSMENT_SCHEDULED") {
+      await prisma.inspection.create({
+        data: { applicationId: app.id, inspectorId: insp.id, scheduledFor: daysFromNow(3, 0) },
+      });
+    }
+    if (stepAt.ASSESSMENT_COMPLETE) {
+      await prisma.inspection.create({
+        data: {
+          applicationId: app.id,
+          inspectorId: insp.id,
+          scheduledFor: stepAt.ASSESSMENT_SCHEDULED!,
+          completedAt: stepAt.ASSESSMENT_COMPLETE,
+          outcome: "PASSED",
+          notes: "Centre meets the Early Childhood Development Minimum Service Standards.",
         },
-      },
-    });
+      });
+    }
 
-    await prisma.license.create({
-      data: {
-        facilityId: facility.id,
-        applicationId: app.id,
-        licenseNumber: `${ia.type}-${100000 + Math.floor(Math.random() * 900000)}`,
-        licenseType: ia.type,
-        capacity: ia.capacity,
-        issuedAt,
-        expiresAt,
-        feeAmount: fee,
-        feePaidAt: ia.feePaid ? dateAgo(ia.issuedAgo - 5) : null,
-        status: "ACTIVE",
-      },
-    });
-
-    await prisma.inspection.create({
-      data: {
-        applicationId: app.id,
-        inspectorId: inspector.id,
-        scheduledFor: dateAgo(ia.issuedAgo + 6),
-        completedAt: dateAgo(ia.issuedAgo + 5),
-        outcome: "PASSED",
-        notes: "Facility meets all licensing requirements.",
-      },
-    });
-
-    issuedFacilities.push({ facility, type: ia.type, centreOfExcellence: ia.centreOfExcellence });
+    // Licence
+    if (isLicensed && facilityId && issuedAt) {
+      await prisma.license.create({
+        data: {
+          facilityId,
+          applicationId: app.id,
+          licenseNumber: nextLicenceNumber(s.type, s.regionId),
+          licenseType: s.type,
+          capacity: s.capacity,
+          issuedAt,
+          expiresAt: addMonths(issuedAt, CONFIG_DEFAULTS.LICENCE.VALIDITY_MONTHS),
+          feeAmount: fee,
+          feePaidAt: s.feePaid ? issuedAt : null,
+          status: "ACTIVE",
+        },
+      });
+      licensed++;
+    }
   }
 
-  console.log("  ✓ Issued licenses (5)");
+  // Persist the licence-number counters.
+  await prisma.licenceSequence.createMany({
+    data: Array.from(seq.entries()).map(([id, lastValue]) => {
+      const [typeCode, regionId] = id.split("-");
+      return { id, typeCode, regionId, lastValue };
+    }),
+  });
 
-  // ── Background Checks ──────────────────────────────────────────────
+  console.log(`  ✓ Applications (12) · licences (${licensed}) · external checks · assessments`);
+
+  const sunrise = facilityByKey.sunrise;
+  const acorn = facilityByKey.acorn;
+  const hillside = facilityByKey.hillside;
+  const hinds = facilityByKey.hinds;
+
+  // ── Background checks (police clearance) ──────────────────────────
   const bgChecks = [
-    {
-      subjectId: applicant.id,
-      facilityId: issuedFacilities[0].facility.id,
-      applicantType: "DIRECTOR",
-      status: "DETERMINATION_COMPREHENSIVE",
-      determinationType: "COMPREHENSIVE",
-      outcome: "SATISFACTORY",
-      appliedAgo: 80, fingerAgo: 70, decidedAgo: 50, expiresInDays: 5 * 365 - 50,
-    },
-    {
-      subjectId: applicant2.id,
-      facilityId: null,
-      applicantType: "DIRECTOR",
-      status: "SEARCHES_IN_PROGRESS",
-      appliedAgo: 5, fingerAgo: 2, decidedAgo: null, expiresInDays: null,
-    },
-    {
-      subjectId: applicant3.id,
-      facilityId: null,
-      applicantType: "EMPLOYEE",
-      status: "DETERMINATION_NATIONAL",
-      determinationType: "NATIONAL",
-      outcome: "SATISFACTORY",
-      appliedAgo: 12, fingerAgo: 8, decidedAgo: 4, expiresInDays: 41, // 45-day national
-    },
-    {
-      subjectId: parent.id,
-      facilityId: null,
-      applicantType: "RESIDENT_17PLUS",
-      status: "UNSATISFACTORY",
-      determinationType: "COMPREHENSIVE",
-      outcome: "UNSATISFACTORY",
-      reasonCode: "FELONY_OTHER",
-      reasonText: "Felony conviction (mitigable). Applicant may file appeal at OSAH.",
-      appealEligible: true,
-      appliedAgo: 30, fingerAgo: 25, decidedAgo: 12, expiresInDays: null,
-    },
-    {
-      subjectId: applicant4.id,
-      facilityId: issuedFacilities[3].facility.id,
-      applicantType: "DIRECTOR",
-      status: "LIVESCAN_SCHEDULED",
-      appliedAgo: 2, fingerAgo: null, decidedAgo: null, expiresInDays: null,
-    },
-  ];
-  for (const bc of bgChecks) {
-    const ueid = "UEID-" + Math.floor(100000000 + Math.random() * 900000000);
+    { subjectId: applicant.id, facilityId: sunrise.id, applicantType: "DIRECTOR", status: "DETERMINATION_COMPREHENSIVE", determinationType: "COMPREHENSIVE", outcome: "SATISFACTORY", appliedAgo: 80, fingerAgo: 70, decidedAgo: 50, expiresInDays: 5 * 365 - 50 },
+    { subjectId: marcia.id, facilityId: null, applicantType: "DIRECTOR", status: "SEARCHES_IN_PROGRESS", appliedAgo: 5, fingerAgo: 2, decidedAgo: null, expiresInDays: null },
+    { subjectId: dennis.id, facilityId: null, applicantType: "EMPLOYEE", status: "DETERMINATION_NATIONAL", determinationType: "NATIONAL", outcome: "SATISFACTORY", appliedAgo: 12, fingerAgo: 8, decidedAgo: 4, expiresInDays: 41 },
+    { subjectId: parent.id, facilityId: null, applicantType: "RESIDENT_17PLUS", status: "UNSATISFACTORY", determinationType: "COMPREHENSIVE", outcome: "UNSATISFACTORY", reasonCode: "FELONY_OTHER", reasonText: "Conviction on record (mitigable). Applicant may appeal to the CPA.", appealEligible: true, appliedAgo: 30, fingerAgo: 25, decidedAgo: 12, expiresInDays: null },
+    { subjectId: neesha.id, facilityId: null, applicantType: "DIRECTOR", status: "LIVESCAN_SCHEDULED", appliedAgo: 2, fingerAgo: null, decidedAgo: null, expiresInDays: null },
+  ] as const;
+  for (const bc of bgChecks as readonly any[]) {
+    const ueid = "GPF-" + Math.floor(100000000 + Math.random() * 900000000);
     await prisma.backgroundCheck.create({
       data: {
         subjectId: bc.subjectId,
         facilityId: bc.facilityId,
         applicantType: bc.applicantType,
         ueid,
-        vendor: "IDEMIA",
+        vendor: "Guyana Police Force",
         status: bc.status,
         determinationType: bc.determinationType,
         outcome: bc.outcome,
@@ -578,9 +441,9 @@ async function main() {
         expiresAt: bc.expiresInDays != null ? daysFromNow(bc.expiresInDays) : null,
         events: {
           create: [
-            { eventType: "APPLICATION_SUBMITTED", note: "CBC application submitted in portal", createdAt: dateAgo(bc.appliedAgo) },
+            { eventType: "APPLICATION_SUBMITTED", note: "Police clearance requested in portal", createdAt: dateAgo(bc.appliedAgo) },
             ...(bc.fingerAgo != null
-              ? [{ eventType: "BIOMETRICS_CAPTURED", note: `Livescan completed at IDEMIA · UEID ${ueid}`, createdAt: dateAgo(bc.fingerAgo) }]
+              ? [{ eventType: "BIOMETRICS_CAPTURED", note: `Fingerprints taken · ref ${ueid}`, createdAt: dateAgo(bc.fingerAgo) }]
               : []),
             ...(bc.decidedAgo != null
               ? [{
@@ -597,66 +460,42 @@ async function main() {
       },
     });
   }
-
   console.log("  ✓ Background checks (5)");
 
-  // ── Adverse Actions ────────────────────────────────────────────────
+  // ── Enforcement (fine G$50,000 per the Regulations) ─────────────────
+  const FINE = CONFIG_DEFAULTS.PENALTY.NONCOMPLIANCE_FINE_GYD;
   const aaCases = [
     {
-      facility: issuedFacilities[3].facility, // Hillside
-      caseNumber: "AA-2026-0014",
-      category: "INTERMEDIATE",
-      actionType: "FINE",
-      violationClass: "C",
-      historyLevel: "II",
-      status: "RESPONSE_PENDING",
-      fineAmount: 1500,
-      fineDueAt: daysFromNow(20),
+      facility: hillside, caseNumber: "CPA-EN-2026-0014", category: "INTERMEDIATE", actionType: "FINE",
+      violationClass: "C", historyLevel: "II", status: "RESPONSE_PENDING", fineAmount: FINE, fineDueAt: daysFromNow(20),
       findings: [
-        { ruleCode: ".32(1)(a)", description: "Infant ratio exceeded — observed 1:8 instead of 1:6", severity: "C" },
-        { ruleCode: ".14(1)", description: "Two staff with expired pediatric CPR certifications", severity: "C" },
+        { ruleCode: "Reg. 18", description: "Staff-to-child ratio exceeded in the 1–2 years room", severity: "C" },
+        { ruleCode: "Reg. 18", description: "Two caregivers without a current first aid certificate", severity: "C" },
       ],
       issuedAgo: 5,
     },
     {
-      facility: issuedFacilities[0].facility, // Acorn
-      caseNumber: "AA-2025-0098",
-      category: "PREVENTION",
-      actionType: "CITATION",
-      violationClass: "B",
-      historyLevel: "I",
-      status: "RESOLVED_SETTLED",
-      fineAmount: 0,
-      findings: [
-        { ruleCode: ".27(1)", description: "License not posted in visible location at time of inspection", severity: "A" },
-      ],
-      issuedAgo: 120,
-      resolvedAt: dateAgo(90),
+      facility: acorn, caseNumber: "CPA-EN-2025-0098", category: "PREVENTION", actionType: "CITATION",
+      violationClass: "B", historyLevel: "I", status: "RESOLVED_SETTLED", fineAmount: 0,
+      findings: [{ ruleCode: "Reg. 19", description: "Licence not displayed in a visible location", severity: "A" }],
+      issuedAgo: 120, resolvedAt: dateAgo(90),
     },
     {
-      facility: issuedFacilities[2].facility, // Osei
-      caseNumber: "AA-2026-0021",
-      category: "INTERMEDIATE",
-      actionType: "RESTRICTED_LICENSE",
-      violationClass: "C",
-      historyLevel: "III",
-      status: "APPEAL_PENDING",
-      fineAmount: 2500,
-      fineDueAt: daysFromNow(10),
-      appealFiledAt: dateAgo(2),
-      hearingScheduledAt: daysFromNow(35),
+      facility: hinds, caseNumber: "CPA-EN-2026-0021", category: "INTERMEDIATE", actionType: "RESTRICTED_LICENSE",
+      violationClass: "C", historyLevel: "III", status: "APPEAL_PENDING", fineAmount: FINE, fineDueAt: daysFromNow(10),
+      appealFiledAt: dateAgo(2), hearingScheduledAt: daysFromNow(35),
       findings: [
-        { ruleCode: ".11(2)", description: "Discipline policy violations — confirmed by parent complaint", severity: "C" },
-        { ruleCode: ".21(1)(p)", description: "Emergency drill records incomplete", severity: "B" },
+        { ruleCode: "Reg. 18", description: "Behaviour-management policy not followed — confirmed by parent complaint", severity: "C" },
+        { ruleCode: "Reg. 18", description: "Fire drill records incomplete", severity: "B" },
       ],
       issuedAgo: 10,
     },
   ];
-  for (const aa of aaCases) {
+  for (const aa of aaCases as any[]) {
     await prisma.adverseAction.create({
       data: {
         facilityId: aa.facility.id,
-        issuerId: regulator.id,
+        issuerId: officer2.id, // Hillside (R1), Acorn (R5), Hinds (R9) are outside Region 4
         caseNumber: aa.caseNumber,
         category: aa.category,
         actionType: aa.actionType,
@@ -669,99 +508,68 @@ async function main() {
         hearingScheduledAt: aa.hearingScheduledAt,
         resolvedAt: aa.resolvedAt,
         createdAt: dateAgo(aa.issuedAgo),
-        findings: { create: aa.findings.map((f) => ({ ...f })) },
+        findings: { create: aa.findings.map((f: any) => ({ ...f })) },
       },
     });
   }
+  console.log("  ✓ Enforcement cases (3)");
 
-  console.log("  ✓ Adverse actions (3)");
-
-  // ── CAPS Subsidy ──────────────────────────────────────────────────
-  // Aisha Walker — APPROVED case w/ scholarships at Acorn
-  const acorn = issuedFacilities[0].facility;
-  const brightHorizons = issuedFacilities[1].facility;
-
-  const aishaApp = await prisma.capsApplication.create({
+  // ── Working-parent subsidy (Phase 5 rewrite pending; amounts in GYD) ──
+  const zaraRate = calcWeeklyRate("TODDLER", sunrise.licenseType, sunrise.centreOfExcellence);
+  const theoRate = calcWeeklyRate("PRESCHOOL", sunrise.licenseType, sunrise.centreOfExcellence);
+  const candaceApp = await prisma.capsApplication.create({
     data: {
       applicantId: parent.id,
-      caseNumber: "CAPS-2026-001234",
+      caseNumber: "CPA-SUB-2026-001234",
       status: "APPROVED",
       householdSize: 3,
-      monthlyIncome: 3200,
-      smiPercent: 71,
+      monthlyIncome: 180000,
+      smiPercent: 0,
       activityType: "EMPLOYMENT",
-      activityHoursPerWeek: 36,
-      priorityGroup: "VLI",
-      county: "DeKalb",
+      activityHoursPerWeek: 40,
+      priorityGroup: null,
+      county: findRegion("R3")!.name,
       citizenshipVerified: true,
       immunizationVerified: true,
       submittedAt: dateAgo(40),
       decidedAt: dateAgo(33),
-      certifiedUntil: daysFromNow(330),
-      familyFeeMonthly: 80,
-      reviewerNotes: "Eligible — VLI priority group; full activity verification complete.",
+      certifiedUntil: addMonths(dateAgo(33), CONFIG_DEFAULTS.SUBSIDY.PERIOD_MONTHS),
+      familyFeeMonthly: 0,
+      reviewerNotes: "Eligible — working parent; employment letter verified (illustrative rules).",
       children: {
         create: [
-          { firstName: "Zara", lastName: "Walker", dateOfBirth: yearsAgo(2.5), ageGroup: "TODDLER" },
-          { firstName: "Theo", lastName: "Walker", dateOfBirth: yearsAgo(4.5), ageGroup: "PRESCHOOL" },
+          { firstName: "Zara", lastName: "Lewis", dateOfBirth: yearsAgo(2.5), ageGroup: "TODDLER" },
+          { firstName: "Theo", lastName: "Lewis", dateOfBirth: yearsAgo(4.5), ageGroup: "PRESCHOOL" },
         ],
       },
     },
   });
   await prisma.capsScholarship.createMany({
     data: [
-      {
-        applicationId: aishaApp.id,
-        childId: "child-zara",
-        childName: "Zara Walker",
-        facilityId: acorn.id,
-        scheduleType: "FULL_TIME",
-        weeklyRate: 185,  // base rate; Acorn is not a centre of excellence
-        qrUpliftPct: 0,
-        effectiveAt: dateAgo(30),
-        endsAt: daysFromNow(335),
-        status: "ACTIVE",
-      },
-      {
-        applicationId: aishaApp.id,
-        childId: "child-theo",
-        childName: "Theo Walker",
-        facilityId: acorn.id,
-        scheduleType: "FULL_TIME",
-        weeklyRate: 170,  // base rate
-        qrUpliftPct: 0,
-        effectiveAt: dateAgo(30),
-        endsAt: daysFromNow(335),
-        status: "ACTIVE",
-      },
+      { applicationId: candaceApp.id, childId: "child-zara", childName: "Zara Lewis", facilityId: sunrise.id, scheduleType: "FULL_TIME", weeklyRate: zaraRate, qrUpliftPct: 0, effectiveAt: dateAgo(30), endsAt: addMonths(dateAgo(30), 3), status: "ACTIVE" },
+      { applicationId: candaceApp.id, childId: "child-theo", childName: "Theo Lewis", facilityId: sunrise.id, scheduleType: "FULL_TIME", weeklyRate: theoRate, qrUpliftPct: 0, effectiveAt: dateAgo(30), endsAt: addMonths(dateAgo(30), 3), status: "ACTIVE" },
     ],
   });
 
-  // Robert Kim — SUBMITTED awaiting eligibility decision
   await prisma.capsApplication.create({
     data: {
       applicantId: parent2.id,
-      caseNumber: "CAPS-2026-001801",
+      caseNumber: "CPA-SUB-2026-001801",
       status: "SUBMITTED",
       householdSize: 4,
-      monthlyIncome: 4100,
-      smiPercent: 75,
+      monthlyIncome: 220000,
+      smiPercent: 0,
       activityType: "EMPLOYMENT",
       activityHoursPerWeek: 40,
       priorityGroup: null,
-      county: "Fulton",
+      county: findRegion("R4")!.name,
       citizenshipVerified: true,
       immunizationVerified: false,
       submittedAt: dateAgo(2),
-      children: {
-        create: [
-          { firstName: "Hana", lastName: "Kim", dateOfBirth: yearsAgo(1.5), ageGroup: "TODDLER" },
-        ],
-      },
+      children: { create: [{ firstName: "Hana", lastName: "Singh", dateOfBirth: yearsAgo(1.5), ageGroup: "TODDLER" }] },
     },
   });
 
-  // CAPS provider payments — for Acorn
   const monthAgo = (n: number) => {
     const d = new Date();
     d.setMonth(d.getMonth() - n);
@@ -770,17 +578,17 @@ async function main() {
   };
   await prisma.capsPayment.createMany({
     data: [
-      { facilityId: acorn.id, periodStart: monthAgo(2), periodEnd: monthAgo(1), totalChildren: 4, totalDaysAttended: 42, amount: 4220, status: "PAID", paidAt: dateAgo(28) },
-      { facilityId: acorn.id, periodStart: monthAgo(1), periodEnd: monthAgo(0), totalChildren: 5, totalDaysAttended: 48, amount: 4824, status: "PAID", paidAt: dateAgo(2) },
-      { facilityId: acorn.id, periodStart: monthAgo(0), periodEnd: daysFromNow(15), totalChildren: 5, totalDaysAttended: 9, amount: 1242, status: "PENDING", paidAt: null },
-      { facilityId: brightHorizons.id, periodStart: monthAgo(2), periodEnd: monthAgo(1), totalChildren: 18, totalDaysAttended: 198, amount: 28640, status: "PAID", paidAt: dateAgo(28) },
-      { facilityId: brightHorizons.id, periodStart: monthAgo(1), periodEnd: monthAgo(0), totalChildren: 22, totalDaysAttended: 233, amount: 33840, status: "PAID", paidAt: dateAgo(2) },
-      { facilityId: brightHorizons.id, periodStart: monthAgo(0), periodEnd: daysFromNow(15), totalChildren: 22, totalDaysAttended: 44, amount: 6385, status: "PENDING", paidAt: null },
+      { facilityId: sunrise.id, periodStart: monthAgo(2), periodEnd: monthAgo(1), totalChildren: 4, totalDaysAttended: 42, amount: 200000, status: "PAID", paidAt: dateAgo(28) },
+      { facilityId: sunrise.id, periodStart: monthAgo(1), periodEnd: monthAgo(0), totalChildren: 5, totalDaysAttended: 48, amount: 250000, status: "PAID", paidAt: dateAgo(2) },
+      { facilityId: sunrise.id, periodStart: monthAgo(0), periodEnd: daysFromNow(15), totalChildren: 5, totalDaysAttended: 9, amount: 250000, status: "PENDING", paidAt: null },
+      { facilityId: acorn.id, periodStart: monthAgo(2), periodEnd: monthAgo(1), totalChildren: 3, totalDaysAttended: 60, amount: 150000, status: "PAID", paidAt: dateAgo(28) },
+      { facilityId: acorn.id, periodStart: monthAgo(1), periodEnd: monthAgo(0), totalChildren: 3, totalDaysAttended: 62, amount: 150000, status: "PAID", paidAt: dateAgo(2) },
+      { facilityId: acorn.id, periodStart: monthAgo(0), periodEnd: daysFromNow(15), totalChildren: 3, totalDaysAttended: 10, amount: 150000, status: "PENDING", paidAt: null },
     ],
   });
+  console.log("  ✓ Subsidy data");
 
-  console.log("  ✓ CAPS subsidy data");
-
+  void inspector2;
   // ════════════════════════════════════════════════════════════════════
   //   COMPLIANCE SCAFFOLDING — seed the placeholders so the auditor
   //   dashboards have something to render.  None of this represents a
@@ -988,21 +796,12 @@ async function main() {
 
   console.log("  ✓ Compliance scaffolding (controls, data map, POA&M, vendors, keys, incidents, change requests)");
 
-  console.log("\nDemo accounts:");
-  console.log("  applicant@demo.gov  / demo1234   (Maria Chen)");
-  console.log("  regulator@demo.gov  / demo1234   (Patricia Williams)");
-  console.log("  inspector@demo.gov  / demo1234   (Michael Johnson)");
-  console.log("  admin@demo.gov      / demo1234   (Aegis Admin)");
-  console.log("  parent@demo.gov     / demo1234   (Aisha Walker)");
-}
-
-function calcFee(type: "CCLC" | "FCCLH", capacity: number): number {
-  if (type === "FCCLH") return 50;
-  if (capacity <= 25) return 50;
-  if (capacity <= 50) return 100;
-  if (capacity <= 100) return 150;
-  if (capacity <= 200) return 200;
-  return 250;
+  console.log("\nDemo accounts (password demo1234):");
+  console.log("  applicant@demo.gov  Savitri Ramdeen   provider, Region 4");
+  console.log("  regulator@demo.gov  Roxanne Bacchus   CPA licensing officer, Region 4");
+  console.log("  inspector@demo.gov  Trevor Alleyne    inspector, Regions 4 and 6");
+  console.log("  admin@demo.gov      MHSSS Admin       administrator, all regions");
+  console.log("  parent@demo.gov     Candace Lewis     parent, Region 3");
 }
 
 function yearsAgo(years: number): Date {
@@ -1012,37 +811,11 @@ function yearsAgo(years: number): Date {
   return d;
 }
 
-function allDocsAccepted(type: "CCLC" | "FCCLH", uploadedAt: Date) {
-  const baseDocs = [
-    { kind: "IDENTITY_AFFIDAVIT", fileName: "lawful_presence_affidavit.pdf", sizeBytes: 184320 },
-    { kind: "OWNERSHIP_PROOF", fileName: "lease_or_deed.pdf", sizeBytes: 422960 },
-    { kind: "LOM_CERTIFICATE", fileName: "lom_certificate.pdf", sizeBytes: 95300 },
-    { kind: "DIRECTOR_TRAINING", fileName: "training_cert.pdf", sizeBytes: 312800 },
-    { kind: "CPR_FIRST_AID", fileName: "cpr_pediatric.pdf", sizeBytes: 88400 },
-    { kind: "EMPLOYMENT_HISTORY", fileName: "employment_history.pdf", sizeBytes: 128500 },
-    { kind: "BACKGROUND_CHECK", fileName: "crc_satisfactory.pdf", sizeBytes: 78200 },
-    { kind: "OPERATIONAL_PLAN", fileName: "operational_plan.pdf", sizeBytes: 198100 },
-    { kind: "ZONING_LETTER", fileName: "zoning.pdf", sizeBytes: 65300 },
-    { kind: "HEALTH_DEPT_LETTER", fileName: "health_dept.pdf", sizeBytes: 110200 },
-  ];
-  const cclcExtras = [
-    { kind: "CREDENTIALS", fileName: "education_credentials.pdf", sizeBytes: 156000 },
-    { kind: "FLOOR_PLAN", fileName: "floor_plan.pdf", sizeBytes: 1240000 },
-    { kind: "SITE_PLAN", fileName: "site_plan.pdf", sizeBytes: 980000 },
-    { kind: "FIRE_CO", fileName: "fire_co.pdf", sizeBytes: 110000 },
-    { kind: "BUILDING_CO", fileName: "building_co.pdf", sizeBytes: 102000 },
-  ];
-  return [...baseDocs, ...(type === "CCLC" ? cclcExtras : [])].map((d) => ({
-    ...d,
-    status: "ACCEPTED",
-    uploadedAt,
-  }));
-}
-
 async function wipe() {
   await prisma.applicationEvent.deleteMany();
   await prisma.inspectionFinding.deleteMany();
   await prisma.inspection.deleteMany();
+  await prisma.externalCheck.deleteMany();
   await prisma.license.deleteMany();
   await prisma.document.deleteMany();
   await prisma.application.deleteMany();
@@ -1059,6 +832,8 @@ async function wipe() {
   await prisma.stateConfig.deleteMany();
   await prisma.tenant.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.licenceSequence.deleteMany();
+  await prisma.region.deleteMany();
 }
 
 main()
