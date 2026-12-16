@@ -121,6 +121,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
   const [collapsed, setCollapsed] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const signOutRef = useRef<HTMLFormElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   // Normalise to sectioned nav
   const sections: NavSection[] = useMemo(() => (isSectioned(nav) ? nav : [{ items: nav }]), [nav]);
@@ -204,6 +205,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
       <header className="sticky top-0 z-40 bg-masthead text-masthead-fg shadow-sm">
         <div className="flex h-16 items-center gap-1.5 px-2 sm:gap-3 sm:px-4 lg:px-5">
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setMobileOpen(true)}
             className={cn(MASTHEAD_BTN, "gap-2 px-2.5 text-[0.9375rem] font-medium lg:hidden")}
@@ -416,7 +418,15 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
       {/* Off-canvas navigation (mobile)                                      */}
       {/* ------------------------------------------------------------------ */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="lg:hidden">
+        <SheetContent
+          side="left"
+          className="lg:hidden"
+          onCloseAutoFocus={(e) => {
+            // Return focus to the Menu button (it is not a Radix trigger).
+            e.preventDefault();
+            menuButtonRef.current?.focus();
+          }}
+        >
           <SheetHeader>
             <SheetTitle asChild>
               <div>
