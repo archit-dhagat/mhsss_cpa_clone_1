@@ -121,6 +121,8 @@ model Facility {
   capsScholarships CapsScholarship[]
   capsPayments     CapsPayment[]
   adverseActions   AdverseAction[]
+  // ── Phase 5 subsidy: cases whose family chose this centre ──
+  subsidyCases     CapsApplication[] @relation("SubsidyChosenCentre")
 }
 
 // ─────────────── Application ───────────────
@@ -360,11 +362,43 @@ model CapsApplication {
   certifiedUntil DateTime?
   familyFeeMonthly Float?
 
+  // ── Phase 5: Guyana working-parent childcare subsidy (additive) ──
+  // Status values from Phase 5: SUBMITTED | UNDER_REVIEW | APPROVED | DECLINED | ENDED
+  // (rules and transitions in src/lib/subsidy.ts). A case's region is its chosen centre's region.
+  chosenFacilityId String?
+  chosenFacility   Facility? @relation("SubsidyChosenCentre", fields: [chosenFacilityId], references: [id])
+  parentPhone      String?
+  employerName     String?
+  jobTitle         String?
+  reviewStartedAt  DateTime?
+  decidedById      String?
+  declineReason    String?
+  awardPerChildGyd Float?    // snapshot of SUBSIDY.AMOUNT_PER_CHILD_GYD at approval
+  awardTotalGyd    Float?    // per child x number of children
+  periodStart      DateTime?
+  periodEnd        DateTime? // periodStart + SUBSIDY.PERIOD_MONTHS
+  endedAt          DateTime?
+  documents        CapsDocument[]
+  // ── end Phase 5 ──
+
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   children      CapsChild[]
   scholarships  CapsScholarship[]
+
+  @@index([chosenFacilityId, status])
+}
+
+// ── Phase 5: proof uploaded with a subsidy application (filename only in the demo) ──
+model CapsDocument {
+  id            String   @id @default(cuid())
+  applicationId String
+  application   CapsApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  kind          String   // PARENT_ID | PROOF_OF_WORK | BIRTH_CERTIFICATE (src/lib/subsidy.ts)
+  childId       String?  // BIRTH_CERTIFICATE: the CapsChild it belongs to
+  fileName      String
+  createdAt     DateTime @default(now())
 }
 
 model CapsChild {

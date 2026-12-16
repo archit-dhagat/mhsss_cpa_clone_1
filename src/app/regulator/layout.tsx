@@ -47,7 +47,7 @@ export default async function RegulatorLayout({ children }: { children: React.Re
           items: [
             { href: "/regulator/background-checks", label: "Background checks", icon: <ShieldIcon className="h-4 w-4" /> },
             { href: "/regulator/enforcement", label: "Enforcement", icon: <AlertTriangle className="h-4 w-4" /> },
-            { href: "/regulator/caps", label: "Family subsidy (CFS)", icon: <HandCoins className="h-4 w-4" /> },
+            { href: "/regulator/subsidy", label: "Childcare subsidy", icon: <HandCoins className="h-4 w-4" /> },
             { href: "/regulator/reports", label: "Reports", icon: <BarChart3 className="h-4 w-4" /> },
           ],
         },

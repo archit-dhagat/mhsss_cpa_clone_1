@@ -1,63 +1,7 @@
 // Centralized reference data and computation helpers used across modules.
-import { normaliseLicenceType, type LicenceType } from "./guyana";
 
-export const STATE_MEDIAN_INCOME_85 = 5500; // monthly for HH of 4 (illustrative)
-export const SMI_TABLE: Record<number, number> = {
-  1: 2700,
-  2: 3500,
-  3: 4500,
-  4: 5500,
-  5: 6500,
-  6: 7500,
-};
-
-export function smiCap(householdSize: number): number {
-  if (householdSize <= 0) return SMI_TABLE[1];
-  if (householdSize >= 6) return SMI_TABLE[6] + (householdSize - 6) * 1000;
-  return SMI_TABLE[householdSize];
-}
-
-export function calcSmiPercent(monthlyIncome: number, householdSize: number): number {
-  const cap = smiCap(householdSize);
-  if (cap <= 0) return 0;
-  return Math.round((monthlyIncome / cap) * 100);
-}
-
-export function familyFeeMonthly(monthlyIncome: number, householdSize: number): number {
-  const smi = calcSmiPercent(monthlyIncome, householdSize);
-  if (smi >= 85) return 0; // not eligible (no fee, no scholarship either)
-  if (smi >= 70) return 240;
-  if (smi >= 50) return 160;
-  if (smi >= 30) return 80;
-  return 0;
-}
-
-// Subsidy weekly rate matrix in GYD by age group and licence type.
-// ILLUSTRATIVE placeholder until the Phase 5 subsidy rewrite (the 2024
-// pilot pays a flat G$50,000 per child for 3 months — see CONFIG_DEFAULTS).
-export const CAPS_BASE_WEEKLY: Record<string, Record<LicenceType, number>> = {
-  INFANT:      { DAY_CARE: 4800, NIGHT_CARE: 4800, HOME_BASED: 4000 },
-  TODDLER:     { DAY_CARE: 4400, NIGHT_CARE: 4400, HOME_BASED: 3700 },
-  PRESCHOOL:   { DAY_CARE: 4000, NIGHT_CARE: 4000, HOME_BASED: 3400 },
-  SCHOOL_AGE:  { DAY_CARE: 2600, NIGHT_CARE: 2600, HOME_BASED: 2200 },
-};
-
-// TODO(phase-5): temporary rule until the subsidy rewrite — a centre of
-// excellence gets the old top-tier (3-star) uplift of 42%, everyone else 0.
-export function centreOfExcellenceUpliftPct(centreOfExcellence: boolean | null | undefined): number {
-  return centreOfExcellence ? 42 : 0;
-}
-
-export function calcWeeklyRate(
-  ageGroup: string,
-  licenseType: LicenceType | string,
-  centreOfExcellence: boolean
-): number {
-  const t = normaliseLicenceType(licenseType) ?? "DAY_CARE";
-  const base = CAPS_BASE_WEEKLY[ageGroup]?.[t] ?? 4000;
-  const uplift = centreOfExcellenceUpliftPct(centreOfExcellence);
-  return Math.round(base * (1 + uplift / 100));
-}
+// The Georgia CAPS income table, family fee, weekly rate matrix and quality
+// uplift were removed in Phase 5. Subsidy rules now live in src/lib/subsidy.ts.
 
 // Indicator library — minimal sample for demo.
 export interface IndicatorRule {

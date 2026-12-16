@@ -1,197 +1,109 @@
 import Link from "next/link";
-import { Plus, ChevronRight, Users, DollarSign, Calendar, Search, FileText, HelpCircle } from "lucide-react";
+import { ArrowRight, HandCoins, Search } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/db";
-import { GenericBadge } from "@/components/StatusBadge";
-import { fmtDate, fmtMoney } from "@/lib/format";
-import { humanStatus } from "@/lib/statuses";
+import { fmtMoney } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { InfoTip } from "@/components/ui/InfoTip";
+import { Photo } from "@/components/ui/photo";
+import { PHOTOS } from "@/components/landing/photos";
+import { CaseCard, CASE_CARD_INCLUDE, toCaseCard } from "@/components/subsidy/CaseCard";
+import {
+  canApply,
+  effectiveStatus,
+  isOpen,
+  isRenewalDue,
+  SUBSIDY_RULES,
+} from "@/lib/subsidy";
+import { getSubsidyTerms } from "@/lib/subsidy-server";
 
-export default async function ParentDashboard() {
+export default async function ParentHome() {
   const session = (await getSession())!;
 
-  const apps = await prisma.capsApplication.findMany({
+  const cases = await prisma.capsApplication.findMany({
     where: { applicantId: session.userId },
-    orderBy: { updatedAt: "desc" },
-    include: {
-      children: true,
-      scholarships: { include: { facility: true } },
-    },
+    orderBy: [{ submittedAt: "desc" }, { createdAt: "desc" }],
+    include: CASE_CARD_INCLUDE,
   });
 
-  const active = apps.find((a) => a.status === "APPROVED");
+  const terms = await getSubsidyTerms();
+  const now = new Date();
+  const mayApply = session.role === "PARENT" && canApply(cases, now);
+  // The case that matters now: waiting for a decision, else the running award, else the latest.
+  const current =
+    cases.find((c) => isOpen(effectiveStatus(c, now))) ??
+    cases.find((c) => effectiveStatus(c, now) === "APPROVED") ??
+    cases[0];
+  const renewal = current ? isRenewalDue(current, now) : false;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-end justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Welcome, {session.name.split(" ")[0]}</h1>
-          <p className="text-slate-600 mt-1">
-            Manage your family child-care subsidy and find a quality provider near you.
-          </p>
-        </div>
-        {!active && (
-          <Link href="/parent/caps/apply" className="btn-accent">
-            <Plus className="h-4 w-4" /> Apply for subsidy
-          </Link>
-        )}
-      </div>
+    <div className="space-y-8">
+      <h1 className="text-display-sm">Welcome, {session.name.split(" ")[0]}</h1>
 
-      {active && (
-        <section>
-          <h2 className="text-lg font-bold mb-3">Active subsidy</h2>
-          <div className="card">
-            <div className="card-body">
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
-                    Case #{active.caseNumber}
-                  </div>
-                  <div className="text-xl font-bold mt-0.5">Family subsidy — Approved</div>
-                  <div className="text-sm text-slate-600 mt-1">
-                    Certified through {fmtDate(active.certifiedUntil)} ·{" "}
-                    {active.children.length} child{active.children.length === 1 ? "" : "ren"}
-                  </div>
-                </div>
-                <Link
-                  href={`/parent/caps/${active.id}`}
-                  className="btn-outline"
+      {mayApply && (
+        <section aria-labelledby="apply-heading" className="card overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="flex flex-col justify-center gap-5 p-6 sm:p-8">
+              <div className="flex items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gold-50 text-gold-700"
                 >
-                  Open case <ChevronRight className="h-4 w-4" />
+                  <HandCoins className="h-6 w-6" />
+                </span>
+                <h2 id="apply-heading" className="flex items-center gap-1 text-2xl font-semibold">
+                  {renewal ? "Renew your subsidy" : "Childcare subsidy"}
+                  <InfoTip label="About the childcare subsidy">
+                    For working parents. Paid to the licensed centre you choose. Up to{" "}
+                    {SUBSIDY_RULES.MAX_CHILDREN} children on one application.
+                  </InfoTip>
+                </h2>
+              </div>
+              <p className="tabular text-xl font-semibold text-foreground">
+                {fmtMoney(terms.perChild)} per child · {terms.months} months
+              </p>
+              <Button asChild size="lg" className="w-full sm:w-auto sm:self-start">
+                <Link href="/parent/subsidy/apply">
+                  Apply for the childcare subsidy <ArrowRight aria-hidden="true" />
                 </Link>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4 mt-6">
-                <Stat
-                  icon={<Users className="h-4 w-4" />}
-                  label="Children covered"
-                  value={String(active.children.length)}
-                />
-                <Stat
-                  icon={<DollarSign className="h-4 w-4" />}
-                  label="Family fee (monthly)"
-                  value={fmtMoney(active.familyFeeMonthly ?? 0)}
-                />
-                <Stat
-                  icon={<Calendar className="h-4 w-4" />}
-                  label="Recertify by"
-                  value={fmtDate(active.certifiedUntil)}
-                />
-              </div>
-
-              {active.scholarships.length > 0 && (
-                <div className="mt-6 pt-6 border-t border-slate-200">
-                  <div className="text-sm font-semibold text-slate-700 mb-2">Scholarships</div>
-                  <ul className="space-y-2">
-                    {active.scholarships.map((s) => (
-                      <li
-                        key={s.id}
-                        className="flex justify-between items-center bg-slate-50 rounded px-3 py-2 text-sm"
-                      >
-                        <div>
-                          <div className="font-medium text-navy-900">{s.childName}</div>
-                          <div className="text-xs text-slate-600">
-                            at {s.facility?.name} · {s.scheduleType.replace("_", " ").toLowerCase()}
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <div className="font-bold">{fmtMoney(s.weeklyRate)}/wk</div>
-                          {s.qrUpliftPct > 0 && (
-                            <div className="text-xs text-emerald-700">+{s.qrUpliftPct}% centre of excellence uplift</div>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              </Button>
             </div>
+            <Photo
+              photo={PHOTOS.reading}
+              sizes="(min-width: 768px) 40vw, 100vw"
+              className="hidden h-full min-h-[16rem] w-full rounded-none md:block"
+            />
           </div>
         </section>
       )}
 
-      <section>
-        <h2 className="text-lg font-bold mb-3">Applications</h2>
-        {apps.length === 0 ? (
-          <div className="card overflow-hidden">
-            <div className="card-body bg-gradient-to-br from-emerald-50 to-white border-b border-slate-100">
-              <h3 className="text-xl font-bold text-navy-900">Get help paying for child care</h3>
-              <p className="text-sm text-slate-700 mt-1 max-w-2xl">
-                Eligible families can apply for the state child-care subsidy. Most decisions are
-                made within 30 days. While you wait, you can already start looking for a quality
-                provider nearby.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <Link href="/parent/caps/apply" className="btn-accent">
-                  <Plus className="h-4 w-4" /> Apply for subsidy
-                </Link>
-                <Link href="/search" className="btn-outline">
-                  <Search className="h-4 w-4" /> Find a provider
-                </Link>
-                <Link href="/parent/help" className="btn-ghost">
-                  <HelpCircle className="h-4 w-4" /> How it works
-                </Link>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="card overflow-hidden">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Case #</th>
-                  <th>Status</th>
-                  <th>Household size</th>
-                  <th>SMI %</th>
-                  <th>Family fee</th>
-                  <th>Submitted</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {apps.map((a) => (
-                  <tr key={a.id}>
-                    <td className="font-mono text-xs">{a.caseNumber}</td>
-                    <td>
-                      <GenericBadge tone={tone(a.status)}>{humanStatus(a.status)}</GenericBadge>
-                    </td>
-                    <td>{a.householdSize}</td>
-                    <td>{a.smiPercent}%</td>
-                    <td>{a.familyFeeMonthly != null ? fmtMoney(a.familyFeeMonthly) : "—"}</td>
-                    <td className="text-slate-500">{fmtDate(a.submittedAt)}</td>
-                    <td className="text-right">
-                      <Link
-                        href={`/parent/caps/${a.id}`}
-                        className="inline-flex items-center gap-1 text-sm font-semibold text-navy-900 hover:underline"
-                      >
-                        Open <ChevronRight className="h-4 w-4" />
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      {current && (
+        <section aria-labelledby="current-heading" className="space-y-3">
+          <h2 id="current-heading" className="text-xl font-semibold">
+            Your subsidy
+          </h2>
+          <CaseCard c={toCaseCard(current)} href={`/parent/subsidy/${current.id}`} />
+          {cases.length > 1 && (
+            <Link
+              href="/parent/subsidy"
+              className="inline-flex min-h-[3rem] items-center gap-1 font-medium text-brand-700 hover:underline"
+            >
+              All applications ({cases.length}) <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          )}
+        </section>
+      )}
+
+      <section aria-labelledby="find-heading">
+        <h2 id="find-heading" className="sr-only">
+          Find a centre
+        </h2>
+        <Button asChild variant="secondary" size="lg" className="w-full sm:w-auto">
+          <Link href="/search">
+            <Search aria-hidden="true" /> Find a licensed centre
+          </Link>
+        </Button>
       </section>
     </div>
   );
-}
-
-function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <div className="text-xs uppercase tracking-wider text-slate-500 font-semibold flex items-center gap-1">
-        {icon} {label}
-      </div>
-      <div className="font-bold text-navy-900 mt-1 text-lg">{value}</div>
-    </div>
-  );
-}
-
-function tone(status: string): "info" | "success" | "warn" | "danger" | "neutral" {
-  if (status === "APPROVED") return "success";
-  if (status === "DENIED") return "danger";
-  if (status === "DOCS_REQUESTED") return "warn";
-  if (status === "SUBMITTED" || status === "UNDER_REVIEW") return "info";
-  return "neutral";
 }
