@@ -1,109 +1,110 @@
-# Aegis MVP — Child Care Licensing Platform
+# Guyana CPA Childcare Portal (demo)
 
-A working demo of the Aegis platform: **applicant portal**, **regulator console**, and **public license directory** for child care licensing.
+A working demo of an online portal for the **Childcare and Protection Agency (CPA)**, Ministry of
+Human Services and Social Security (MHSSS), Guyana. One web app covers:
+
+- **Childcare centre licensing**: providers apply online; CPA licensing officers review documents,
+  run Fire Service and public health checks, schedule assessments and issue full or provisional
+  licences (numbered like `CPA-DC-R4-000002`).
+- **Assessments**: inspectors record assessment findings against the Minimum Standards.
+- **Childcare subsidy**: working parents apply for help with childcare costs at a licensed centre.
+- **Public directory**: anyone can find a centre with a current licence, by region and type.
+- **Adoption and foster care**: families apply and track online; officers manage the cases.
+- **Referrals and child protection**: day and night care referrals, and a view-only child protection
+  caseload (fictional data).
+- **Administration**: licence fees, licensing rules, Minimum Standards, regions, and a security and
+  audit console (hash-chained audit log, data map, access reviews, incidents, suppliers).
+
+This is a demonstration. Fees, ratios, subsidy rules and some process steps are **illustrative** and
+are marked as such in code (see "Guyana configuration" below). Seeded people and centres are invented.
 
 ## Stack
 
-- **Next.js 14** (App Router, TypeScript) — frontend & API routes
-- **Tailwind CSS** + custom design system
-- **Prisma** + **SQLite** (file-based; zero DB setup)
-- **bcryptjs** + **jose** for cookie-session auth
-- **Lucide** icons
+- Next.js 14 (App Router, TypeScript), Tailwind CSS, shadcn-style components in `src/components/ui/`
+- Prisma 5 on **PostgreSQL**
+- Cookie-session auth (bcryptjs + jose), zod validation, role allow-lists on every API route
 
-## Run it
+## Setup
 
-```powershell
-npm install
-npm run db:reset    # creates schema + seeds demo data
-npm run dev         # starts on http://localhost:3000
-```
+Requires Node.js 20+ and Docker.
 
-Open http://localhost:3000 and pick a persona, or sign in directly with one of the demo accounts.
+1. Start Postgres in Docker on port **5433** (choose your own user and password):
 
-## Demo accounts
+   ```bash
+   docker run -d --name mhss-childcare-db \
+     -e POSTGRES_USER=cpa -e POSTGRES_PASSWORD=<choose-a-password> -e POSTGRES_DB=mhss_childcare \
+     -p 5433:5432 postgres:16-alpine
+   ```
 
-| Email | Password | Role | Persona |
-|---|---|---|---|
-| `applicant@demo.gov` | `demo1234` | APPLICANT | Maria Chen — has 4 applications across statuses |
-| `regulator@demo.gov` | `demo1234` | REGULATOR | Patricia Williams — reviews applications, schedules, issues |
-| `inspector@demo.gov` | `demo1234` | INSPECTOR | Michael Johnson — runs inspections |
-| `admin@demo.gov` | `demo1234` | ADMIN | System admin |
+2. Copy `.env.example` to `.env` and set:
+   - `DATABASE_URL="postgresql://cpa:<password>@localhost:5433/mhss_childcare"`
+   - `SESSION_SECRET` to a long random string (32+ characters)
+   - `DEMO_MODE=true` to show one-click demo sign-in on `/login`
 
-## Demo storyline
+3. Install, create the schema and seed:
 
-The seed data is designed for a 5-minute customer demo:
+   ```bash
+   npm install
+   npm run db:reset     # creates the tables and loads demo data (wipes this database)
+   npm run dev          # http://localhost:4000
+   ```
 
-1. **Public** — Open `/search`, find Bright Horizons Learning Center.  Show the public detail page (`/search/[id]`) with license #, capacity, last inspection.
-2. **Applicant (Maria Chen)** — Sign in. Show 4 applications across statuses:
-   - **DRAFT** — work-in-progress (Chen Family Daycare)
-   - **SUBMITTED** — submitted, awaiting triage (Sunshine Family Home)
-   - **INSPECTION_SCHEDULED** — inspection booked (Tiny Tots Academy)
-   - **LICENSE_ISSUED** — paid & active (Acorn Early Learning)
-3. **Applicant — new application** — Walk through the multi-step wizard. Save a draft.
-4. **Regulator (Patricia Williams)** — Sign in. Dashboard shows pipeline KPIs.
-5. **Regulator — Triage queue** — Open the SUBMITTED application; click "Start review"; review documents; approve.
-6. **Regulator — Schedule inspection** — On an APPROVED application, schedule the inspection.
-7. **Regulator — Record inspection outcome** — On INSPECTION_SCHEDULED, mark passed.
-8. **Regulator — Issue license** — On INSPECTION_COMPLETE, click "Issue license" → license number generated, fee charged.
-9. **Applicant returns** — Sees the new license, pays the fee.
-10. **Public** — Refresh the directory; the new facility now appears.
+## Commands
 
-## Repo layout
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server on http://localhost:4000 |
+| `npm run build` / `npm start` | Production build / serve (port 3000 in the Dockerfile) |
+| `npm run db:push` | Apply `prisma/schema.prisma` to the database |
+| `npm run db:seed` | Load demo data. Safe to re-run: it clears and reloads the demo rows |
+| `npm run db:reset` | Force-reset the database, then seed (destructive) |
+| `npm run db:studio` | Prisma Studio |
 
-```
-mvp-app/
-├── prisma/
-│   ├── schema.prisma     # data model (Facility, Application, Document, Inspection, License, …)
-│   └── seed.ts           # demo data
-├── src/
-│   ├── app/
-│   │   ├── page.tsx                   # landing
-│   │   ├── login/                     # auth pages
-│   │   ├── register/
-│   │   ├── applicant/                 # applicant portal
-│   │   ├── regulator/                 # regulator console
-│   │   ├── search/                    # public directory
-│   │   └── api/                       # route handlers (REST)
-│   ├── components/                    # AppShell, ProgressTrack, Timeline, DocumentChecklist, …
-│   └── lib/                           # db, session, auth, statuses, documents, format, cn
-├── package.json
-└── README.md
-```
+There is no test or lint script. `npx tsc --noEmit` type-checks the project.
 
-## Status machine
+## Demo logins
 
-```
-DRAFT
-  ↓ submit
-SUBMITTED
-  ↓ regulator claims
-UNDER_REVIEW
-  ↓ approve  / request docs / deny
-APPROVED  / DOCS_REQUESTED  / DENIED
-  ↓ schedule
-INSPECTION_SCHEDULED
-  ↓ record outcome
-INSPECTION_COMPLETE  / PLAN_OF_CORRECTION
-  ↓ issue license
-LICENSE_ISSUED
-```
+Password for all: `demo1234`.
 
-See `src/lib/statuses.ts` for the full transition table.
+| Email | Role (as shown in the portal) | Scope |
+|---|---|---|
+| `applicant@demo.gov` | Provider | Own applications (Region 4) |
+| `regulator@demo.gov` | CPA licensing officer | Region 4 |
+| `inspector@demo.gov` | Inspector | Regions 4 and 6 |
+| `parent@demo.gov` | Parent / guardian | Own subsidy and adoption cases |
+| `admin@demo.gov` | MHSSS administrator | All regions, settings, security and audit |
 
-## Production-readiness gaps (intentional, for a demo)
+## Roles and region scoping
 
-- File uploads store **filenames only**, not bytes. Real impl: S3/Azure Blob with virus scanning.
-- Auth is cookie-session with HMAC JWT. Real impl: OIDC SSO (Login.gov/Okta), MFA, account lockout.
-- Notifications are timeline-only. Real impl: email + SMS via SendGrid/Twilio.
-- No background-check pipeline integration (deferred to Phase 1.5).
-- No payments processor — "Pay fee" is a demo button. Real impl: Paypoint / Stripe Gov.
-- Single-tenant SQLite. Real impl: Postgres with `tenant_id` row-level security.
-- No rate limiting, audit log retention, or PII encryption-at-rest.
+Guyana's 10 administrative regions (R1 to R10) scope staff work. Licensing officers and inspectors see
+only applications, centres, licences, subsidy cases, adoption cases and referrals in the regions they
+cover (`src/lib/scope.ts`, `src/lib/subsidy-server.ts`, `src/lib/adoption.ts`). Administrators see all
+regions. Providers and parents see only their own records.
 
-## Reset the demo
+## Where things live
 
-```powershell
-npm run db:reset
-```
+| Path | Contents |
+|---|---|
+| `src/app/applicant` | Provider portal: apply, upload documents, track, pay the licence fee |
+| `src/app/regulator` | CPA staff console: applications, assessments, licences, centres, adoption, referrals, child protection, police clearances, compliance, subsidy, reports |
+| `src/app/inspector` | Inspector workspace: schedule, assessments, history |
+| `src/app/parent` | Parent portal: subsidy, adoption and foster care links |
+| `src/app/adoption` | Adoption information, application form and tracker |
+| `src/app/admin` | Settings and the security and audit console (`/admin/compliance`) |
+| `src/app/search` | Public directory of licensed centres |
+| `src/app/api` | Route handlers: `applications`, `auth`, `caps` (subsidy), `documents`, `inspections`, `adoption`, `referrals` |
+| `prisma/schema.prisma`, `prisma/seed.ts` | Data model and demo data (`prisma/seed-compliance.ts` for the security console) |
+| `docs/APPLICATION_GUIDE.md` | How each workflow works |
 
-This drops & recreates the SQLite DB and re-seeds.
+## Guyana configuration
+
+- `src/lib/guyana.ts`: regions, licence types and codes, `CONFIG_DEFAULTS` (licence validity,
+  provisional period, subsidy amount and period, illustrative licence fees) and illustrative
+  staff-to-child ratios. Live values are seeded into the `StateConfig` table and read through
+  `src/lib/config.ts`; administrators view them under Settings.
+- `src/lib/statuses.ts`: licence application statuses and allowed transitions.
+- `src/lib/subsidy.ts`: subsidy rules and statuses. `src/lib/adoption-statuses.ts`: adoption and
+  foster stages (draft, pending CPA confirmation).
+- `src/lib/roles.ts`: Guyana role labels. `src/lib/format.ts`: G$ amounts and `dd MMM yyyy` dates.
+- `src/lib/compliance/`: audit log, data map, control catalogue. Field-level encryption is a
+  placeholder only and is shown as "Planned" in the console.

@@ -1,28 +1,31 @@
-# Aegis MVP — child care licensing platform (mhss_childcare)
+# Guyana CPA Childcare Portal (mhss_childcare)
 
-Next.js 14 (App Router, TypeScript) app with an applicant portal, regulator console, inspector
-workspace, parent CAPS (subsidy) portal, admin/compliance console and public license directory.
-Prisma ORM over **PostgreSQL** (`DATABASE_URL`), cookie-session auth (bcryptjs + jose), Tailwind, zod.
-
-Note: README.md is partly out of date — it says SQLite and port 3000, but `prisma/schema.prisma`
-uses `postgresql` and `npm run dev` serves on port 4000 (the Dockerfile exposes 3000 for `npm start`).
+Next.js 14 (App Router, TypeScript) demo portal for Guyana's Childcare and Protection Agency (MHSSS):
+provider licensing portal, CPA staff console, inspector workspace, parent portal (childcare subsidy,
+adoption and foster care), admin settings with a security and audit console, and a public directory
+of licensed centres. Prisma ORM over **PostgreSQL** (`DATABASE_URL`; local Docker Postgres on port
+5433), cookie-session auth (bcryptjs + jose), Tailwind, zod.
 
 ## Commands
 
-- `npm run dev` — dev server on http://localhost:4000
+- `npm run dev` — dev server on http://localhost:4000 (the Dockerfile serves `npm start` on 3000)
 - `npm run build` / `npm start`
-- `npm run db:push` / `npm run db:seed` / `npm run db:reset` (destructive: force-resets the DB) / `npm run db:studio`
-- No test or lint script is defined.
+- `npm run db:push` / `npm run db:seed` (re-runnable) / `npm run db:reset` (destructive: force-resets the DB) / `npm run db:studio`
+- No test or lint script is defined; `npx tsc --noEmit` type-checks.
 
 ## Layout
 
-- `prisma/schema.prisma` — data model (~51 models); `prisma/seed.ts` — demo data
-- `src/app/<role>/` — pages per role: `applicant`, `regulator`, `inspector`, `parent`, `admin`, `public`, `search`
-- `src/app/api/` — REST route handlers: `applications`, `auth`, `caps`, `documents`, `inspections`, `nieer`
-- `src/lib/` — `db`, `session`, `auth`, `statuses` (application status machine / transition table),
-  `documents`, `nieer*`, `format`, `reference`; `src/lib/compliance/` — audit, classification, controls,
-  encryption, pci, pii
-- `src/components/` — AppShell, ProgressTrack, Timeline, DocumentChecklist, StatusBadge, NieerScorecard
+- `prisma/schema.prisma` — data model; `prisma/seed.ts` (+ `seed-compliance.ts`) — demo data
+- `src/app/<area>/` — `applicant` (provider), `regulator` (CPA staff), `inspector`, `parent`, `adoption`,
+  `admin` (settings + `compliance` security console), `search` (public directory), `public`, `help`, `login`, `register`
+- `src/app/api/` — route handlers: `applications`, `auth`, `caps` (subsidy), `documents`, `inspections`,
+  `adoption`, `referrals`; every route uses a `requireRole([...])` allow-list
+- `src/lib/` — `guyana` (regions, licence types, config defaults), `config`, `statuses` (licence
+  application status machine), `licensing`, `licence-status`, `scope` (region scoping), `search`,
+  `subsidy` / `subsidy-server`, `adoption` / `adoption-statuses`, `referrals`, `protection`, `roles`,
+  `format` (G$, dates), `safe-next`, `session`; `src/lib/compliance/` — audit (hash chain),
+  classification, controls, encryption (placeholder), pci, pii
+- `src/components/` — `ui/` design-system components, `staff/`, `subsidy/`, `landing/`, AppShell, ProgressTrack
 
 ## Secrets
 
