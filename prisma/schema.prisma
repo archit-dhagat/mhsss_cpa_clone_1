@@ -720,3 +720,242 @@ model PaymentToken {
   createdAt       DateTime @default(now())
   revokedAt       DateTime?
 }
+
+// ═════════════════════════════════════════════════════════════════════
+//   PHASE 6 — Adoption and foster care, day/night referrals, and
+//   child protection (view-only). Owned by the Phase 6 block.
+//   Links to User / Region / Facility are plain indexed id columns (no
+//   Prisma relation) so no back-relation lines are needed in shared
+//   models. Statuses and transitions live in src/lib/adoption-statuses.ts.
+// ═════════════════════════════════════════════════════════════════════
+
+// Mirrors CPA Form A (Application for Adoption). Foster applications reuse
+// the same shape (the Foster Care Application Form is not yet researched).
+model AdoptionApplication {
+  id                    String    @id @default(cuid())
+  reference             String    @unique // CPA-AD-2026-0001 / CPA-FC-2026-0001
+  type                  String    // ADOPTION | FOSTER
+  caseCategory          String    @default("LOCAL") // LOCAL | OVERSEAS_GUYANESE | NON_GUYANESE ("for official use")
+  regionId              String    // "R1".."R10" — drives staff region scoping
+  status                String    @default("SUBMITTED")
+  maritalStatus         String    // SINGLE | MARRIED | SEPARATED | DIVORCED | WIDOWED | COMMON_LAW
+  applicantUserId       String    // the signed-in account that submitted it
+  assignedOfficerId     String?
+  // Part 2 (once per application on the form)
+  childCurrentCaregiver String?
+  caregiverRelationship String?
+  childCurrentAddress   String?
+  reasonForApplication  String?
+  declarationAcceptedAt DateTime
+  submittedAt           DateTime  @default(now())
+  decidedAt             DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  applicants   AdoptionApplicant[]
+  references   AdoptionReference[]
+  children     AdoptionChild[]
+  birthParents AdoptionBirthParent[]
+  medicals     AdoptionMedical[]
+  homeStudies  AdoptionHomeStudy[]
+  boardDecisions AdoptionBoardDecision[]
+  courtOrders  AdoptionCourtOrder[]
+  events       AdoptionEvent[]
+  notes        AdoptionNote[]
+
+  @@index([regionId, status])
+  @@index([applicantUserId])
+}
+
+model AdoptionApplicant {
+  id                  String   @id @default(cuid())
+  applicationId       String
+  application         AdoptionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  position            Int      // 1 | 2
+  firstName           String
+  surname             String
+  sex                 String   // MALE | FEMALE
+  dateOfBirth         DateTime
+  occupation          String
+  address             String
+  country             String
+  address2            String?
+  country2            String?
+  telephone           String
+  email               String?
+  countryOfBirth      String
+  nationality         String
+  ethnicOrigin        String?
+  religion            String?
+  relationshipToChild String?
+
+  @@unique([applicationId, position])
+}
+
+model AdoptionReference {
+  id              String  @id @default(cuid())
+  applicationId   String
+  application     AdoptionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  position        Int     // 1 | 2
+  name            String
+  profession      String
+  address         String
+  localContact    String
+  overseasContact String?
+  email           String?
+
+  @@unique([applicationId, position])
+}
+
+model AdoptionChild {
+  id             String   @id @default(cuid())
+  applicationId  String
+  application    AdoptionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  position       Int      // 1..4
+  firstName      String
+  surname        String
+  gender         String   // MALE | FEMALE
+  dateOfBirth    DateTime
+  countryOfBirth String?  // only if not born in Guyana
+
+  @@unique([applicationId, position])
+}
+
+model AdoptionBirthParent {
+  id                     String    @id @default(cuid())
+  applicationId          String
+  application            AdoptionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  parent                 String    // MOTHER | FATHER
+  firstName              String?
+  middleName             String?
+  surname                String?
+  dateOfBirth            DateTime?
+  countryOfBirth         String?
+  relationshipToApplicant String?
+  lastKnownAddress       String?
+  deceased               Boolean   @default(false)
+  dateOfDeath            DateTime?
+  causeOfDeath           String?
+
+  @@unique([applicationId, parent])
+}
+
+// Form B is recorded as received only: who examined, when, and the file
+// name. The doctor's answers are not stored.
+model AdoptionMedical {
+  id            String   @id @default(cuid())
+  applicationId String
+  application   AdoptionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  subject       String   // APPLICANT | SPOUSE | CHILD
+  childPosition Int?     // for CHILD: which child on the application
+  doctorName    String
+  examinedOn    DateTime
+  fileName      String
+  receivedAt    DateTime @default(now())
+}
+
+model AdoptionHomeStudy {
+  id             String   @id @default(cuid())
+  applicationId  String
+  application    AdoptionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  officerId      String
+  visitDate      DateTime
+  recommendation String   // RECOMMEND | NOT_RECOMMEND
+  summary        String
+  createdAt      DateTime @default(now())
+}
+
+model AdoptionBoardDecision {
+  id            String   @id @default(cuid())
+  applicationId String
+  application   AdoptionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  decision      String   // APPROVE | DEFER | REJECT
+  reason        String?
+  meetingDate   DateTime
+  recordedById  String
+  createdAt     DateTime @default(now())
+}
+
+model AdoptionCourtOrder {
+  id            String   @id @default(cuid())
+  applicationId String
+  application   AdoptionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  court         String
+  orderNumber   String
+  orderDate     DateTime
+  recordedById  String
+  createdAt     DateTime @default(now())
+}
+
+model AdoptionEvent {
+  id            String   @id @default(cuid())
+  applicationId String
+  application   AdoptionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  eventType     String   // SUBMITTED | STATUS_CHANGE | HOME_STUDY | BOARD_DECISION | COURT_ORDER | CATEGORY
+  fromStatus    String?
+  toStatus      String?
+  note          String?
+  actorId       String?
+  createdAt     DateTime @default(now())
+
+  @@index([applicationId, createdAt])
+}
+
+model AdoptionNote {
+  id            String   @id @default(cuid())
+  applicationId String
+  application   AdoptionApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  authorId      String
+  body          String
+  createdAt     DateTime @default(now())
+}
+
+// Per-prefix yearly counter for reference numbers ("AD-2026", "FC-2026",
+// "RF-2026"). Incremented inside the creating transaction.
+model AdoptionSequence {
+  id        String @id
+  lastValue Int    @default(0)
+}
+
+// CPA referral of a child to a licensed day or night care centre.
+model ChildReferral {
+  id                 String    @id @default(cuid())
+  reference          String    @unique // CPA-RF-2026-0001
+  childFirstName     String
+  childSurname       String
+  childDateOfBirth   DateTime
+  regionId           String
+  careType           String    // DAY_CARE | NIGHT_CARE
+  reasonCategory     String    // see src/lib/referrals.ts (illustrative)
+  referrerSource     String    // PROBATION | SCHOOL_WELFARE | HEALTH | CPA | OTHER
+  referringOfficerId String
+  facilityId         String?
+  status             String    @default("OPEN") // OPEN | PLACED | CLOSED
+  note               String?
+  placedAt           DateTime?
+  closedAt           DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([regionId, status])
+}
+
+// Seeded, clearly fictional child protection cases. View-only in the demo.
+model ProtectionCase {
+  id            String   @id @default(cuid())
+  reference     String   @unique // CPA-CP-2026-0001
+  childFirstName String
+  childSurname  String
+  ageYears      Int
+  regionId      String
+  category      String   // see src/lib/protection.ts (illustrative)
+  source        String
+  status        String   // INTAKE | INVESTIGATING | SUPPORT | FOSTER | CHILDRENS_HOME | CLOSED
+  riskLevel     String   // LOW | MEDIUM | HIGH
+  officerName   String
+  summary       String
+  reportedAt    DateTime
+  updatedAt     DateTime @updatedAt
+
+  @@index([regionId, status])
+}
