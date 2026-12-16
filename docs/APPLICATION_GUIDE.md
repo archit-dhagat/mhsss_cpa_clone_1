@@ -353,3 +353,7 @@ Password for all accounts: `demo1234`. Log out between roles, or use a private w
 
 To start over, run `npm run db:reset`. It wipes and reseeds the app's own Docker Postgres
 database, `mhss-childcare-db`.
+
+## Related research
+
+- [Adoption in Guyana](research/adoption-guyana.md): official CPA adoption form, reported process, and open questions. Parked for Phase 6.
