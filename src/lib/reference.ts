@@ -1,4 +1,5 @@
 // Centralized reference data and computation helpers used across modules.
+import { normaliseLicenceType, type LicenceType } from "./guyana";
 
 export const STATE_MEDIAN_INCOME_85 = 5500; // monthly for HH of 4 (illustrative)
 export const SMI_TABLE: Record<number, number> = {
@@ -31,13 +32,14 @@ export function familyFeeMonthly(monthlyIncome: number, householdSize: number): 
   return 0;
 }
 
-// CAPS rate matrix — by age group, license type, with centre-of-excellence uplift handled separately.
-export const CAPS_BASE_WEEKLY: Record<string, Record<string, number>> = {
-  // age group: { CCLC: $/wk, FCCLH: $/wk }
-  INFANT:      { CCLC: 240, FCCLH: 200 },
-  TODDLER:     { CCLC: 220, FCCLH: 185 },
-  PRESCHOOL:   { CCLC: 200, FCCLH: 170 },
-  SCHOOL_AGE:  { CCLC: 130, FCCLH: 110 },
+// Subsidy weekly rate matrix in GYD by age group and licence type.
+// ILLUSTRATIVE placeholder until the Phase 5 subsidy rewrite (the 2024
+// pilot pays a flat G$50,000 per child for 3 months — see CONFIG_DEFAULTS).
+export const CAPS_BASE_WEEKLY: Record<string, Record<LicenceType, number>> = {
+  INFANT:      { DAY_CARE: 4800, NIGHT_CARE: 4800, HOME_BASED: 4000 },
+  TODDLER:     { DAY_CARE: 4400, NIGHT_CARE: 4400, HOME_BASED: 3700 },
+  PRESCHOOL:   { DAY_CARE: 4000, NIGHT_CARE: 4000, HOME_BASED: 3400 },
+  SCHOOL_AGE:  { DAY_CARE: 2600, NIGHT_CARE: 2600, HOME_BASED: 2200 },
 };
 
 // TODO(phase-5): temporary rule until the subsidy rewrite — a centre of
@@ -48,10 +50,11 @@ export function centreOfExcellenceUpliftPct(centreOfExcellence: boolean | null |
 
 export function calcWeeklyRate(
   ageGroup: string,
-  licenseType: "CCLC" | "FCCLH",
+  licenseType: LicenceType | string,
   centreOfExcellence: boolean
 ): number {
-  const base = CAPS_BASE_WEEKLY[ageGroup]?.[licenseType] ?? 200;
+  const t = normaliseLicenceType(licenseType) ?? "DAY_CARE";
+  const base = CAPS_BASE_WEEKLY[ageGroup]?.[t] ?? 4000;
   const uplift = centreOfExcellenceUpliftPct(centreOfExcellence);
   return Math.round(base * (1 + uplift / 100));
 }
