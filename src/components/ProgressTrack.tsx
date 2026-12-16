@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 
 export function ProgressTrack({ status }: { status: AppStatus | string }) {
   const idx = progressIndex(status as AppStatus);
-  const isFailed = status === "DENIED" || status === "WITHDRAWN";
+  const isFailed = status === "REFUSED" || status === "REVOKED" || status === "WITHDRAWN";
 
   return (
     <div className="w-full">
@@ -47,7 +47,7 @@ export function ProgressTrack({ status }: { status: AppStatus | string }) {
       </div>
       {isFailed && (
         <div className="mt-3 text-center text-sm font-semibold text-red-700">
-          Application {status === "DENIED" ? "denied" : "withdrawn"}.
+          Application {status === "REFUSED" || status === "REVOKED" ? "denied" : "withdrawn"}.
         </div>
       )}
     </div>

@@ -11,7 +11,7 @@ export default function ParentHelpPage() {
         <Card icon={<BookOpen className="h-5 w-5" />} title="What is the family subsidy?" body="A program that helps eligible families pay for licensed child care while parents work, study, or train." />
         <Card icon={<FileText className="h-5 w-5" />} title="What documents do I need?" body="Proof of income, activity (employer letter or school enrollment), citizenship/immigration, and child immunization records." />
         <Card icon={<Phone className="h-5 w-5" />} title="Speak to a case manager" body="Once your application is submitted, a case manager will reach out within 30 days." />
-        <Card icon={<Mail className="h-5 w-5" />} title="Find a quality provider" body="Use our public directory to search licensed providers — Quality Rated stars and subsidy acceptance shown on every listing." />
+        <Card icon={<Mail className="h-5 w-5" />} title="Find a quality provider" body="Use our public directory to search licensed providers — centre-of-excellence status and subsidy acceptance shown on every listing." />
       </div>
     </div>
   );

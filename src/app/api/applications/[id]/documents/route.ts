@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/session";
 import { findDoc } from "@/lib/documents";
+import { canAccessRegion } from "@/lib/scope";
 
 const Schema = z.object({
   kind: z.string(),
@@ -10,9 +11,12 @@ const Schema = z.object({
   sizeBytes: z.number().int().nonnegative().default(0),
 });
 
+// Provider uploads to their own application; a CPA officer in the
+// application's region (or an admin) may upload on the provider's behalf.
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const g = await requireRole(["APPLICANT", "REGULATOR", "ADMIN"]);
+  if (!g.ok) return g.response;
+  const session = g.session;
 
   const body = await req.json().catch(() => null);
   const parsed = Schema.safeParse(body);
@@ -23,13 +27,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     return NextResponse.json({ error: "Unknown document kind" }, { status: 400 });
   }
 
-  const app = await prisma.application.findFirst({
-    where: {
-      id: params.id,
-      OR: [{ applicantId: session.userId }, { reviewerId: session.userId }],
-    },
-  });
-  if (!app) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const app = await prisma.application.findUnique({ where: { id: params.id } });
+  const allowed =
+    !!app &&
+    (session.role === "APPLICANT" ? app.applicantId === session.userId : canAccessRegion(session, app.regionId));
+  if (!app || !allowed) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const doc = await prisma.document.create({
     data: {

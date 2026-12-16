@@ -7,9 +7,16 @@
  * consistent across portals.
  */
 const STATUS_OVERRIDES: Record<string, string> = {
-  // Application
+  // Application (Guyana CPA flow)
   DOCS_REQUESTED: "Documents requested",
-  PLAN_OF_CORRECTION: "Plan of correction",
+  EXTERNAL_CHECKS: "External checks",
+  REGISTERED: "Registered",
+  ASSESSMENT_SCHEDULED: "Assessment scheduled",
+  ASSESSMENT_COMPLETE: "Assessment complete",
+  COMPLIANCE_NOTICE: "Compliance notice",
+  LICENSED: "Licensed",
+  PROVISIONAL: "Provisional",
+  REFUSED: "Refused",
   // CFS subsidy
   UNDER_REVIEW: "Under review",
   DENIED: "Denied",
@@ -52,25 +59,52 @@ export type AppStatus =
   | "SUBMITTED"
   | "UNDER_REVIEW"
   | "DOCS_REQUESTED"
-  | "APPROVED"
-  | "INSPECTION_SCHEDULED"
-  | "INSPECTION_COMPLETE"
-  | "PLAN_OF_CORRECTION"
-  | "LICENSE_ISSUED"
-  | "DENIED"
+  | "EXTERNAL_CHECKS"
+  | "REGISTERED"
+  | "ASSESSMENT_SCHEDULED"
+  | "ASSESSMENT_COMPLETE"
+  | "COMPLIANCE_NOTICE"
+  | "LICENSED"
+  | "PROVISIONAL"
+  | "REFUSED"
+  | "REVOKED"
   | "WITHDRAWN";
+
+export const APP_STATUSES: AppStatus[] = [
+  "DRAFT",
+  "SUBMITTED",
+  "UNDER_REVIEW",
+  "DOCS_REQUESTED",
+  "EXTERNAL_CHECKS",
+  "REGISTERED",
+  "ASSESSMENT_SCHEDULED",
+  "ASSESSMENT_COMPLETE",
+  "COMPLIANCE_NOTICE",
+  "LICENSED",
+  "PROVISIONAL",
+  "REFUSED",
+  "REVOKED",
+  "WITHDRAWN",
+];
+
+export function isAppStatus(v: unknown): v is AppStatus {
+  return typeof v === "string" && (APP_STATUSES as string[]).includes(v);
+}
 
 export const APP_STATUS_LABEL: Record<AppStatus, string> = {
   DRAFT: "Draft",
   SUBMITTED: "Submitted",
   UNDER_REVIEW: "Under review",
   DOCS_REQUESTED: "Documents requested",
-  APPROVED: "Approved",
-  INSPECTION_SCHEDULED: "Inspection scheduled",
-  INSPECTION_COMPLETE: "Inspection complete",
-  PLAN_OF_CORRECTION: "Plan of correction",
-  LICENSE_ISSUED: "License issued",
-  DENIED: "Denied",
+  EXTERNAL_CHECKS: "External checks",
+  REGISTERED: "Registered",
+  ASSESSMENT_SCHEDULED: "Assessment scheduled",
+  ASSESSMENT_COMPLETE: "Assessment complete",
+  COMPLIANCE_NOTICE: "Compliance notice",
+  LICENSED: "Licensed",
+  PROVISIONAL: "Provisional",
+  REFUSED: "Refused",
+  REVOKED: "Revoked",
   WITHDRAWN: "Withdrawn",
 };
 
@@ -82,28 +116,45 @@ export const APP_STATUS_TONE: Record<
   SUBMITTED: "info",
   UNDER_REVIEW: "info",
   DOCS_REQUESTED: "warn",
-  APPROVED: "info",
-  INSPECTION_SCHEDULED: "info",
-  INSPECTION_COMPLETE: "info",
-  PLAN_OF_CORRECTION: "warn",
-  LICENSE_ISSUED: "success",
-  DENIED: "danger",
+  EXTERNAL_CHECKS: "info",
+  REGISTERED: "info",
+  ASSESSMENT_SCHEDULED: "info",
+  ASSESSMENT_COMPLETE: "info",
+  COMPLIANCE_NOTICE: "warn",
+  LICENSED: "success",
+  PROVISIONAL: "warn",
+  REFUSED: "danger",
+  REVOKED: "danger",
   WITHDRAWN: "neutral",
 };
 
-// Allowed transitions (from -> to[]).  Permissive set so any reasonable
-// path through the state machine is reachable from the UI.
+/**
+ * Guyana licensing flow (Childcare and Development Services Act 2011,
+ * Regulations 2016):
+ *
+ *   DRAFT → SUBMITTED → UNDER_REVIEW ⇄ DOCS_REQUESTED
+ *         → EXTERNAL_CHECKS (Fire Service + public health)
+ *         → REGISTERED
+ *         → ASSESSMENT_SCHEDULED (Performance Monitoring Assessment, Reg. 19)
+ *         → ASSESSMENT_COMPLETE  (passed)           → LICENSED (12 months)
+ *         → COMPLIANCE_NOTICE    (deficiencies)     → re-assess | PROVISIONAL (≤3 months)
+ *         → REFUSED              (failed)
+ *   PROVISIONAL → re-assessment → LICENSED;  LICENSED / PROVISIONAL → REVOKED
+ */
 export const ALLOWED_TRANSITIONS: Record<AppStatus, AppStatus[]> = {
   DRAFT: ["SUBMITTED", "WITHDRAWN"],
   SUBMITTED: ["UNDER_REVIEW", "WITHDRAWN"],
-  UNDER_REVIEW: ["DOCS_REQUESTED", "APPROVED", "DENIED", "WITHDRAWN"],
-  DOCS_REQUESTED: ["UNDER_REVIEW", "WITHDRAWN"],
-  APPROVED: ["INSPECTION_SCHEDULED", "WITHDRAWN"],
-  INSPECTION_SCHEDULED: ["INSPECTION_COMPLETE", "WITHDRAWN"],
-  INSPECTION_COMPLETE: ["LICENSE_ISSUED", "PLAN_OF_CORRECTION", "DENIED"],
-  PLAN_OF_CORRECTION: ["INSPECTION_COMPLETE", "DENIED"],
-  LICENSE_ISSUED: [],
-  DENIED: [],
+  UNDER_REVIEW: ["DOCS_REQUESTED", "EXTERNAL_CHECKS", "REFUSED", "WITHDRAWN"],
+  DOCS_REQUESTED: ["SUBMITTED", "UNDER_REVIEW", "WITHDRAWN"],
+  EXTERNAL_CHECKS: ["REGISTERED", "DOCS_REQUESTED", "REFUSED", "WITHDRAWN"],
+  REGISTERED: ["ASSESSMENT_SCHEDULED", "WITHDRAWN"],
+  ASSESSMENT_SCHEDULED: ["ASSESSMENT_COMPLETE", "COMPLIANCE_NOTICE", "REFUSED", "WITHDRAWN"],
+  ASSESSMENT_COMPLETE: ["LICENSED", "PROVISIONAL", "COMPLIANCE_NOTICE", "REFUSED"],
+  COMPLIANCE_NOTICE: ["ASSESSMENT_SCHEDULED", "ASSESSMENT_COMPLETE", "PROVISIONAL", "REFUSED"],
+  PROVISIONAL: ["ASSESSMENT_SCHEDULED", "REVOKED", "REFUSED"],
+  LICENSED: ["REVOKED"],
+  REFUSED: [],
+  REVOKED: [],
   WITHDRAWN: [],
 };
 
@@ -111,36 +162,48 @@ export function canTransition(from: AppStatus, to: AppStatus): boolean {
   return ALLOWED_TRANSITIONS[from]?.includes(to) ?? false;
 }
 
-export const APPLICANT_VISIBLE_STATUSES: AppStatus[] = [
-  "DRAFT",
-  "SUBMITTED",
-  "UNDER_REVIEW",
-  "DOCS_REQUESTED",
-  "APPROVED",
-  "INSPECTION_SCHEDULED",
-  "INSPECTION_COMPLETE",
-  "PLAN_OF_CORRECTION",
-  "LICENSE_ISSUED",
-  "DENIED",
-  "WITHDRAWN",
-];
+/**
+ * Transitions that only a dedicated endpoint may perform, because they
+ * create or depend on other records:
+ *   SUBMITTED            → /submit (provider)
+ *   ASSESSMENT_SCHEDULED → /inspect (creates the Inspection)
+ *   LICENSED/PROVISIONAL → /issue (creates the License + number)
+ *   leaving ASSESSMENT_SCHEDULED for ASSESSMENT_COMPLETE / COMPLIANCE_NOTICE
+ *                        → /api/inspections/[id] (records the outcome)
+ */
+export function isEndpointOnlyTransition(from: AppStatus, to: AppStatus): boolean {
+  if (to === "SUBMITTED" || to === "ASSESSMENT_SCHEDULED") return true;
+  if (to === "LICENSED" || to === "PROVISIONAL") return true;
+  if (from === "ASSESSMENT_SCHEDULED" && (to === "ASSESSMENT_COMPLETE" || to === "COMPLIANCE_NOTICE")) {
+    return true;
+  }
+  return false;
+}
 
-// Linear progress visualization (skips terminal failures).
+/** Statuses that end an application (no further work). */
+export const TERMINAL_STATUSES: AppStatus[] = ["LICENSED", "REFUSED", "REVOKED", "WITHDRAWN"];
+
+/** Statuses at which a licence record exists. */
+export const LICENSED_STATUSES: AppStatus[] = ["LICENSED", "PROVISIONAL"];
+
+export const APPLICANT_VISIBLE_STATUSES: AppStatus[] = [...APP_STATUSES];
+
+// Linear progress visualization (skips side branches and terminal failures).
 export const PROGRESS_STEPS: AppStatus[] = [
   "DRAFT",
   "SUBMITTED",
   "UNDER_REVIEW",
-  "APPROVED",
-  "INSPECTION_SCHEDULED",
-  "INSPECTION_COMPLETE",
-  "LICENSE_ISSUED",
+  "EXTERNAL_CHECKS",
+  "REGISTERED",
+  "ASSESSMENT_SCHEDULED",
+  "ASSESSMENT_COMPLETE",
+  "LICENSED",
 ];
 
 export function progressIndex(status: AppStatus): number {
-  // For "DOCS_REQUESTED" we treat it as paused at UNDER_REVIEW.
   if (status === "DOCS_REQUESTED") return PROGRESS_STEPS.indexOf("UNDER_REVIEW");
-  if (status === "PLAN_OF_CORRECTION")
-    return PROGRESS_STEPS.indexOf("INSPECTION_COMPLETE");
-  if (status === "DENIED" || status === "WITHDRAWN") return -1;
+  if (status === "COMPLIANCE_NOTICE") return PROGRESS_STEPS.indexOf("ASSESSMENT_COMPLETE");
+  if (status === "PROVISIONAL") return PROGRESS_STEPS.indexOf("LICENSED");
+  if (status === "REFUSED" || status === "REVOKED" || status === "WITHDRAWN") return -1;
   return PROGRESS_STEPS.indexOf(status);
 }

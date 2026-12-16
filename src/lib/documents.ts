@@ -1,133 +1,121 @@
-// Canonical document kinds for the application packet.
-// CCLC = Child Care Learning Center, FCCLH = Family Child Care Learning Home.
+// Canonical document kinds for a CPA licence application (Guyana).
+// Names follow the Childcare and Development Services Act 2011, the 2016
+// Regulations and CPA forms where known; items marked "to confirm" are
+// placeholders until CPA confirms its checklist.
 
-export type LicenseType = "CCLC" | "FCCLH";
+import type { LicenceType } from "./guyana";
+
+/** Kept under the old name so existing components keep compiling. */
+export type LicenseType = LicenceType;
 
 export interface DocKind {
   code: string;
   label: string;
   description: string;
-  required: { CCLC: boolean; FCCLH: boolean };
+  required: Record<LicenceType, boolean>;
   group: "Identity" | "Training" | "Background" | "Facility" | "External";
 }
 
+const ALL = { DAY_CARE: true, NIGHT_CARE: true, HOME_BASED: true };
+const CENTRES = { DAY_CARE: true, NIGHT_CARE: true, HOME_BASED: false };
+const NONE = { DAY_CARE: false, NIGHT_CARE: false, HOME_BASED: false };
+
 export const DOCUMENT_KINDS: DocKind[] = [
   {
-    code: "IDENTITY_AFFIDAVIT",
-    label: "Lawful presence affidavit + secure ID",
-    description: "Notarized affidavit and a copy of a secure government-issued photo ID.",
-    required: { CCLC: true, FCCLH: true },
+    code: "PHOTO_ID",
+    label: "Photo identification",
+    description: "National ID card or passport of the owner / operator (to confirm).",
+    required: ALL,
     group: "Identity",
   },
   {
     code: "OWNERSHIP_PROOF",
     label: "Proof of ownership or lease",
-    description: "Lease agreement (with landlord signature) OR proof of property ownership (tax bill).",
-    required: { CCLC: true, FCCLH: true },
+    description: "Transport, title or signed lease for the premises.",
+    required: ALL,
     group: "Identity",
   },
   {
-    code: "CORPORATE_DOCS",
-    label: "Corporate / partnership documents",
-    description: "Articles of incorporation, by-laws, partnership agreement, or LLC operating agreement (as applicable).",
-    required: { CCLC: false, FCCLH: false },
+    code: "BUSINESS_REGISTRATION",
+    label: "Business registration",
+    description: "Certificate of business name or incorporation, where the centre is a business.",
+    required: NONE,
     group: "Identity",
   },
   {
-    code: "LOM_CERTIFICATE",
-    label: "Licensure Orientation Meeting (LOM) certificate",
-    description: "Certificate of completion for the LOM provided by the licensing agency.",
-    required: { CCLC: true, FCCLH: true },
+    code: "ECD_CERTIFICATION",
+    label: "ECD certification",
+    description: "Early childhood development qualification (TVET, Associate degree or B.Ed.).",
+    required: ALL,
     group: "Training",
   },
   {
-    code: "DIRECTOR_TRAINING",
-    label: "Director / pre-service training",
-    description: "CCLC: 40-hour Director training certificate. FCCLH: 10-hour pre-service training across the Five Areas.",
-    required: { CCLC: true, FCCLH: true },
+    code: "FOOD_HANDLER_CERT",
+    label: "Food handler's certificate",
+    description: "Current food handler's certificate for staff preparing food.",
+    required: ALL,
     group: "Training",
   },
   {
     code: "CPR_FIRST_AID",
-    label: "Pediatric CPR & First Aid",
-    description: "Current pediatric CPR & first aid certification (within validity window).",
-    required: { CCLC: true, FCCLH: true },
+    label: "First aid / CPR",
+    description: "Current first aid and CPR certificate (keep only if CPA requires).",
+    required: NONE,
     group: "Training",
   },
   {
-    code: "CREDENTIALS",
-    label: "Education credentials",
-    description: "Degree(s) and credential documentation for Director / Provider.",
-    required: { CCLC: true, FCCLH: false },
-    group: "Training",
-  },
-  {
-    code: "EMPLOYMENT_HISTORY",
-    label: "10-year employment history",
-    description: "Documented employment history for Director / Provider.",
-    required: { CCLC: true, FCCLH: true },
+    code: "POLICE_CLEARANCE",
+    label: "Police clearance",
+    description: "Guyana Police Force clearance for the owner and every staff member.",
+    required: ALL,
     group: "Background",
   },
   {
-    code: "BACKGROUND_CHECK",
-    label: "Comprehensive background check determination",
-    description: "Satisfactory CRC determination letter for the Director / Provider (and household members 17+ for FCCLH).",
-    required: { CCLC: true, FCCLH: true },
+    code: "MEDICAL_CERT",
+    label: "Medical certificate",
+    description: "Medical certificate of fitness for the owner and caregivers.",
+    required: ALL,
     group: "Background",
   },
   {
     code: "FLOOR_PLAN",
     label: "Floor plan",
-    description: "Detailed, readable floor plan showing rooms and ages served.",
-    required: { CCLC: true, FCCLH: false },
-    group: "Facility",
-  },
-  {
-    code: "SITE_PLAN",
-    label: "Site plan",
-    description: "Site plan showing buildings, playgrounds, and surrounding property.",
-    required: { CCLC: true, FCCLH: false },
+    description: "Floor plan showing rooms, indoor space per child and exits.",
+    required: CENTRES,
     group: "Facility",
   },
   {
     code: "OPERATIONAL_PLAN",
     label: "Operational plan",
-    description: "Day-to-day operations: schedule, supervision plan, emergency plan, transportation plan.",
-    required: { CCLC: true, FCCLH: true },
+    description: "Daily programme, supervision, emergency and evacuation plan.",
+    required: ALL,
     group: "Facility",
   },
   {
-    code: "ZONING_LETTER",
-    label: "Zoning approval",
-    description: "Letter from local zoning office approving child care use, OR letter stating no zoning regulations apply.",
-    required: { CCLC: true, FCCLH: true },
+    code: "FIRE_CERT",
+    label: "Guyana Fire Service certificate",
+    description: "Fire safety certificate issued after a Guyana Fire Service inspection.",
+    required: ALL,
     group: "External",
   },
   {
-    code: "FIRE_CO",
-    label: "Fire Certificate of Occupancy",
-    description: "Final Certificate of Occupancy from the fire authority with jurisdiction.",
-    required: { CCLC: true, FCCLH: false },
+    code: "PUBLIC_HEALTH_CERT",
+    label: "Public health certificate",
+    description: "Certificate from the Environmental Health / public health department.",
+    required: ALL,
     group: "External",
   },
   {
-    code: "BUILDING_CO",
-    label: "Building Certificate of Occupancy",
-    description: "Final building Certificate of Occupancy, or letter stating no inspection is required.",
-    required: { CCLC: true, FCCLH: false },
-    group: "External",
-  },
-  {
-    code: "HEALTH_DEPT_LETTER",
-    label: "Health department water/sewage letter",
-    description: "Confirmation of public water/sewage OR health department letter approving private well + septic at proposed capacity.",
-    required: { CCLC: true, FCCLH: true },
+    code: "BUILDING_APPROVAL",
+    label: "Building approval",
+    description: "Building approval from the M&CC or the Neighbourhood Democratic Council.",
+    required: CENTRES,
     group: "External",
   },
 ];
 
-export function requiredDocs(licenseType: LicenseType): DocKind[] {
-  return DOCUMENT_KINDS.filter((d) => d.required[licenseType]);
+export function requiredDocs(licenseType: LicenceType | string): DocKind[] {
+  return DOCUMENT_KINDS.filter((d) => d.required[licenseType as LicenceType]);
 }
 
 export function findDoc(code: string): DocKind | undefined {

@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
-import { canTransition, type AppStatus } from "@/lib/statuses";
+import { requireRole } from "@/lib/session";
+import { canTransition, isAppStatus, isEndpointOnlyTransition, type AppStatus } from "@/lib/statuses";
+import { canAccessRegion } from "@/lib/scope";
+import { applyStatusSideEffects, openExternalChecks } from "@/lib/licensing";
 import { audit, networkContext } from "@/lib/compliance/audit";
 
 const Schema = z.object({
@@ -11,46 +13,76 @@ const Schema = z.object({
   claimAsReviewer: z.boolean().optional(),
 });
 
+// Generic status change by a CPA licensing officer (own region) or admin.
+// Transitions that create records (submit, schedule assessment, record
+// assessment outcome, issue licence) are refused here — they have their
+// own endpoints.
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
-  if (session.role === "APPLICANT") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const g = await requireRole(["REGULATOR", "ADMIN"]);
+  if (!g.ok) return g.response;
+  const session = g.session;
 
   const body = await req.json().catch(() => null);
   const parsed = Schema.safeParse(body);
-  if (!parsed.success) {
+  if (!parsed.success || !isAppStatus(parsed.data.toStatus)) {
     return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   }
+  const to: AppStatus = parsed.data.toStatus;
 
-  const app = await prisma.application.findUnique({ where: { id: params.id } });
-  if (!app) return NextResponse.json({ error: "Not found" }, { status: 404 });
-
-  const to = parsed.data.toStatus as AppStatus;
-  if (!canTransition(app.status as AppStatus, to)) {
-    return NextResponse.json(
-      { error: `Cannot transition from ${app.status} to ${to}` },
-      { status: 400 }
-    );
+  const app = await prisma.application.findUnique({
+    where: { id: params.id },
+    include: { externalChecks: true },
+  });
+  if (!app || !canAccessRegion(session, app.regionId)) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  await prisma.application.update({
-    where: { id: app.id },
-    data: {
-      status: to,
-      ...(parsed.data.claimAsReviewer && !app.reviewerId ? { reviewerId: session.userId } : {}),
-      ...(to === "DENIED" || to === "LICENSE_ISSUED" ? { decidedAt: new Date() } : {}),
-      events: {
-        create: {
-          eventType: "STATUS_CHANGE",
-          fromStatus: app.status,
-          toStatus: to,
-          note: parsed.data.note,
-          actorId: session.userId,
+  const from = app.status as AppStatus;
+  if (!canTransition(from, to)) {
+    return NextResponse.json({ error: `Cannot transition from ${from} to ${to}` }, { status: 400 });
+  }
+  if (isEndpointOnlyTransition(from, to)) {
+    const where =
+      to === "LICENSED" || to === "PROVISIONAL"
+        ? "POST /api/applications/[id]/issue"
+        : to === "ASSESSMENT_SCHEDULED"
+        ? "POST /api/applications/[id]/inspect"
+        : to === "SUBMITTED"
+        ? "POST /api/applications/[id]/submit"
+        : "POST /api/inspections/[id]";
+    return NextResponse.json({ error: `${from} → ${to} must go through ${where}` }, { status: 400 });
+  }
+  if (to === "REGISTERED") {
+    const checks = app.externalChecks;
+    const allPassed = checks.length > 0 && checks.every((c) => c.status === "PASSED");
+    if (!allPassed) {
+      return NextResponse.json(
+        { error: "All external checks (Fire Service, public health) must pass before registration" },
+        { status: 400 }
+      );
+    }
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.application.update({
+      where: { id: app.id },
+      data: {
+        status: to,
+        ...(parsed.data.claimAsReviewer && !app.reviewerId ? { reviewerId: session.userId } : {}),
+        ...(to === "REFUSED" || to === "REVOKED" ? { decidedAt: new Date() } : {}),
+        events: {
+          create: {
+            eventType: "STATUS_CHANGE",
+            fromStatus: from,
+            toStatus: to,
+            note: parsed.data.note,
+            actorId: session.userId,
+          },
         },
       },
-    },
+    });
+    if (to === "EXTERNAL_CHECKS") await openExternalChecks(tx, app.id);
+    await applyStatusSideEffects(tx, app.id, to);
   });
 
   await audit({
@@ -61,7 +93,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     actorEmail: session.email,
     actorRole: session.role,
     classification: "PII",
-    before: { status: app.status },
+    before: { status: from },
     after: { status: to },
     context: { note: parsed.data.note ?? null },
     ...networkContext(req),

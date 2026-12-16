@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { registerUser } from "@/lib/auth";
 
+// PUBLIC route (allow-list exception): self-registration, limited to the
+// provider (APPLICANT) and PARENT roles by the schema below.
+
 const Schema = z.object({
   name: z.string().min(2),
   email: z.string().email(),

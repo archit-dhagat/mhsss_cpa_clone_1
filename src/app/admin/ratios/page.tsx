@@ -20,7 +20,7 @@ export default async function RatiosPage() {
         <div className="card-header">
           <h3 className="font-bold">Current ratios</h3>
           <div className="text-xs text-slate-500 mt-0.5">
-            CCDBG sets the federal floor; states may be stricter.
+            National regulations set the minimum; the agency may be stricter.
           </div>
         </div>
         <div className="card-body">

@@ -1,0 +1,110 @@
+// Server-only: imports Prisma. Public directory of licensed centres for
+// /search. Returns only public-safe fields (no owner, email or internal ids
+// beyond the facility id used for the detail link).
+import type { Prisma } from "@prisma/client";
+import { prisma } from "./db";
+import { isLicenceType, licenceTypeLabel, parseRegion, type LicenceType } from "./guyana";
+
+export interface CentreSearchParams {
+  /** Free text: centre name, village / town. */
+  q?: string;
+  /** Region id ("R4"), number ("4"), "Region 4" or region name. */
+  region?: string;
+  /** DAY_CARE | NIGHT_CARE | HOME_BASED */
+  type?: string;
+  centreOfExcellence?: boolean;
+  take?: number;
+}
+
+export interface CentreSearchResult {
+  id: string;
+  name: string;
+  licenceType: LicenceType | string;
+  licenceTypeLabel: string;
+  addressLine1: string;
+  city: string;
+  regionId: string;
+  regionNumber: number | null;
+  regionName: string | null;
+  capacity: number;
+  ages: string;
+  phone: string | null;
+  centreOfExcellence: boolean;
+  acceptsSubsidy: boolean;
+  licence: {
+    number: string;
+    provisional: boolean;
+    issuedAt: Date;
+    expiresAt: Date;
+  } | null;
+}
+
+/** Licensed (active licence, active facility) centres, filterable by region and name. */
+export async function searchLicensedCentres(params: CentreSearchParams = {}): Promise<CentreSearchResult[]> {
+  const q = params.q?.trim();
+  const region = params.region ? parseRegion(params.region) : undefined;
+  if (params.region && !region) return []; // unknown region: no results, not all regions
+
+  const where: Prisma.FacilityWhereInput = {
+    status: "ACTIVE",
+    licenses: { some: { status: "ACTIVE" } },
+    ...(region ? { regionId: region.id } : {}),
+    ...(params.type && isLicenceType(params.type) ? { licenseType: params.type } : {}),
+    ...(params.centreOfExcellence ? { centreOfExcellence: true } : {}),
+    ...(q
+      ? {
+          OR: [
+            { name: { contains: q, mode: "insensitive" } },
+            { city: { contains: q, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+
+  const rows = await prisma.facility.findMany({
+    where,
+    orderBy: [{ centreOfExcellence: "desc" }, { name: "asc" }],
+    take: Math.min(Math.max(params.take ?? 100, 1), 500),
+    include: {
+      region: true,
+      licenses: { where: { status: "ACTIVE" }, orderBy: { issuedAt: "desc" }, take: 1 },
+    },
+  });
+
+  return rows.map((f) => {
+    const l = f.licenses[0];
+    return {
+      id: f.id,
+      name: f.name,
+      licenceType: f.licenseType,
+      licenceTypeLabel: licenceTypeLabel(f.licenseType),
+      addressLine1: f.addressLine1,
+      city: f.city,
+      regionId: f.regionId,
+      regionNumber: f.region?.number ?? null,
+      regionName: f.region?.name ?? null,
+      capacity: f.capacity,
+      ages: f.ages,
+      phone: f.phone,
+      centreOfExcellence: f.centreOfExcellence,
+      acceptsSubsidy: f.acceptsCaps,
+      licence: l
+        ? { number: l.licenseNumber, provisional: l.provisional, issuedAt: l.issuedAt, expiresAt: l.expiresAt }
+        : null,
+    };
+  });
+}
+
+/** Region list with licensed-centre counts, for the region filter. */
+export async function regionsWithCentreCounts() {
+  const [regions, counts] = await Promise.all([
+    prisma.region.findMany({ orderBy: { number: "asc" } }),
+    prisma.facility.groupBy({
+      by: ["regionId"],
+      where: { status: "ACTIVE", licenses: { some: { status: "ACTIVE" } } },
+      _count: { _all: true },
+    }),
+  ]);
+  const byId = new Map(counts.map((c) => [c.regionId, c._count._all]));
+  return regions.map((r) => ({ id: r.id, number: r.number, name: r.name, centres: byId.get(r.id) ?? 0 }));
+}

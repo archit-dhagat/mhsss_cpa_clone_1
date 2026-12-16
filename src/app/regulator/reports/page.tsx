@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { ChevronRight, BarChart3, FileBarChart, Download } from "lucide-react";
+import { ChevronRight, BarChart3, FileBarChart } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { getSession } from "@/lib/session";
+import { adverseActionScope, applicationScope, facilityScope, licenceScope } from "@/lib/scope";
 import { GenericBadge } from "@/components/StatusBadge";
-import { fmtDate, fmtMoney } from "@/lib/format";
+import { fmtMoney } from "@/lib/format";
 
 export default async function ReportsHome() {
+  const session = (await getSession())!;
   const [
     totalApps,
     totalLicenses,
@@ -17,24 +20,18 @@ export default async function ReportsHome() {
     bgChecksUnsat,
     aaOpen,
     aaClosed,
-    qrRated,
-    qrAvgScore,
-    snapshot,
   ] = await Promise.all([
-    prisma.application.count(),
-    prisma.license.count({ where: { status: "ACTIVE" } }),
-    prisma.facility.count({ where: { status: "ACTIVE" } }),
-    prisma.application.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW", "DOCS_REQUESTED"] } } }),
+    prisma.application.count({ where: applicationScope(session) }),
+    prisma.license.count({ where: { ...licenceScope(session), status: "ACTIVE" } }),
+    prisma.facility.count({ where: { ...facilityScope(session), status: "ACTIVE" } }),
+    prisma.application.count({ where: { ...applicationScope(session), status: { in: ["SUBMITTED", "UNDER_REVIEW", "DOCS_REQUESTED"] } } }),
     prisma.capsApplication.count(),
     prisma.capsApplication.count({ where: { status: "APPROVED" } }),
     prisma.capsPayment.aggregate({ _sum: { amount: true } }),
     prisma.backgroundCheck.count(),
     prisma.backgroundCheck.count({ where: { outcome: "UNSATISFACTORY" } }),
-    prisma.adverseAction.count({ where: { resolvedAt: null } }),
-    prisma.adverseAction.count({ where: { resolvedAt: { not: null } } }),
-    prisma.qualityPortfolio.count({ where: { status: "RATED" } }),
-    prisma.qualityPortfolio.aggregate({ _avg: { totalScore: true }, where: { status: "RATED" } }),
-    prisma.reportSnapshot.findFirst({ where: { reportType: "CCDBG_PERFORMANCE" }, orderBy: { generatedAt: "desc" } }),
+    prisma.adverseAction.count({ where: { ...adverseActionScope(session), resolvedAt: null } }),
+    prisma.adverseAction.count({ where: { ...adverseActionScope(session), resolvedAt: { not: null } } }),
   ]);
 
   return (
@@ -55,8 +52,6 @@ export default async function ReportsHome() {
         <Stat label="CFS cases approved" value={String(capsApproved)} />
         <Stat label="CFS cases total" value={String(capsTotalApps)} />
         <Stat label="CFS paid (YTD)" value={fmtMoney(capsPaymentsTotal._sum.amount ?? 0)} />
-        <Stat label="QR rated" value={String(qrRated)} />
-        <Stat label="Avg QR score" value={qrAvgScore._avg.totalScore?.toFixed(1) ?? "—"} />
         <Stat label="Background checks total" value={String(bgChecksTotal)} />
         <Stat label="Unsatisfactory CRCs" value={String(bgChecksUnsat)} tone="danger" />
         <Stat label="Open AA cases" value={String(aaOpen)} tone="warn" />
@@ -67,54 +62,13 @@ export default async function ReportsHome() {
         <h2 className="text-lg font-bold mb-3">Federal & state reports</h2>
         <div className="grid grid-cols-2 gap-4">
           <ReportCard
-            href="/regulator/reports/ccdbg"
-            title="CCDBG performance report"
-            body="Annual federal report to ACF / OCC: licensed providers, comprehensive background-check coverage, monitoring frequency, child outcomes."
-            cadence="Annual · ACF-700"
-          />
-          <ReportCard
-            href="#"
-            title="Quality Rated public roll-up"
-            body="Star distribution by region, year-over-year change, providers in TA pipeline."
-            cadence="Quarterly"
-          />
-          <ReportCard
             href="#"
             title="Family subsidy payments"
-            body="Provider payments by month, by region, by license type, by Quality Rated tier."
-            cadence="Monthly"
-          />
-          <ReportCard
-            href="#"
-            title="Pre-K enrollment & attendance"
-            body="Class roster, daily attendance, per-pupil grant reconciliation."
+            body="Provider payments by month, by region, by license type."
             cadence="Monthly"
           />
         </div>
       </section>
-
-      {/* Snapshot of most recent CCDBG metrics */}
-      {snapshot && (
-        <section>
-          <h2 className="text-lg font-bold mb-3">Latest CCDBG snapshot</h2>
-          <div className="card">
-            <div className="card-header">
-              <div className="flex justify-between items-center">
-                <div>
-                  <h3 className="font-bold">{snapshot.periodLabel}</h3>
-                  <div className="text-xs text-slate-500 mt-0.5">Generated {fmtDate(snapshot.generatedAt)}</div>
-                </div>
-                <button className="btn-outline" disabled>
-                  <Download className="h-4 w-4" /> Export
-                </button>
-              </div>
-            </div>
-            <div className="card-body">
-              <SnapshotMetrics json={snapshot.metricsJson} />
-            </div>
-          </div>
-        </section>
-      )}
     </div>
   );
 }
@@ -150,37 +104,5 @@ function ReportCard({ href, title, body, cadence }: { href: string; title: strin
         <GenericBadge tone="neutral">{cadence}</GenericBadge>
       </div>
     </Link>
-  );
-}
-
-function SnapshotMetrics({ json }: { json: string }) {
-  let metrics: Record<string, any> = {};
-  try {
-    metrics = JSON.parse(json);
-  } catch {}
-  const rows: [string, string][] = [
-    ["Licensed facilities", String(metrics.licensedFacilities ?? "—")],
-    ["Applications in pipeline", String(metrics.applicationsInPipeline ?? "—")],
-    ["CRC completion rate", metrics.crcCompletionRate != null ? `${(metrics.crcCompletionRate * 100).toFixed(0)}%` : "—"],
-    ["CRC avg days to determination", String(metrics.crcAvgDaysToDetermination ?? "—")],
-    ["Families served (CFS)", String(metrics.capsFamiliesServed ?? "—")],
-    ["Children served (CFS)", String(metrics.capsChildrenServed ?? "—")],
-    ["Avg family fee", `$${metrics.capsAvgFamilyFee ?? 0}`],
-    ["Rated facilities", String(metrics.ratedFacilitiesCount ?? "—")],
-    ["Rated %", metrics.ratedFacilitiesPct != null ? `${(metrics.ratedFacilitiesPct * 100).toFixed(0)}%` : "—"],
-    ["Avg inspection score", String(metrics.avgInspectionScore ?? "—")],
-    ["Adverse actions open", String(metrics.adverseActionsOpen ?? "—")],
-    ["Adverse actions closed", String(metrics.adverseActionsClosed ?? "—")],
-    ["Fines collected YTD", `$${metrics.finesCollectedYTD ?? 0}`],
-  ];
-  return (
-    <dl className="grid grid-cols-3 gap-x-6 gap-y-3">
-      {rows.map(([label, value]) => (
-        <div key={label} className="border-b border-slate-100 pb-2">
-          <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold">{label}</dt>
-          <dd className="text-lg font-bold text-navy-900">{value}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/session";
+import { canAccessRegion } from "@/lib/scope";
 import { audit, networkContext } from "@/lib/compliance/audit";
 
 const Schema = z.object({
@@ -10,16 +11,22 @@ const Schema = z.object({
 });
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
-  if (session.role === "APPLICANT") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  // CPA licensing officer (own region) or admin.
+  const g = await requireRole(["REGULATOR", "ADMIN"]);
+  if (!g.ok) return g.response;
+  const session = g.session;
 
   const body = await req.json().catch(() => null);
   const parsed = Schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
 
-  const doc = await prisma.document.findUnique({ where: { id: params.id } });
-  if (!doc) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const doc = await prisma.document.findUnique({
+    where: { id: params.id },
+    include: { application: { select: { regionId: true } } },
+  });
+  if (!doc || !canAccessRegion(session, doc.application.regionId)) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
 
   await prisma.document.update({
     where: { id: doc.id },

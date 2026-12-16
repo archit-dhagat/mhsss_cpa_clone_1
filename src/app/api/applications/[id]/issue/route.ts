@@ -1,89 +1,59 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
-import { calcLicenseFee, generateLicenseNumber } from "@/lib/format";
-import type { LicenseType } from "@/lib/documents";
+import { requireRole } from "@/lib/session";
+import { canAccessRegion } from "@/lib/scope";
+import { issueLicence, LicensingError } from "@/lib/licensing";
+import { audit, networkContext } from "@/lib/compliance/audit";
 
-export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
-  if (session.role === "APPLICANT") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+const Schema = z
+  .object({ kind: z.enum(["FULL", "PROVISIONAL"]).default("FULL") })
+  .default({ kind: "FULL" });
 
-  const app = await prisma.application.findUnique({ where: { id: params.id } });
-  if (!app) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (app.status !== "INSPECTION_COMPLETE") {
-    return NextResponse.json(
-      { error: "Application must be at INSPECTION_COMPLETE before issuance" },
-      { status: 400 }
-    );
+// The only way to reach LICENSED / PROVISIONAL: creates (or upgrades) the
+// License record with a CPA-… number. CPA licensing officer (own region)
+// or admin.
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+  const g = await requireRole(["REGULATOR", "ADMIN"]);
+  if (!g.ok) return g.response;
+  const session = g.session;
+
+  const raw = await req.text().catch(() => "");
+  let body: unknown = undefined;
+  if (raw.trim()) {
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+    }
+  }
+  const parsed = Schema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+
+  const app = await prisma.application.findUnique({ where: { id: params.id }, select: { id: true, regionId: true } });
+  if (!app || !canAccessRegion(session, app.regionId)) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  // Materialize a Facility (if not already linked) and a License.
-  let facilityId = app.facilityId;
-  if (!facilityId) {
-    const facility = await prisma.facility.create({
-      data: {
-        name: app.centerName,
-        licenseType: app.licenseType,
-        addressLine1: app.addressLine1,
-        addressLine2: app.addressLine2,
-        city: app.city,
-        state: app.state,
-        zip: app.zip,
-        county: app.county,
-        capacity: app.proposedCapacity,
-        ages: app.proposedAges,
-        phone: app.contactPhone,
-        email: app.contactEmail,
-        status: "ACTIVE",
-        ownerId: app.applicantId,
-      },
+  try {
+    const result = await issueLicence(app.id, parsed.data.kind, session.userId);
+    await audit({
+      action: "DECISION",
+      resourceType: "License",
+      resourceId: app.id,
+      actorId: session.userId,
+      actorEmail: session.email,
+      actorRole: session.role,
+      classification: "INTERNAL",
+      after: { licenseNumber: result.licenseNumber, provisional: result.provisional },
+      ...networkContext(req),
+      frameworks: ["NIST_AU-2", "SOC2_CC7.2"],
     });
-    facilityId = facility.id;
-  } else {
-    await prisma.facility.update({
-      where: { id: facilityId },
-      data: { status: "ACTIVE" },
-    });
+    return NextResponse.json({ ok: true, ...result });
+  } catch (e) {
+    if (e instanceof LicensingError) {
+      return NextResponse.json({ error: e.message }, { status: e.status });
+    }
+    throw e;
   }
-
-  const fee = calcLicenseFee(app.licenseType as LicenseType, app.proposedCapacity);
-  const issuedAt = new Date();
-  const expiresAt = new Date(issuedAt);
-  expiresAt.setFullYear(expiresAt.getFullYear() + 1);
-
-  const license = await prisma.license.create({
-    data: {
-      facilityId,
-      applicationId: app.id,
-      licenseNumber: generateLicenseNumber(app.licenseType as LicenseType),
-      licenseType: app.licenseType,
-      capacity: app.proposedCapacity,
-      issuedAt,
-      expiresAt,
-      feeAmount: fee,
-      status: "ACTIVE",
-    },
-  });
-
-  await prisma.application.update({
-    where: { id: app.id },
-    data: {
-      status: "LICENSE_ISSUED",
-      facilityId,
-      decidedAt: issuedAt,
-      feeAmount: fee,
-      events: {
-        create: {
-          eventType: "LICENSE_ISSUED",
-          fromStatus: "INSPECTION_COMPLETE",
-          toStatus: "LICENSE_ISSUED",
-          actorId: session.userId,
-          note: `License ${license.licenseNumber} issued. Annual fee $${fee.toFixed(0)} due within 30 days.`,
-        },
-      },
-    },
-  });
-
-  return NextResponse.json({ ok: true, licenseNumber: license.licenseNumber });
 }

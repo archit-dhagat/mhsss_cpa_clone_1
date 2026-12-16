@@ -9,6 +9,7 @@ import { Timeline } from "@/components/Timeline";
 import { DocumentChecklist } from "@/components/DocumentChecklist";
 import { fmtDate, fmtDateTime, fmtMoney, calcLicenseFee } from "@/lib/format";
 import { requiredDocs, type LicenseType } from "@/lib/documents";
+import { licenceTypeLabel } from "@/lib/guyana";
 import { SubmitButton } from "./SubmitButton";
 import { PayFeeButton } from "./PayFeeButton";
 
@@ -67,9 +68,7 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
               <div className="text-sm text-slate-600 flex items-center gap-4 flex-wrap">
                 <span className="inline-flex items-center gap-1">
                   <Building className="h-3.5 w-3.5" />
-                  {app.licenseType === "CCLC"
-                    ? "Child Care Learning Center"
-                    : "Family Child Care Learning Home"}
+                  {licenceTypeLabel(app.licenseType)}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <MapPin className="h-3.5 w-3.5" />
@@ -102,7 +101,7 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
               body="Your reviewer has flagged some items. Please address them and re-submit."
             />
           )}
-          {app.status === "INSPECTION_SCHEDULED" && app.inspections[0] && (
+          {app.status === "ASSESSMENT_SCHEDULED" && app.inspections[0] && (
             <ActionBanner
               tone="info"
               title="Inspection scheduled"
@@ -111,14 +110,14 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
               )}. Please prepare your facility.`}
             />
           )}
-          {app.status === "INSPECTION_COMPLETE" && (
+          {app.status === "ASSESSMENT_COMPLETE" && (
             <ActionBanner
               tone="success"
               title="Inspection complete"
               body="Your inspection is complete. The reviewer is finalizing your license decision."
             />
           )}
-          {app.status === "LICENSE_ISSUED" && app.license && (
+          {(app.status === "LICENSED" || app.status === "PROVISIONAL") && app.license && (
             <ActionBanner
               tone="success"
               title={`License issued — #${app.license.licenseNumber}`}
@@ -167,7 +166,7 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
               applicationId={app.id}
               licenseType={app.licenseType as LicenseType}
               documents={app.documents}
-              readOnly={!canSubmit && app.status !== "PLAN_OF_CORRECTION"}
+              readOnly={!canSubmit && app.status !== "COMPLIANCE_NOTICE"}
             />
           </div>
         </div>

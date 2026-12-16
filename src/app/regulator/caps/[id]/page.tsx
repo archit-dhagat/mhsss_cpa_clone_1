@@ -105,7 +105,7 @@ export default async function CapsCaseDetail({ params }: { params: { id: string 
                   <div className="text-right">
                     <div className="font-bold text-lg">{fmtMoney(s.weeklyRate)}/wk</div>
                     {s.qrUpliftPct > 0 && (
-                      <GenericBadge tone="success">+{s.qrUpliftPct}% QR uplift</GenericBadge>
+                      <GenericBadge tone="success">+{s.qrUpliftPct}% centre of excellence uplift</GenericBadge>
                     )}
                   </div>
                 </li>

@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/session";
 
+// Provider submits (or resubmits) their own application.
 export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const g = await requireRole(["APPLICANT"]);
+  if (!g.ok) return g.response;
+  const session = g.session;
 
   const app = await prisma.application.findFirst({
     where: { id: params.id, applicantId: session.userId },

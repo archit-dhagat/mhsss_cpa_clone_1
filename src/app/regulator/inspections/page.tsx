@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { getSession } from "@/lib/session";
+import { inspectionScope } from "@/lib/scope";
 import { GenericBadge } from "@/components/StatusBadge";
 import { fmtDate, fmtDateTime } from "@/lib/format";
 
 export default async function InspectionsPage() {
+  const session = (await getSession())!;
   const inspections = await prisma.inspection.findMany({
+    where: inspectionScope(session),
     orderBy: [{ completedAt: "asc" }, { scheduledFor: "asc" }],
     include: {
       application: {

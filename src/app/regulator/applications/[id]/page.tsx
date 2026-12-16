@@ -2,6 +2,9 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { getSession } from "@/lib/session";
+import { applicationScope } from "@/lib/scope";
+import { licenceTypeLabel } from "@/lib/guyana";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ProgressTrack } from "@/components/ProgressTrack";
 import { Timeline } from "@/components/Timeline";
@@ -15,8 +18,9 @@ export default async function RegulatorApplicationDetail({
 }: {
   params: { id: string };
 }) {
-  const app = await prisma.application.findUnique({
-    where: { id: params.id },
+  const session = (await getSession())!;
+  const app = await prisma.application.findFirst({
+    where: { id: params.id, ...applicationScope(session) },
     include: {
       applicant: true,
       reviewer: { select: { name: true, email: true } },
@@ -61,7 +65,7 @@ export default async function RegulatorApplicationDetail({
                 <StatusBadge status={app.status} />
               </div>
               <div className="text-sm text-slate-600">
-                {app.licenseType === "CCLC" ? "Child Care Learning Center" : "Family Child Care Learning Home"} ·{" "}
+                {licenceTypeLabel(app.licenseType)} ·{" "}
                 {app.addressLine1}, {app.city}, {app.state} {app.zip} · {app.county} County
               </div>
               <div className="text-sm text-slate-600 mt-1">

@@ -3,6 +3,8 @@ import { z } from "zod";
 import { loginByEmail } from "@/lib/auth";
 import { audit, networkContext } from "@/lib/compliance/audit";
 
+// PUBLIC route (allow-list exception): anyone may attempt to sign in.
+
 const Schema = z.object({
   email: z.string().email(),
   password: z.string().min(1),

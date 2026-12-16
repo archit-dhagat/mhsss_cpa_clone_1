@@ -139,7 +139,7 @@ export function ReviewerActions({
             <div className="flex flex-wrap gap-2">
               <button
                 disabled={busy}
-                onClick={() => transition("APPROVED", note || "Approved — proceed to inspection")}
+                onClick={() => transition("EXTERNAL_CHECKS", note || "Approved — proceed to inspection")}
                 className="btn-primary"
               >
                 <CheckCircle2 className="h-4 w-4" /> Approve & proceed to inspection
@@ -153,7 +153,7 @@ export function ReviewerActions({
               </button>
               <button
                 disabled={busy}
-                onClick={() => transition("DENIED", note || "Application denied")}
+                onClick={() => transition("REFUSED", note || "Application denied")}
                 className="btn-danger"
               >
                 <XCircle className="h-4 w-4" /> Deny
@@ -193,7 +193,7 @@ export function ReviewerActions({
           />
         )}
 
-        {currentStatus === "APPROVED" && (
+        {currentStatus === "REGISTERED" && (
           <div className="space-y-3">
             <Action
               title="Approved — schedule inspection"
@@ -225,7 +225,7 @@ export function ReviewerActions({
           </div>
         )}
 
-        {currentStatus === "INSPECTION_SCHEDULED" && openInspection && (
+        {currentStatus === "ASSESSMENT_SCHEDULED" && openInspection && (
           <div className="space-y-3">
             <Action
               title={`Inspection scheduled for ${fmtDateTime(openInspection.scheduledFor)}`}
@@ -278,7 +278,7 @@ export function ReviewerActions({
           </div>
         )}
 
-        {currentStatus === "INSPECTION_COMPLETE" && (
+        {currentStatus === "ASSESSMENT_COMPLETE" && (
           <Action
             title="Decision pending"
             body="The inspection is complete and ready for license issuance or denial."
@@ -288,7 +288,7 @@ export function ReviewerActions({
                 <ScrollText className="h-4 w-4" /> Issue license
               </button>
               <button
-                onClick={() => transition("DENIED", note || "Denied after inspection")}
+                onClick={() => transition("REFUSED", note || "Denied after inspection")}
                 disabled={busy}
                 className="btn-danger"
               >
@@ -298,13 +298,13 @@ export function ReviewerActions({
           </Action>
         )}
 
-        {currentStatus === "PLAN_OF_CORRECTION" && (
+        {currentStatus === "COMPLIANCE_NOTICE" && (
           <Action
             title="Plan of correction in progress"
             body="The applicant has 30 days to address deficiencies. Re-inspect when ready."
           >
             <button
-              onClick={() => transition("INSPECTION_COMPLETE", "Re-inspected — corrections verified")}
+              onClick={() => transition("ASSESSMENT_COMPLETE", "Re-inspected — corrections verified")}
               disabled={busy}
               className="btn-primary"
             >
@@ -313,14 +313,14 @@ export function ReviewerActions({
           </Action>
         )}
 
-        {currentStatus === "LICENSE_ISSUED" && (
+        {currentStatus === "LICENSED" && (
           <Action
             title="License issued"
             body="This application has been completed. The license is active."
           />
         )}
 
-        {(currentStatus === "DENIED" || currentStatus === "WITHDRAWN") && (
+        {(currentStatus === "REFUSED" || currentStatus === "WITHDRAWN") && (
           <Action
             title={`Application ${currentStatus.toLowerCase()}`}
             body="No further action available."

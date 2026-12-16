@@ -96,7 +96,7 @@ export default async function ParentDashboard() {
                         <div className="text-right">
                           <div className="font-bold">{fmtMoney(s.weeklyRate)}/wk</div>
                           {s.qrUpliftPct > 0 && (
-                            <div className="text-xs text-emerald-700">+{s.qrUpliftPct}% QR uplift</div>
+                            <div className="text-xs text-emerald-700">+{s.qrUpliftPct}% centre of excellence uplift</div>
                           )}
                         </div>
                       </li>

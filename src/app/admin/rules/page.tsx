@@ -19,8 +19,8 @@ export default function RulesPage() {
 
       <div className="rounded-md bg-slate-50 border border-slate-200 p-4 text-sm text-slate-700">
         <strong>Versioned per LicensingYear.</strong> Each rule carries a severity class (A–D), correctable flag,
-        evidence requirement, and citation history pointer. State adopts the federal CCDBG floor and may add
-        state-specific extensions.
+        evidence requirement, and citation history pointer. The agency adopts the national minimum standards and may add
+        agency-specific extensions.
       </div>
 
       {Object.entries(byChapter).map(([chapter, rules]) => (
