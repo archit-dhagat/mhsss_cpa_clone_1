@@ -39,13 +39,13 @@ export function Timeline({ items, className }: { items: TimelineEntry[]; classNa
             >
               {item.icon ?? <span className="h-1.5 w-1.5 rounded-full bg-current" />}
             </span>
-            <div className="min-w-0 flex-1 pt-1">
+            <div className="flex-1 pt-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                <p className="min-w-0 text-base font-medium text-foreground [overflow-wrap:anywhere]">{item.title}</p>
+                <p className="text-base font-medium text-foreground">{item.title}</p>
                 {item.time && <p className="tabular text-sm text-muted">{item.time}</p>}
               </div>
               {item.description && (
-                <div className="mt-1.5 rounded-md border border-line bg-ink-50 px-3 py-2 text-[0.9375rem] text-ink-700 [overflow-wrap:anywhere]">
+                <div className="mt-1.5 rounded-md border border-line bg-ink-50 px-3 py-2 text-[0.9375rem] text-ink-700">
                   {item.description}
                 </div>
               )}
