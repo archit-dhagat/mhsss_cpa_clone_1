@@ -108,3 +108,63 @@ export async function regionsWithCentreCounts() {
   const byId = new Map(counts.map((c) => [c.regionId, c._count._all]));
   return regions.map((r) => ({ id: r.id, number: r.number, name: r.name, centres: byId.get(r.id) ?? 0 }));
 }
+
+export interface CentreDetail extends CentreSearchResult {
+  email: string | null;
+  /** Most recent completed assessment: date and outcome only (inspector notes stay internal). */
+  lastAssessment: { completedAt: Date; outcome: string | null } | null;
+}
+
+/** One licensed centre for the public detail page; null unless it has an active licence. */
+export async function getLicensedCentre(id: string): Promise<CentreDetail | null> {
+  const f = await prisma.facility.findFirst({
+    where: { id, status: "ACTIVE", licenses: { some: { status: "ACTIVE" } } },
+    include: {
+      region: true,
+      licenses: { where: { status: "ACTIVE" }, orderBy: { issuedAt: "desc" }, take: 1 },
+      applications: {
+        select: {
+          inspections: {
+            where: { completedAt: { not: null } },
+            orderBy: { completedAt: "desc" },
+            take: 1,
+            select: { completedAt: true, outcome: true },
+          },
+        },
+      },
+    },
+  });
+  if (!f) return null;
+  const l = f.licenses[0];
+  const last = f.applications
+    .flatMap((a) => a.inspections)
+    .sort((a, b) => (b.completedAt?.getTime() ?? 0) - (a.completedAt?.getTime() ?? 0))[0];
+  return {
+    id: f.id,
+    name: f.name,
+    licenceType: f.licenseType,
+    licenceTypeLabel: licenceTypeLabel(f.licenseType),
+    addressLine1: f.addressLine1,
+    city: f.city,
+    regionId: f.regionId,
+    regionNumber: f.region?.number ?? null,
+    regionName: f.region?.name ?? null,
+    capacity: f.capacity,
+    ages: f.ages,
+    phone: f.phone,
+    email: f.email,
+    centreOfExcellence: f.centreOfExcellence,
+    acceptsSubsidy: f.acceptsCaps,
+    licence: l
+      ? { number: l.licenseNumber, provisional: l.provisional, issuedAt: l.issuedAt, expiresAt: l.expiresAt }
+      : null,
+    lastAssessment: last?.completedAt ? { completedAt: last.completedAt, outcome: last.outcome } : null,
+  };
+}
+
+/** Short labels for the public type filter and card badges. */
+export const LICENCE_TYPE_SHORT: Record<LicenceType, string> = {
+  DAY_CARE: "Day care",
+  NIGHT_CARE: "Night care",
+  HOME_BASED: "Home-based",
+};

@@ -1,172 +1,219 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Shield, Search as SearchIcon, MapPin, Users, Calendar, ArrowRight, Star, HandCoins } from "lucide-react";
-import { prisma } from "@/lib/db";
-import { GenericBadge } from "@/components/StatusBadge";
-import { fmtDate } from "@/lib/format";
+import { Award, ChevronRight, MapPin, Search as SearchIcon, ScrollText, Users } from "lucide-react";
+import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LICENCE_TYPES, isLicenceType, parseRegion } from "@/lib/guyana";
+import {
+  LICENCE_TYPE_SHORT,
+  regionsWithCentreCounts,
+  searchLicensedCentres,
+  type CentreSearchResult,
+} from "@/lib/search";
+
+export const metadata: Metadata = { title: "Find a licensed day care" };
+export const dynamic = "force-dynamic";
 
 export default async function PublicSearch({
   searchParams,
 }: {
-  searchParams: { q?: string; type?: string; county?: string };
+  searchParams: { q?: string; region?: string; type?: string };
 }) {
   const q = searchParams.q?.trim() ?? "";
-  const type = searchParams.type;
-  const county = searchParams.county;
+  const regionParam = searchParams.region?.trim() ?? "";
+  const region = regionParam ? parseRegion(regionParam) : undefined;
+  const type = isLicenceType(searchParams.type) ? searchParams.type : "";
 
-  const where: any = { status: "ACTIVE" };
-  if (q) {
-    where.OR = [
-      { name: { contains: q } },
-      { city: { contains: q } },
-      { county: { contains: q } },
-      { zip: { contains: q } },
-    ];
-  }
-  if (type) where.licenseType = type;
-  if (county) where.county = county;
-
-  const facilities = await prisma.facility.findMany({
-    where,
-    orderBy: { name: "asc" },
-    include: {
-      licenses: { where: { status: "ACTIVE" }, orderBy: { issuedAt: "desc" }, take: 1 },
-    },
-    take: 100,
-  });
+  const [regions, centres] = await Promise.all([
+    regionsWithCentreCounts(),
+    searchLicensedCentres({ q, region: regionParam || undefined, type: type || undefined }),
+  ]);
+  const filtered = Boolean(q || regionParam || type);
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-navy-900 text-white">
-        <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <Shield className="h-6 w-6 text-accent-500" />
-            <div>
-              <div className="text-lg font-bold">Aegis</div>
-              <div className="text-xs text-navy-200 -mt-0.5">Public Provider Directory</div>
-            </div>
-          </Link>
-          <div className="flex items-center gap-4 text-sm">
-            <Link href="/login" className="text-navy-100 hover:text-white">Sign in</Link>
-          </div>
-        </div>
-      </header>
+    <div className="relative flex min-h-dvh flex-col bg-background">
+      <PublicHeader />
 
-      <section className="bg-gradient-to-b from-navy-900 to-navy-800 text-white py-10">
-        <div className="max-w-6xl mx-auto px-6">
-          <h1 className="text-3xl font-bold">Find a licensed child care provider</h1>
-          <p className="text-navy-200 mt-1 mb-5">
-            Search active licenses by name, city, county, or ZIP code. License & inspection
-            information is updated in real time.
-          </p>
-          <form className="flex gap-2 max-w-3xl" action="/search">
-            <div className="relative flex-1">
-              <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-              <input
-                name="q"
-                defaultValue={q}
-                className="w-full pl-9 pr-3 py-2.5 rounded-md text-slate-800 bg-white"
-                placeholder="Provider name, city, county, or ZIP"
-              />
-            </div>
-            <select
-              name="type"
-              defaultValue={type ?? ""}
-              className="px-3 py-2.5 rounded-md text-slate-800 bg-white"
+      <main id="main-content" className="flex flex-1 flex-col">
+        <div className="border-b border-brand-100 bg-brand-50">
+          <section
+            aria-labelledby="search-heading"
+            className="mx-auto w-full max-w-page px-4 py-8 sm:px-6 sm:py-10 lg:px-8"
+          >
+            <h1 id="search-heading" className="text-display-sm">
+              Find a licensed day care
+            </h1>
+
+            <form
+              action="/search"
+              method="get"
+              role="search"
+              className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto]"
             >
-              <option value="">All types</option>
-              <option value="CCLC">Centers (CCLC)</option>
-              <option value="FCCLH">Family homes (FCCLH)</option>
-            </select>
-            <button type="submit" className="btn-accent">Search</button>
-          </form>
+              <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+                <label htmlFor="search-q" className="label">
+                  Centre, town or village
+                </label>
+                <div className="relative">
+                  <SearchIcon
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-600"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="search-q"
+                    name="q"
+                    type="search"
+                    defaultValue={q}
+                    autoComplete="off"
+                    className="input h-12 pl-11"
+                  />
+                </div>
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="search-region" className="label">
+                  Region
+                </label>
+                <select
+                  id="search-region"
+                  name="region"
+                  defaultValue={region ? String(region.number) : ""}
+                  className="input h-12"
+                >
+                  <option value="">All regions</option>
+                  {regions.map((r) => (
+                    <option key={r.id} value={r.number}>
+                      Region {r.number} · {r.name} ({r.centres})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="search-type" className="label">
+                  Type of care
+                </label>
+                <select id="search-type" name="type" defaultValue={type} className="input h-12">
+                  <option value="">All types</option>
+                  {LICENCE_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {LICENCE_TYPE_SHORT[t]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex items-end sm:col-span-2 lg:col-span-1">
+                <button type="submit" className="btn-accent h-12 w-full px-6 text-lg font-semibold lg:w-auto">
+                  <SearchIcon className="h-5 w-5" aria-hidden="true" />
+                  Search
+                </button>
+              </div>
+            </form>
+          </section>
         </div>
-      </section>
 
-      <main className="max-w-6xl mx-auto px-6 py-8">
-        <div className="flex items-center justify-between mb-4">
-          <div className="text-sm text-slate-600">
-            {facilities.length} provider{facilities.length === 1 ? "" : "s"} found
-            {q && ` matching "${q}"`}
-          </div>
-        </div>
-
-        {facilities.length === 0 ? (
-          <div className="card card-body text-center text-slate-500 py-12">
-            No active providers match your search. Try a broader query.
-          </div>
-        ) : (
-          <div className="grid md:grid-cols-2 gap-4">
-            {facilities.map((f) => (
-              <Link
-                key={f.id}
-                href={`/search/${f.id}`}
-                className="card card-body hover:border-accent-500 transition group"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-lg font-bold text-navy-900">{f.name}</h3>
-                    <div className="text-sm text-slate-600 mt-0.5 flex items-center gap-1">
-                      <MapPin className="h-3 w-3" />
-                      {f.addressLine1}, {f.city}, {f.state} {f.zip}
-                    </div>
-                    <div className="mt-2 flex items-center gap-2 flex-wrap">
-                      {f.centreOfExcellence && (
-                        <span className="inline-flex items-center gap-1 text-accent-500">
-                          <Star className="h-3.5 w-3.5 fill-current" />
-                          <span className="text-[11px] text-slate-600">Centre of excellence</span>
-                        </span>
-                      )}
-                      {f.acceptsCaps && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5">
-                          <HandCoins className="h-3 w-3" /> Accepts subsidy
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <GenericBadge tone="success">{f.licenseType}</GenericBadge>
-                </div>
-
-                <div className="mt-3 grid grid-cols-3 gap-3 text-sm">
-                  <div>
-                    <div className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
-                      Capacity
-                    </div>
-                    <div className="font-bold text-navy-900 inline-flex items-center gap-1">
-                      <Users className="h-3.5 w-3.5" />
-                      {f.capacity}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
-                      License #
-                    </div>
-                    <div className="font-mono text-xs text-slate-700">
-                      {f.licenses[0]?.licenseNumber ?? "—"}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
-                      Issued
-                    </div>
-                    <div className="text-slate-700 inline-flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5" />
-                      {fmtDate(f.licenses[0]?.issuedAt)}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-accent-500">
-                  Details <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition" />
-                </div>
+        <section
+          aria-labelledby="results-heading"
+          className="mx-auto w-full max-w-page px-4 py-8 sm:px-6 lg:px-8 lg:py-10"
+        >
+          <div className="mb-5 flex min-h-[3rem] flex-wrap items-center justify-between gap-3">
+            <h2 id="results-heading" className="text-lg font-semibold text-foreground" aria-live="polite">
+              {centres.length} licensed {centres.length === 1 ? "centre" : "centres"}
+              {region ? ` in Region ${region.number}` : ""}
+            </h2>
+            {filtered && (
+              <Link href="/search" className="btn-ghost h-12 px-4 text-brand-700">
+                Clear filters
               </Link>
-            ))}
+            )}
           </div>
-        )}
+
+          {centres.length === 0 ? (
+            <EmptyState
+              icon={<SearchIcon />}
+              title="No licensed centres found"
+              action={
+                filtered ? (
+                  <Link href="/search" className="btn-outline">
+                    Show all centres
+                  </Link>
+                ) : undefined
+              }
+            />
+          ) : (
+            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {centres.map((c) => (
+                <li key={c.id} className="min-w-0">
+                  <CentreCard centre={c} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </main>
 
-      <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-        Aegis Public Provider Directory
-      </footer>
+      <PublicFooter />
     </div>
+  );
+}
+
+function CentreCard({ centre: c }: { centre: CentreSearchResult }) {
+  const typeLabel = isLicenceType(c.licenceType) ? LICENCE_TYPE_SHORT[c.licenceType] : c.licenceTypeLabel;
+  return (
+    <Link
+      href={`/search/${c.id}`}
+      className="card group flex h-full flex-col gap-4 p-5 transition-[border-color,box-shadow] duration-150 hover:border-primary hover:shadow-md focus-visible:border-primary motion-reduce:transition-none sm:p-6"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone="brand">{typeLabel}</Badge>
+        {c.licence?.provisional ? (
+          <Badge tone="warn" dot>
+            Provisional
+          </Badge>
+        ) : (
+          <Badge tone="success" dot>
+            Licensed
+          </Badge>
+        )}
+        {c.centreOfExcellence && (
+          <Badge tone="gold">
+            <Award className="h-4 w-4" aria-hidden="true" />
+            Centre of Excellence
+          </Badge>
+        )}
+      </div>
+
+      <div className="min-w-0">
+        <h3 className="text-xl font-semibold leading-snug text-foreground group-hover:text-brand-800">{c.name}</h3>
+        <p className="mt-1.5 flex items-start gap-2 text-base text-ink-700">
+          <MapPin className="mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+          <span className="min-w-0">
+            {c.city}
+            {c.regionNumber != null && (
+              <>
+                <span aria-hidden="true"> · </span>Region {c.regionNumber}
+              </>
+            )}
+          </span>
+        </p>
+      </div>
+
+      <dl className="mt-auto grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1.5 border-t border-line pt-4 text-base">
+        <dt className="flex items-center gap-2 text-muted">
+          <ScrollText className="h-4 w-4" aria-hidden="true" />
+          Licence
+        </dt>
+        <dd className="truncate text-right font-mono text-[0.9375rem] text-foreground">{c.licence?.number ?? "—"}</dd>
+        <dt className="flex items-center gap-2 text-muted">
+          <Users className="h-4 w-4" aria-hidden="true" />
+          Capacity
+        </dt>
+        <dd className="tabular text-right font-medium text-foreground">{c.capacity} children</dd>
+      </dl>
+
+      <span className="inline-flex items-center gap-1 text-base font-semibold text-brand-700">
+        View centre
+        <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </span>
+    </Link>
   );
 }
