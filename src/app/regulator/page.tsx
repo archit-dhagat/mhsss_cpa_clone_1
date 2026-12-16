@@ -22,7 +22,7 @@ export default async function OfficerDashboard() {
     prisma.application.count({ where: { ...scope, status: "EXTERNAL_CHECKS" } }),
     prisma.inspection.count({ where: { ...inspectionScope(session), completedAt: null } }),
     prisma.license.count({
-      where: { ...licenceScope(session), provisional: true, status: "ACTIVE", expiresAt: { lte: warnBy } },
+      where: { ...licenceScope(session), provisional: true, status: "ACTIVE", expiresAt: { gte: now, lte: warnBy } },
     }),
     prisma.license.count({
       where: { ...licenceScope(session), provisional: false, status: "ACTIVE", issuedAt: { gte: monthStart } },
