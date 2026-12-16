@@ -174,6 +174,9 @@ async function main() {
     { key: "rainbow", name: "Rainbow Steps Day Care Centre", owner: dennis, type: "DAY_CARE", regionId: "R4", town: "Providence, East Bank Demerara", address: "Lot 22 Providence Public Road", capacity: 35, ages: "1–2, 2–3, 3–5 years", status: "SUBMITTED", startedAgo: 2, phone: "+592 265 3310" },
     { key: "seabreeze", name: "Sea Breeze Home Care", owner: marcia, type: "HOME_BASED", regionId: "R4", town: "Mahaica, East Coast Demerara", address: "Lot 5 Mahaica Village", capacity: 6, ages: "1–2, 2–3, 3–5 years", status: "EXTERNAL_CHECKS", startedAgo: 14, phone: "+592 270 1185" },
     // ── END staff-console demo rows ──
+    // ══ Phase 7a: a licensed night care centre in Region 4, so night-care referrals can be demoed (invented) ══
+    { key: "moonlight", name: "Moonlight Night Care Centre", owner: dennis, type: "NIGHT_CARE", regionId: "R4", town: "South Ruimveldt, Georgetown", address: "Lot 30 Hunter Street", capacity: 20, ages: "1–2, 2–3, 3–5 years", status: "LICENSED", acceptsSubsidy: true, startedAgo: 120, feePaid: true, phone: "+592 218 4470" },
+    // ══ end Phase 7a ══
   ];
 
   // Ordered path through the flow; each seeded app walks it up to its status.
