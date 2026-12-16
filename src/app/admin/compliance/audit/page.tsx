@@ -101,7 +101,7 @@ export default async function AuditLogPage() {
             {rows.length === 0 && (
               <tr>
                 <td colSpan={7} className="text-center text-slate-500 py-6">
-                  No audit events yet — sign in or take a regulator action to populate.
+                  No audit events yet — sign in or take a licensing action to populate.
                 </td>
               </tr>
             )}

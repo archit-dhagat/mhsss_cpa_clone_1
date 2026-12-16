@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/session";
+import { requiredDocs } from "@/lib/documents";
 
 // Provider submits (or resubmits) their own application.
 export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
@@ -10,10 +11,24 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
 
   const app = await prisma.application.findFirst({
     where: { id: params.id, applicantId: session.userId },
+    include: { documents: { select: { kind: true, status: true } } },
   });
   if (!app) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (app.status !== "DRAFT" && app.status !== "DOCS_REQUESTED") {
-    return NextResponse.json({ error: "Cannot submit from this state" }, { status: 400 });
+    return NextResponse.json({ error: "This application cannot be submitted now" }, { status: 400 });
+  }
+
+  // Every required document must be uploaded and not returned.
+  const usable = new Set(app.documents.filter((d) => d.status !== "REJECTED").map((d) => d.kind));
+  const missing = requiredDocs(app.licenseType).filter((d) => !usable.has(d.code));
+  if (missing.length > 0) {
+    return NextResponse.json(
+      {
+        error: `Upload these documents first: ${missing.map((d) => d.label).join(", ")}`,
+        missing: missing.map((d) => ({ code: d.code, label: d.label })),
+      },
+      { status: 400 }
+    );
   }
 
   const next = "SUBMITTED";

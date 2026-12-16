@@ -43,8 +43,8 @@ export default async function IncidentsPage() {
               <th>Status</th>
               <th>Detected</th>
               <th>Records exposed</th>
-              <th>CISA</th>
-              <th>State AG</th>
+              <th>Cyber team notified</th>
+              <th>Regulator notified</th>
             </tr>
           </thead>
           <tbody>

@@ -1,164 +1,86 @@
+import { pageSession } from "@/app/regulator/_lib/session";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, AlertTriangle, Gavel } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
 import { adverseActionScope } from "@/lib/scope";
-import { GenericBadge } from "@/components/StatusBadge";
 import { fmtDate, fmtMoney } from "@/lib/format";
+import { regionLabel } from "@/lib/guyana";
+import { Badge } from "@/components/ui/badge";
+import { actionLabel, caseStatusLabel } from "../labels";
 
-export default async function EnforcementDetail({ params }: { params: { id: string } }) {
-  const session = (await getSession())!;
+export const dynamic = "force-dynamic";
+
+export default async function ComplianceCase({ params }: { params: { id: string } }) {
+  const session = await pageSession();
   const c = await prisma.adverseAction.findFirst({
     where: { id: params.id, ...adverseActionScope(session) },
-    include: {
-      facility: true,
-      issuer: { select: { name: true } },
-      findings: true,
-    },
+    include: { facility: true, issuer: { select: { name: true } }, findings: true },
   });
   if (!c) notFound();
 
   return (
     <div className="space-y-6">
-      <Link href="/regulator/enforcement" className="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-navy-900">
-        <ChevronLeft className="h-4 w-4" /> Back to enforcement
+      <Link
+        href="/regulator/enforcement"
+        className="inline-flex min-h-[3rem] items-center gap-1 text-base font-medium text-brand-700 hover:underline"
+      >
+        <ChevronLeft className="h-5 w-5" aria-hidden="true" /> Compliance
       </Link>
 
-      <div className="card">
-        <div className="card-body">
-          <div className="flex items-start justify-between">
+      <header className="card">
+        <div className="card-body space-y-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <div className="text-xs uppercase tracking-wider text-slate-500 font-semibold">Adverse action</div>
-              <h1 className="text-2xl font-bold flex items-center gap-3">
-                {c.caseNumber}
-                <GenericBadge
-                  tone={
-                    c.category === "PREVENTION"
-                      ? "info"
-                      : c.category === "INTERMEDIATE"
-                      ? "warn"
-                      : "danger"
-                  }
-                >
-                  {c.category}
-                </GenericBadge>
-                <GenericBadge tone={c.resolvedAt ? "success" : "warn"}>
-                  {c.status.replace(/_/g, " ").toLowerCase()}
-                </GenericBadge>
-              </h1>
-              <div className="text-sm text-slate-600 mt-1">
-                Facility: <strong>{c.facility.name}</strong> · {c.facility.city}, {c.facility.state}
-              </div>
-              <div className="text-sm text-slate-600">
-                Issued by: {c.issuer?.name ?? "—"} · {fmtDate(c.createdAt)}
-              </div>
+              <h1 className="text-2xl font-semibold sm:text-3xl">{c.facility.name}</h1>
+              <p className="mt-1 text-base text-muted">
+                {c.caseNumber} · {regionLabel(c.facility.regionId)}
+              </p>
             </div>
-            <div className="text-right">
-              <div className="text-xs uppercase tracking-wider text-slate-500 font-semibold">Action</div>
-              <div className="font-bold text-lg">{c.actionType.replace(/_/g, " ").toLowerCase()}</div>
-              <div className="text-xs text-slate-500 mt-1">
-                Violation Class {c.violationClass} · History Level {c.historyLevel}
-              </div>
-            </div>
+            <Badge tone={c.resolvedAt ? "success" : c.status === "APPEAL_PENDING" ? "info" : "warn"} dot>
+              {caseStatusLabel(c.status)}
+            </Badge>
           </div>
+          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Fact label="Action" value={actionLabel(c.actionType)} />
+            <Fact label="Issued" value={`${fmtDate(c.createdAt)}${c.issuer?.name ? ` · ${c.issuer.name}` : ""}`} />
+            <Fact label="Fine" value={c.fineAmount ? fmtMoney(c.fineAmount) : "—"} />
+            <Fact label={c.finePaidAt ? "Fine paid" : "Fine due"} value={fmtDate(c.finePaidAt ?? c.fineDueAt)} />
+            {c.appealFiledAt && <Fact label="Appeal filed" value={fmtDate(c.appealFiledAt)} />}
+            {c.hearingScheduledAt && <Fact label="Hearing" value={fmtDate(c.hearingScheduledAt)} />}
+            {c.resolvedAt && <Fact label="Resolved" value={fmtDate(c.resolvedAt)} />}
+          </dl>
         </div>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-3 gap-6">
-        <div className="col-span-2 space-y-6">
-          <div className="card">
-            <div className="card-header"><h3 className="font-bold">Findings</h3></div>
-            <div className="card-body">
-              <ul className="space-y-3">
-                {c.findings.map((f) => (
-                  <li key={f.id} className="border-l-4 border-l-amber-400 bg-amber-50 px-4 py-3 rounded">
-                    <div className="flex items-start gap-2">
-                      <AlertTriangle className="h-4 w-4 text-amber-700 mt-0.5 flex-shrink-0" />
-                      <div className="flex-1">
-                        <div className="text-sm font-mono text-amber-900">{f.ruleCode}</div>
-                        <div className="text-sm text-slate-800 mt-0.5">{f.description}</div>
-                      </div>
-                      <GenericBadge tone={f.severity === "D" ? "danger" : f.severity === "C" ? "warn" : "info"}>
-                        Class {f.severity}
-                      </GenericBadge>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-
-          {/* Hearing info */}
-          {(c.appealFiledAt || c.hearingScheduledAt) && (
-            <div className="card">
-              <div className="card-header">
-                <h3 className="font-bold flex items-center gap-2">
-                  <Gavel className="h-4 w-4" /> Appeal & hearing
-                </h3>
-              </div>
-              <div className="card-body grid grid-cols-2 gap-4 text-sm">
-                <Pair label="Appeal filed" v={fmtDate(c.appealFiledAt)} />
-                <Pair label="Hearing scheduled" v={fmtDate(c.hearingScheduledAt)} />
-                <Pair label="Hearing outcome" v={c.hearingOutcome ?? "—"} />
-              </div>
-            </div>
-          )}
+      <section className="card overflow-hidden" aria-label="Findings">
+        <div className="border-b border-line px-5 py-4 sm:px-6">
+          <h2 className="text-lg font-semibold">Findings</h2>
         </div>
-
-        <aside className="space-y-6">
-          <div className="card">
-            <div className="card-header"><h3 className="font-bold">Fine details</h3></div>
-            <div className="card-body space-y-3 text-sm">
-              <Pair label="Amount" v={c.fineAmount != null ? fmtMoney(c.fineAmount) : "—"} />
-              <Pair label="Due" v={fmtDate(c.fineDueAt)} />
-              <Pair label="Paid" v={fmtDate(c.finePaidAt)} />
-            </div>
-          </div>
-          <div className="card">
-            <div className="card-header"><h3 className="font-bold">Timeline</h3></div>
-            <div className="card-body">
-              <ol className="relative border-l border-slate-200 ml-3 space-y-3">
-                <li className="ml-3">
-                  <span className="absolute -left-[5px] h-2 w-2 rounded-full bg-amber-500" />
-                  <div className="text-xs text-slate-500">{fmtDate(c.createdAt)}</div>
-                  <div className="text-sm font-medium">Action initiated</div>
-                </li>
-                {c.appealFiledAt && (
-                  <li className="ml-3">
-                    <span className="absolute -left-[5px] h-2 w-2 rounded-full bg-sky-500" />
-                    <div className="text-xs text-slate-500">{fmtDate(c.appealFiledAt)}</div>
-                    <div className="text-sm font-medium">Appeal filed</div>
-                  </li>
-                )}
-                {c.hearingScheduledAt && (
-                  <li className="ml-3">
-                    <span className="absolute -left-[5px] h-2 w-2 rounded-full bg-purple-500" />
-                    <div className="text-xs text-slate-500">{fmtDate(c.hearingScheduledAt)}</div>
-                    <div className="text-sm font-medium">OSAH hearing scheduled</div>
-                  </li>
-                )}
-                {c.resolvedAt && (
-                  <li className="ml-3">
-                    <span className="absolute -left-[5px] h-2 w-2 rounded-full bg-emerald-500" />
-                    <div className="text-xs text-slate-500">{fmtDate(c.resolvedAt)}</div>
-                    <div className="text-sm font-medium">Resolved</div>
-                  </li>
-                )}
-              </ol>
-            </div>
-          </div>
-        </aside>
-      </div>
+        {c.findings.length === 0 ? (
+          <p className="px-5 py-5 text-base text-muted sm:px-6">None recorded.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {c.findings.map((f) => (
+              <li key={f.id} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6">
+                <p className="text-base text-ink-700">{f.description}</p>
+                <Badge tone={f.severity === "C" || f.severity === "D" ? "danger" : "warn"} size="sm">
+                  {f.severity === "C" || f.severity === "D" ? "Serious" : "Needs correction"}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
 
-function Pair({ label, v }: { label: string; v: string }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div className="border-b border-slate-100 pb-2 last:border-0">
-      <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold">{label}</dt>
-      <dd className="mt-0.5 text-slate-800">{v}</dd>
+    <div className="min-w-0">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="mt-0.5 text-base text-foreground">{value}</dd>
     </div>
   );
 }

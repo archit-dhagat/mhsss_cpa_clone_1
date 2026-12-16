@@ -14,6 +14,8 @@ const Schema = z.object({
   result: z.enum(["PASSED", "FAILED", "PENDING"]),
   reference: z.string().max(80).optional(),
   notes: z.string().max(1000).optional(),
+  /** Date the agency carried out the check (YYYY-MM-DD). Defaults to today; never in the future. */
+  checkedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 
 async function loadInScope(id: string, session: SessionPayload) {
@@ -42,11 +44,19 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const parsed = Schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   const d = parsed.data;
+  let checkedAt = new Date();
+  if (d.checkedOn) {
+    checkedAt = new Date(`${d.checkedOn}T12:00:00`);
+    if (Number.isNaN(checkedAt.getTime())) return NextResponse.json({ error: "Invalid date" }, { status: 400 });
+    const endOfToday = new Date();
+    endOfToday.setHours(23, 59, 59, 999);
+    if (checkedAt > endOfToday) return NextResponse.json({ error: "The check date cannot be in the future" }, { status: 400 });
+  }
 
   const app = await loadInScope(params.id, session);
   if (!app) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (app.status !== "EXTERNAL_CHECKS") {
-    return NextResponse.json({ error: "Application is not at the external checks stage" }, { status: 400 });
+    return NextResponse.json({ error: "This application is not at the external checks stage" }, { status: 400 });
   }
 
   const done = d.result !== "PENDING";
@@ -58,14 +68,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       status: d.result,
       reference: d.reference,
       notes: d.notes,
-      completedAt: done ? new Date() : null,
+      completedAt: done ? checkedAt : null,
       recordedById: session.userId,
     },
     update: {
       status: d.result,
       reference: d.reference,
       notes: d.notes,
-      completedAt: done ? new Date() : null,
+      completedAt: done ? checkedAt : null,
       recordedById: session.userId,
     },
   });
@@ -76,7 +86,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       applicationId: app.id,
       eventType: "EXTERNAL_CHECK",
       actorId: session.userId,
-      note: `${label} check: ${d.result.toLowerCase()}${d.reference ? ` (ref ${d.reference})` : ""}`,
+      note: `${label} check: ${d.result.toLowerCase()}${d.reference ? ` (ref ${d.reference})` : ""}${d.notes ? `. ${d.notes}` : ""}`,
     },
   });
 

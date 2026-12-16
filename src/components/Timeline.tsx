@@ -1,6 +1,6 @@
 import { fmtDateTime } from "@/lib/format";
 import { humanStatus } from "@/lib/statuses";
-import { ArrowRight, CheckCircle2, ClipboardCheck, FileText, FileUp, MessageSquare, ScrollText } from "lucide-react";
+import { ArrowRight, CheckCircle2, ClipboardCheck, FileText, FileUp, Flame, MessageSquare, ScrollText } from "lucide-react";
 import { Timeline as TimelineList, type TimelineEntry } from "@/components/ui/timeline";
 
 export interface TimelineEvent {
@@ -22,6 +22,7 @@ const ICONS: Record<string, React.ReactNode> = {
   INSPECTION_SCHEDULED: <ClipboardCheck />,
   INSPECTION_COMPLETED: <ClipboardCheck />,
   LICENSE_ISSUED: <ScrollText />,
+  EXTERNAL_CHECK: <Flame />,
 };
 
 const TONES: Record<string, TimelineEntry["tone"]> = {
@@ -32,6 +33,7 @@ const TONES: Record<string, TimelineEntry["tone"]> = {
   INSPECTION_SCHEDULED: "info",
   INSPECTION_COMPLETED: "info",
   LICENSE_ISSUED: "success",
+  EXTERNAL_CHECK: "info",
 };
 
 /** Case activity feed for an application. */
@@ -73,11 +75,21 @@ function describe(e: TimelineEvent): React.ReactNode {
     case "NOTE":
       return "Note";
     case "INSPECTION_SCHEDULED":
-      return "Inspection scheduled";
+      return "Assessment scheduled";
     case "INSPECTION_COMPLETED":
-      return "Inspection completed";
+      return "Assessment completed";
     case "LICENSE_ISSUED":
       return "Licence issued";
+    case "EXTERNAL_CHECK":
+      return "External check recorded";
+    case "APPLICATION_SUBMITTED":
+      return "Requested";
+    case "BIOMETRICS_CAPTURED":
+      return "Fingerprints taken";
+    case "DETERMINATION_ISSUED":
+      return "Result issued";
+    case "UNSATISFACTORY_ISSUED":
+      return "Not cleared";
     default:
       return humanStatus(e.eventType);
   }

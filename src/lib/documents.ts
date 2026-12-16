@@ -24,7 +24,8 @@ export const DOCUMENT_KINDS: DocKind[] = [
   {
     code: "PHOTO_ID",
     label: "Photo identification",
-    description: "National ID card or passport of the owner / operator (to confirm).",
+    // To confirm with the CPA: which ID documents are accepted.
+    description: "National ID card or passport of the owner / operator.",
     required: ALL,
     group: "Identity",
   },

@@ -5,6 +5,7 @@ import { requireRole } from "@/lib/session";
 import { canActOnInspection } from "@/lib/scope";
 import { applyStatusSideEffects } from "@/lib/licensing";
 import type { AppStatus } from "@/lib/statuses";
+import { OUTCOME_LABEL } from "@/lib/standards";
 
 const Schema = z.object({
   outcome: z.enum(["PASSED", "PASSED_WITH_DEFICIENCIES", "FAILED"]),
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   await prisma.$transaction(async (tx) => {
     await tx.inspection.update({
       where: { id: insp.id },
-      data: { completedAt: now, outcome, notes: parsed.data.note },
+      data: { completedAt: now, outcome, notes: parsed.data.note?.trim() || null },
     });
     await tx.application.update({
       where: { id: insp.application.id },
@@ -65,8 +66,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
             toStatus: next,
             actorId: session.userId,
             note:
-              parsed.data.note ||
-              `Assessment outcome: ${outcome.replace(/_/g, " ").toLowerCase()}`,
+              `Assessment outcome: ${OUTCOME_LABEL[outcome].toLowerCase()}` +
+              (parsed.data.note?.trim() ? `. ${parsed.data.note.trim()}` : ""),
           },
         },
       },

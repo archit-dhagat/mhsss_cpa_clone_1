@@ -169,6 +169,12 @@ async function main() {
     { key: "bartica", name: "Bartica Early Learning Centre", owner: marcia, type: "DAY_CARE", regionId: "R7", town: "Bartica", address: "Lot 7 Second Avenue", capacity: 35, ages: "2–3, 3–5 years", status: "LICENSED", centreOfExcellence: true, acceptsSubsidy: true, startedAgo: 360, feePaid: true, phone: "+592 455 2207" },
     { key: "hinds", name: "Hinds Home Care", owner: dennis, type: "HOME_BASED", regionId: "R9", town: "Lethem", address: "Lot 2 Culvert City", capacity: 6, ages: "1–2, 2–3, 3–5 years", status: "LICENSED", startedAgo: 65, feePaid: false, phone: "+592 772 2034" },
     { key: "littlestars", name: "Little Stars Home Care", owner: neesha, type: "HOME_BASED", regionId: "R10", town: "Linden", address: "Lot 19 Mackenzie", capacity: 6, ages: "0–1, 1–2 years", status: "DOCS_REQUESTED", startedAgo: 12, phone: "+592 444 6120" },
+    // ── BEGIN staff-console demo rows (Phase 3 staff agent) ──
+    // Region 4 cases so regulator@demo.gov can demo triage and external checks.
+    // Invented names; not real centres.
+    { key: "rainbow", name: "Rainbow Steps Day Care Centre", owner: dennis, type: "DAY_CARE", regionId: "R4", town: "Providence, East Bank Demerara", address: "Lot 22 Providence Public Road", capacity: 35, ages: "1–2, 2–3, 3–5 years", status: "SUBMITTED", startedAgo: 2, phone: "+592 265 3310" },
+    { key: "seabreeze", name: "Sea Breeze Home Care", owner: marcia, type: "HOME_BASED", regionId: "R4", town: "Mahaica, East Coast Demerara", address: "Lot 5 Mahaica Village", capacity: 6, ages: "1–2, 2–3, 3–5 years", status: "EXTERNAL_CHECKS", startedAgo: 14, phone: "+592 270 1185" },
+    // ── END staff-console demo rows ──
   ];
 
   // Ordered path through the flow; each seeded app walks it up to its status.
@@ -397,6 +403,108 @@ async function main() {
     }
   }
 
+  // ── BEGIN staff-console demo rows (Phase 3 staff agent): provisional licence ──
+  // Region 4 centre on a provisional licence that expires in 12 days, so the
+  // officer dashboard can show "provisional expiring". Invented name.
+  {
+    const region = findRegion("R4")!;
+    const issuedAt = dateAgo(78);
+    const expiresAt = daysFromNow(12);
+    const fee = calcLicenseFee("DAY_CARE");
+    const assessedAt = dateAgo(80);
+    const facility = await prisma.facility.create({
+      data: {
+        name: "Little Explorers Day Care Centre",
+        licenseType: "DAY_CARE",
+        addressLine1: "Lot 14 Lamaha Street",
+        city: "Queenstown, Georgetown",
+        state: `Region ${region.number}`,
+        zip: "",
+        county: region.name,
+        regionId: "R4",
+        capacity: 30,
+        ages: "2–3, 3–5 years",
+        phone: "+592 223 0475",
+        email: "littleexplorers@example.gy",
+        status: "ACTIVE",
+        ownerId: neesha.id,
+      },
+    });
+    const ev = (eventType: string, at: Date, actorId: string, note?: string, fromStatus?: string, toStatus?: string) => ({
+      eventType, createdAt: at, actorId, note, fromStatus, toStatus,
+    });
+    const app = await prisma.application.create({
+      data: {
+        applicantId: neesha.id,
+        facilityId: facility.id,
+        licenseType: "DAY_CARE",
+        status: "PROVISIONAL",
+        regionId: "R4",
+        centerName: facility.name,
+        addressLine1: facility.addressLine1,
+        city: facility.city,
+        state: facility.state,
+        zip: "",
+        county: region.name,
+        ownershipType: "BUSINESS",
+        proposedCapacity: 30,
+        proposedAges: facility.ages,
+        hoursOfOperation: "7:00 – 17:30",
+        daysOfOperation: "Monday – Friday",
+        contactPhone: facility.phone,
+        contactEmail: facility.email,
+        submittedAt: dateAgo(120),
+        reviewerId: regulator.id,
+        decidedAt: issuedAt,
+        feeAmount: fee,
+        documents: {
+          create: requiredDocs("DAY_CARE").map((d) => ({
+            kind: d.code, fileName: `${d.code.toLowerCase()}.pdf`, sizeBytes: 90000, status: "ACCEPTED", uploadedAt: dateAgo(120),
+          })),
+        },
+        events: {
+          create: [
+            ev("STATUS_CHANGE", dateAgo(120), neesha.id, "Application submitted for review", "DRAFT", "SUBMITTED"),
+            ev("STATUS_CHANGE", dateAgo(115), regulator.id, "Started review", "SUBMITTED", "UNDER_REVIEW"),
+            ev("STATUS_CHANGE", dateAgo(108), regulator.id, "Sent to Guyana Fire Service and public health for checks", "UNDER_REVIEW", "EXTERNAL_CHECKS"),
+            ev("STATUS_CHANGE", dateAgo(95), regulator.id, "Registered: external checks passed", "EXTERNAL_CHECKS", "REGISTERED"),
+            ev("INSPECTION_SCHEDULED", dateAgo(88), regulator.id, "Assessment scheduled", "REGISTERED", "ASSESSMENT_SCHEDULED"),
+            ev("INSPECTION_COMPLETED", assessedAt, inspector.id, "Assessment outcome: compliance notice", "ASSESSMENT_SCHEDULED", "COMPLIANCE_NOTICE"),
+            ev("LICENSE_ISSUED", issuedAt, regulator.id, "Provisional licence issued for up to 3 months.", "COMPLIANCE_NOTICE", "PROVISIONAL"),
+          ],
+        },
+      },
+    });
+    for (const agency of ["FIRE_SERVICE", "PUBLIC_HEALTH"]) {
+      await prisma.externalCheck.create({
+        data: {
+          applicationId: app.id, agency, status: "PASSED",
+          reference: agency === "FIRE_SERVICE" ? "GFS-R4-2026-0331" : "EHD-R4-2026-0230",
+          requestedAt: dateAgo(108), completedAt: dateAgo(96), recordedById: regulator.id,
+        },
+      });
+    }
+    await prisma.inspection.create({
+      data: {
+        applicationId: app.id, inspectorId: inspector.id, scheduledFor: dateAgo(80, 2), completedAt: assessedAt,
+        outcome: "PASSED_WITH_DEFICIENCIES",
+        findings: {
+          create: [
+            { indicatorCode: "EMERGENCY", description: "No fire drill recorded in the last three months.", severity: "B", correctable: true },
+            { indicatorCode: "RECORDS", description: "Attendance register incomplete for two weeks.", severity: "B", correctable: true },
+          ],
+        },
+      },
+    });
+    await prisma.license.create({
+      data: {
+        facilityId: facility.id, applicationId: app.id, licenseNumber: nextLicenceNumber("DAY_CARE", "R4"),
+        licenseType: "DAY_CARE", capacity: 30, issuedAt, expiresAt, feeAmount: fee, status: "ACTIVE", provisional: true,
+      },
+    });
+  }
+  // ── END staff-console demo rows ──
+
   // Persist the licence-number counters.
   await prisma.licenceSequence.createMany({
     data: Array.from(seq.entries()).map(([id, lastValue]) => {
@@ -405,7 +513,7 @@ async function main() {
     }),
   });
 
-  console.log(`  ✓ Applications (12) · licences (${licensed}) · external checks · assessments`);
+  console.log(`  ✓ Applications (${SEEDS.length} + 1 provisional) · licences (${licensed}) · external checks · assessments`);
 
   const sunrise = facilityByKey.sunrise;
   const acorn = facilityByKey.acorn;

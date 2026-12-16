@@ -75,7 +75,7 @@ export interface AppShellProps {
 const ROLE_LABEL: Record<string, string> = {
   APPLICANT: "Provider",
   PARENT: "Parent",
-  REGULATOR: "CPA officer",
+  REGULATOR: "CPA licensing officer",
   INSPECTOR: "Inspector",
   ADMIN: "Administrator",
 };

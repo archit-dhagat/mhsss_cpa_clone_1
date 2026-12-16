@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/session";
-import { canTransition, isAppStatus, isEndpointOnlyTransition, type AppStatus } from "@/lib/statuses";
+import { APP_STATUS_LABEL, canTransition, isAppStatus, isEndpointOnlyTransition, type AppStatus } from "@/lib/statuses";
 import { canAccessRegion } from "@/lib/scope";
 import { applyStatusSideEffects, openExternalChecks } from "@/lib/licensing";
 import { audit, networkContext } from "@/lib/compliance/audit";
@@ -28,6 +28,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   }
   const to: AppStatus = parsed.data.toStatus;
+  const note = parsed.data.note?.trim() || undefined;
+  if ((to === "REVOKED" || to === "REFUSED" || to === "DOCS_REQUESTED") && !note) {
+    return NextResponse.json({ error: "A reason is required" }, { status: 400 });
+  }
 
   const app = await prisma.application.findUnique({
     where: { id: params.id },
@@ -39,7 +43,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   const from = app.status as AppStatus;
   if (!canTransition(from, to)) {
-    return NextResponse.json({ error: `Cannot transition from ${from} to ${to}` }, { status: 400 });
+    return NextResponse.json(
+      { error: `Cannot move from ${APP_STATUS_LABEL[from] ?? from} to ${APP_STATUS_LABEL[to]}` },
+      { status: 400 }
+    );
   }
   if (isEndpointOnlyTransition(from, to)) {
     const where =
@@ -70,12 +77,13 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         status: to,
         ...(parsed.data.claimAsReviewer && !app.reviewerId ? { reviewerId: session.userId } : {}),
         ...(to === "REFUSED" || to === "REVOKED" ? { decidedAt: new Date() } : {}),
+        ...(to === "DOCS_REQUESTED" ? { reviewerNotes: note } : {}),
         events: {
           create: {
             eventType: "STATUS_CHANGE",
             fromStatus: from,
             toStatus: to,
-            note: parsed.data.note,
+            note,
             actorId: session.userId,
           },
         },
@@ -95,7 +103,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     classification: "PII",
     before: { status: from },
     after: { status: to },
-    context: { note: parsed.data.note ?? null },
+    context: { note: note ?? null },
     ...networkContext(req),
     frameworks: ["NIST_AU-2", "SOC2_CC7.2", "SOX_404_ITGC"],
   });

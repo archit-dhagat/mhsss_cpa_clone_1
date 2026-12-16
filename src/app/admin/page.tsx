@@ -1,78 +1,53 @@
 import Link from "next/link";
-import { ChevronRight, DollarSign, Users, BookOpen, Building } from "lucide-react";
+import { ChevronRight, Banknote, SlidersHorizontal, BookOpen, MapPinned, ShieldCheck } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { StatTile } from "@/components/ui/stat-tile";
 
-export default async function AdminConsole() {
-  const [tenants, configs, facilities] = await Promise.all([
-    prisma.tenant.findMany(),
-    prisma.stateConfig.count(),
-    prisma.facility.count(),
+export const dynamic = "force-dynamic";
+
+const LINKS = [
+  { href: "/admin/fees", label: "Licence fees", icon: <Banknote /> },
+  { href: "/admin/ratios", label: "Licensing rules", icon: <SlidersHorizontal /> },
+  { href: "/admin/rules", label: "Minimum Standards", icon: <BookOpen /> },
+  { href: "/admin/regions", label: "Regions", icon: <MapPinned /> },
+  { href: "/admin/compliance", label: "Security and audit", icon: <ShieldCheck /> },
+];
+
+export default async function AdminOverview() {
+  const [centres, officers, inspectors, open] = await Promise.all([
+    prisma.facility.count({ where: { status: "ACTIVE" } }),
+    prisma.user.count({ where: { role: "REGULATOR" } }),
+    prisma.user.count({ where: { role: "INSPECTOR" } }),
+    prisma.application.count({ where: { status: { notIn: ["DRAFT", "LICENSED", "REFUSED", "REVOKED", "WITHDRAWN"] } } }),
   ]);
-  const tenant = tenants[0];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">State configuration console</h1>
-        <p className="text-slate-600 mt-1">
-          {tenant?.name ?? "—"} ({tenant?.code}) · {tenant?.agencyName} · {configs} configuration entries · {facilities} facilities under regulation.
-        </p>
-      </div>
-
-      <div className="rounded-md bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">
-        <strong>Multi-tenant by design.</strong> 95% of state-specific behavior lives in configuration, not code.
-        Adding a new state means: adding a tenant row, importing reference data, and tuning policy parameters. No engineering tickets required.
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <Card
-          href="/admin/fees"
-          icon={<DollarSign className="h-6 w-6" />}
-          title="Fee schedule"
-          body="License fee tiers by license type and capacity. Late-fee policy. Payment-window thresholds."
-        />
-        <Card
-          href="/admin/ratios"
-          icon={<Users className="h-6 w-6" />}
-          title="Ratio table"
-          body="Staff:child ratios and group-size caps by age group. State can be stricter than federal floor."
-        />
-        <Card
-          href="/admin/rules"
-          icon={<BookOpen className="h-6 w-6" />}
-          title="Indicator library"
-          body="Versioned rule library used during inspections. National minimum standards + agency-specific extensions."
-        />
-        <Card
-          href="/admin/tenants"
-          icon={<Building className="h-6 w-6" />}
-          title="Tenants"
-          body="Manage state instances, branding, and contact information."
-        />
-      </div>
+    <div className="space-y-8">
+      <h1 className="text-3xl font-semibold">Administration</h1>
+      <section aria-label="Summary" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+        <StatTile label="Licensed centres" value={centres} tone="success" />
+        <StatTile label="Open applications" value={open} tone="info" />
+        <StatTile label="Licensing officers" value={officers} tone="brand" />
+        <StatTile label="Inspectors" value={inspectors} tone="brand" />
+      </section>
+      <nav aria-label="Settings">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {LINKS.map((l) => (
+            <li key={l.href}>
+              <Link
+                href={l.href}
+                className="card flex min-h-[4.5rem] items-center gap-3 px-5 py-4 text-lg font-semibold text-foreground transition-colors hover:border-line-strong"
+              >
+                <span className="text-brand-700 [&>svg]:h-6 [&>svg]:w-6" aria-hidden="true">
+                  {l.icon}
+                </span>
+                <span className="flex-1">{l.label}</span>
+                <ChevronRight className="h-5 w-5 text-ink-400" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
-  );
-}
-
-function Card({
-  href,
-  icon,
-  title,
-  body,
-}: {
-  href: string;
-  icon: React.ReactNode;
-  title: string;
-  body: string;
-}) {
-  return (
-    <Link href={href} className="card card-body group hover:border-accent-500 transition">
-      <div className="text-accent-500 mb-2">{icon}</div>
-      <div className="font-bold text-navy-900">{title}</div>
-      <div className="text-sm text-slate-600 mt-1">{body}</div>
-      <div className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-navy-900">
-        Open <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition" />
-      </div>
-    </Link>
   );
 }

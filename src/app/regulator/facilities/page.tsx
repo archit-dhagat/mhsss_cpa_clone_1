@@ -1,83 +1,58 @@
+import { pageSession } from "@/app/regulator/_lib/session";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
 import { facilityScope } from "@/lib/scope";
-import { GenericBadge } from "@/components/StatusBadge";
-import { fmtDate } from "@/lib/format";
+import { findRegion, licenceTypeLabel } from "@/lib/guyana";
+import { Badge } from "@/components/ui/badge";
+import { LicenceBadge } from "@/components/staff/LicenceBadge";
+import { RecordList } from "@/components/staff/RecordList";
 
-export default async function FacilitiesPage() {
-  const session = (await getSession())!;
-  const facilities = await prisma.facility.findMany({
+export const dynamic = "force-dynamic";
+
+const FACILITY_STATUS: Record<string, { label: string; tone: "success" | "warn" | "neutral" | "danger" }> = {
+  ACTIVE: { label: "Open", tone: "success" },
+  PENDING: { label: "Pending", tone: "warn" },
+  SUSPENDED: { label: "Suspended", tone: "danger" },
+  CLOSED: { label: "Closed", tone: "neutral" },
+};
+
+export default async function CentresPage() {
+  const session = await pageSession();
+  const centres = await prisma.facility.findMany({
     where: facilityScope(session),
     orderBy: { name: "asc" },
-    include: {
-      owner: { select: { name: true } },
-      licenses: { orderBy: { issuedAt: "desc" }, take: 1 },
-    },
+    include: { licenses: { orderBy: { issuedAt: "desc" }, take: 1 } },
   });
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-3xl font-bold">Facilities</h1>
-        <p className="text-slate-600 mt-1">
-          {facilities.length} facilit{facilities.length === 1 ? "y" : "ies"} on file.
-        </p>
-      </div>
-
-      <div className="card overflow-hidden">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Type</th>
-              <th>Address</th>
-              <th>County</th>
-              <th>Capacity</th>
-              <th>Status</th>
-              <th>License #</th>
-              <th>Owner</th>
-            </tr>
-          </thead>
-          <tbody>
-            {facilities.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="text-center text-slate-500 py-12 italic">
-                  No facilities yet.
-                </td>
-              </tr>
-            ) : (
-              facilities.map((f) => (
-                <tr key={f.id}>
-                  <td className="font-medium text-navy-900">{f.name}</td>
-                  <td>{f.licenseType}</td>
-                  <td className="text-slate-600">
-                    {f.addressLine1}, {f.city} {f.zip}
-                  </td>
-                  <td>{f.county}</td>
-                  <td>{f.capacity}</td>
-                  <td>
-                    <GenericBadge
-                      tone={
-                        f.status === "ACTIVE"
-                          ? "success"
-                          : f.status === "PENDING"
-                          ? "warn"
-                          : "neutral"
-                      }
-                    >
-                      {f.status}
-                    </GenericBadge>
-                  </td>
-                  <td className="font-mono text-xs">
-                    {f.licenses[0]?.licenseNumber ?? "—"}
-                  </td>
-                  <td className="text-slate-600">{f.owner.name}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+    <div className="space-y-6">
+      <h1 className="text-3xl font-semibold">Centres</h1>
+      <RecordList
+        empty="No centres"
+        columns={["Village or town", "Places", "Centre", "Licence"]}
+        rows={centres.map((f) => {
+          const st = FACILITY_STATUS[f.status] ?? { label: f.status, tone: "neutral" as const };
+          const lic = f.licenses[0];
+          return {
+            id: f.id,
+            href: lic ? `/regulator/applications/${lic.applicationId}` : undefined,
+            title: f.name,
+            subtitle: `${licenceTypeLabel(f.licenseType)} · Region ${findRegion(f.regionId)?.number ?? "—"}`,
+            cells: [
+              f.city,
+              String(f.capacity),
+              <Badge key="s" tone={st.tone} dot>{st.label}</Badge>,
+              lic ? (
+                <span key="l" className="flex flex-col gap-1">
+                  <span className="tabular whitespace-nowrap">{lic.licenseNumber}</span>
+                  <LicenceBadge licence={lic} />
+                </span>
+              ) : (
+                "—"
+              ),
+            ],
+          };
+        })}
+      />
     </div>
   );
 }

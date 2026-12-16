@@ -32,7 +32,7 @@ export default async function KeysPage() {
               <th>Material ref</th>
               <th>Algorithm</th>
               <th>Purpose</th>
-              <th>State</th>
+              <th>Status</th>
               <th>Rotated</th>
               <th>Next rotation</th>
             </tr>

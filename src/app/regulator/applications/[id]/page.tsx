@@ -1,150 +1,242 @@
+import { pageSession } from "@/app/regulator/_lib/session";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Flame, ClipboardCheck, FileText, ScrollText, History, Building2 } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
 import { applicationScope } from "@/lib/scope";
-import { licenceTypeLabel } from "@/lib/guyana";
+import { licenceTypeLabel, regionLabel } from "@/lib/guyana";
+import { getConfigNumber } from "@/lib/config";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ProgressTrack } from "@/components/ProgressTrack";
 import { Timeline } from "@/components/Timeline";
-import { fmtDate, fmtDateTime, fmtMoney, calcLicenseFee } from "@/lib/format";
-import { ReviewerActions } from "./ReviewerActions";
+import { Badge } from "@/components/ui/badge";
+import { LicenceBadge } from "@/components/staff/LicenceBadge";
+import { fmtDate, fmtDateTime, fmtMoney } from "@/lib/format";
+import { AGENCY_LABEL, outcomeLabel, OUTCOME_TONE, standardAreaLabel, findingLevelLabel, type AssessmentOutcome } from "@/lib/standards";
+import { licenceState } from "@/lib/licence-status";
+import { CaseActions } from "./CaseActions";
 import { DocumentReviewList } from "./DocumentReviewList";
-import { type LicenseType } from "@/lib/documents";
 
-export default async function RegulatorApplicationDetail({
-  params,
-}: {
-  params: { id: string };
-}) {
-  const session = (await getSession())!;
+export const dynamic = "force-dynamic";
+
+export default async function ApplicationCaseFile({ params }: { params: { id: string } }) {
+  const session = await pageSession();
   const app = await prisma.application.findFirst({
     where: { id: params.id, ...applicationScope(session) },
     include: {
-      applicant: true,
-      reviewer: { select: { name: true, email: true } },
+      applicant: { select: { name: true, email: true } },
+      reviewer: { select: { name: true } },
       documents: { orderBy: { uploadedAt: "asc" } },
+      externalChecks: { orderBy: { requestedAt: "asc" } },
       events: {
         orderBy: { createdAt: "desc" },
         take: 50,
-        include: { actor: { select: { name: true, role: true } } },
+        include: { actor: { select: { name: true } } },
       },
       inspections: {
         orderBy: { scheduledFor: "desc" },
-        include: {
-          inspector: { select: { name: true } },
-          findings: true,
-        },
+        include: { inspector: { select: { name: true } }, findings: { orderBy: { createdAt: "asc" } } },
       },
       license: true,
     },
   });
   if (!app) notFound();
 
-  const fee = calcLicenseFee(app.licenseType as LicenseType, app.proposedCapacity);
+  const [inspectors, provisionalMonths] = await Promise.all([
+    prisma.user.findMany({
+      where: { role: "INSPECTOR", coverageRegions: { some: { id: app.regionId } } },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
+    getConfigNumber("LICENCE", "PROVISIONAL_MAX_MONTHS"),
+  ]);
+
+  const open = app.inspections.find((i) => !i.completedAt) ?? null;
+  const lic = app.license;
+  const licState = lic ? licenceState(lic) : null;
+  const canAct = session.role === "REGULATOR" || session.role === "ADMIN";
+  const canReviewDocs = canAct && ["SUBMITTED", "UNDER_REVIEW", "DOCS_REQUESTED"].includes(app.status);
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href="/regulator/applications"
-          className="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-navy-900"
-        >
-          <ChevronLeft className="h-4 w-4" /> Back to applications
-        </Link>
-      </div>
+      <Link
+        href="/regulator/applications"
+        className="inline-flex min-h-[3rem] items-center gap-1 text-base font-medium text-brand-700 hover:underline"
+      >
+        <ChevronLeft className="h-5 w-5" aria-hidden="true" /> Applications
+      </Link>
 
       {/* Header */}
-      <div className="card">
-        <div className="card-body">
-          <div className="flex items-start justify-between gap-6">
-            <div>
-              <div className="flex items-center gap-3 mb-1">
-                <h1 className="text-2xl font-bold">{app.centerName}</h1>
-                <StatusBadge status={app.status} />
-              </div>
-              <div className="text-sm text-slate-600">
-                {licenceTypeLabel(app.licenseType)} ·{" "}
-                {app.addressLine1}, {app.city}, {app.state} {app.zip} · {app.county} County
-              </div>
-              <div className="text-sm text-slate-600 mt-1">
-                Applicant: <strong>{app.applicant.name}</strong> ({app.applicant.email})
-                {app.contactPhone ? ` · ${app.contactPhone}` : ""}
-              </div>
+      <header className="card">
+        <div className="card-body space-y-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <h1 className="text-2xl font-semibold leading-tight sm:text-3xl">{app.centerName}</h1>
+              <p className="mt-1 text-base text-muted">
+                {licenceTypeLabel(app.licenseType)} · {regionLabel(app.regionId)}
+              </p>
             </div>
-            <div className="text-right">
-              <div className="text-xs uppercase tracking-wider text-slate-500">License fee</div>
-              <div className="text-2xl font-bold text-navy-900">{fmtMoney(fee)}</div>
-              <div className="text-xs text-slate-500">{app.licenseType} · capacity {app.proposedCapacity}</div>
+            <div className="shrink-0" data-testid="case-status">
+              <StatusBadge status={app.status} />
             </div>
           </div>
-
-          <div className="mt-6">
-            <ProgressTrack status={app.status} />
-          </div>
+          <ProgressTrack status={app.status} />
         </div>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-3 gap-6">
-        <div className="col-span-2 space-y-6">
-          {/* Reviewer actions */}
-          <ReviewerActions
-            applicationId={app.id}
-            currentStatus={app.status}
-            licenseType={app.licenseType as LicenseType}
-            proposedCapacity={app.proposedCapacity}
-            facilityId={app.facilityId}
-            applicantId={app.applicantId}
-            existingInspections={app.inspections.map((i) => ({
-              id: i.id,
-              scheduledFor: i.scheduledFor.toISOString(),
-              completedAt: i.completedAt?.toISOString() ?? null,
-              outcome: i.outcome,
-              inspectorName: i.inspector?.name ?? null,
-            }))}
-          />
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          {canAct && (
+            <CaseActions
+              applicationId={app.id}
+              status={app.status}
+              checks={app.externalChecks.map((c) => ({ agency: c.agency, status: c.status }))}
+              openAssessment={
+                open
+                  ? { id: open.id, scheduledFor: open.scheduledFor.toISOString(), inspectorName: open.inspector?.name ?? null }
+                  : null
+              }
+              licence={
+                lic
+                  ? { licenseNumber: lic.licenseNumber, provisional: lic.provisional, active: lic.status === "ACTIVE" }
+                  : null
+              }
+              inspectors={inspectors}
+              provisionalMonths={provisionalMonths}
+            />
+          )}
+
+          {app.status === "DOCS_REQUESTED" && app.reviewerNotes && (
+            <p className="rounded-lg border border-warning-200 bg-warning-50 px-4 py-3 text-base text-warning-700">
+              {app.reviewerNotes}
+            </p>
+          )}
+
+          {/* Centre facts */}
+          <Section title="Centre" icon={<Building2 />}>
+            <dl className="grid gap-x-6 gap-y-4 px-5 py-5 sm:grid-cols-2 sm:px-6">
+              <Fact label="Region" value={regionLabel(app.regionId)} />
+              <Fact label="Village or town" value={app.city} />
+              <Fact label="Address" value={[app.addressLine1, app.addressLine2].filter(Boolean).join(", ")} />
+              <Fact label="Licence type" value={licenceTypeLabel(app.licenseType)} />
+              <Fact label="Places" value={String(app.proposedCapacity)} />
+              <Fact label="Ages" value={app.proposedAges || "—"} />
+              <Fact label="Days" value={app.daysOfOperation ?? "—"} />
+              <Fact label="Hours" value={app.hoursOfOperation ?? "—"} />
+              <Fact label="Provider" value={app.applicant.name} />
+              <Fact label="Phone" value={app.contactPhone ?? "—"} />
+              <Fact label="Email" value={app.contactEmail ?? app.applicant.email} />
+              <Fact label="Submitted" value={fmtDate(app.submittedAt)} />
+              <Fact label="Licensing officer" value={app.reviewer?.name ?? "—"} />
+            </dl>
+          </Section>
 
           {/* Documents */}
-          <section>
-            <h2 className="text-lg font-bold mb-3">Documents</h2>
-            <DocumentReviewList
-              applicationId={app.id}
-              licenseType={app.licenseType as LicenseType}
-              documents={app.documents}
-            />
-          </section>
+          <Section
+            title="Documents"
+            icon={<FileText />}
+            aside={
+              app.documents.length ? (
+                <span className="text-sm text-muted">
+                  {app.documents.filter((d) => d.status === "ACCEPTED").length} of {app.documents.length} accepted
+                </span>
+              ) : null
+            }
+          >
+            <DocumentReviewList documents={app.documents} canReview={canReviewDocs} />
+          </Section>
 
-          {/* Application detail */}
-          <section className="card">
-            <div className="card-header"><h3 className="font-bold">Application detail</h3></div>
-            <div className="card-body grid grid-cols-2 gap-4 text-sm">
-              <Pair label="Ownership" v={app.ownershipType ?? "—"} />
-              <Pair label="Capacity" v={String(app.proposedCapacity)} />
-              <Pair label="Ages" v={app.proposedAges} />
-              <Pair label="Days" v={app.daysOfOperation ?? "—"} />
-              <Pair label="Hours" v={app.hoursOfOperation ?? "—"} />
-              <Pair label="Submitted" v={fmtDateTime(app.submittedAt)} />
-              {app.license && (
-                <>
-                  <Pair label="License #" v={app.license.licenseNumber} />
-                  <Pair label="Issued" v={fmtDate(app.license.issuedAt)} />
-                  <Pair label="Expires" v={fmtDate(app.license.expiresAt)} />
-                  <Pair
-                    label="Fee paid"
-                    v={app.license.feePaidAt ? fmtDate(app.license.feePaidAt) : "Pending"}
-                  />
-                </>
-              )}
-            </div>
-          </section>
+          {/* External checks */}
+          <Section title="External checks" icon={<Flame />}>
+            {app.externalChecks.length === 0 ? (
+              <p className="px-5 py-5 text-base text-muted sm:px-6">Not sent yet.</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {app.externalChecks.map((c) => (
+                  <li key={c.id} className="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6">
+                    <div className="min-w-0">
+                      <p className="text-base font-semibold text-foreground">{AGENCY_LABEL[c.agency] ?? c.agency}</p>
+                      <p className="text-sm text-muted">
+                        {c.completedAt ? fmtDate(c.completedAt) : `Sent ${fmtDate(c.requestedAt)}`}
+                        {c.reference ? ` · ${c.reference}` : ""}
+                      </p>
+                      {c.notes && <p className="mt-1 text-[0.9375rem] text-ink-700">{c.notes}</p>}
+                    </div>
+                    <CheckBadge status={c.status} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+
+          {/* Assessments */}
+          <Section title="Assessments" icon={<ClipboardCheck />}>
+            {app.inspections.length === 0 ? (
+              <p className="px-5 py-5 text-base text-muted sm:px-6">None yet.</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {app.inspections.map((i) => (
+                  <li key={i.id} className="px-5 py-4 sm:px-6">
+                    <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                      <div>
+                        <p className="text-base font-semibold text-foreground">{fmtDateTime(i.scheduledFor)}</p>
+                        <p className="text-sm text-muted">{i.inspector?.name ?? "Unassigned"}</p>
+                      </div>
+                      {i.outcome ? (
+                        <Badge tone={OUTCOME_TONE[i.outcome as AssessmentOutcome] ?? "neutral"} dot>
+                          {outcomeLabel(i.outcome)}
+                        </Badge>
+                      ) : (
+                        <Badge tone="info" dot>Scheduled</Badge>
+                      )}
+                    </div>
+                    {i.findings.length > 0 && (
+                      <ul className="mt-3 space-y-2">
+                        {i.findings.map((f) => (
+                          <li key={f.id} className="rounded-md border border-line bg-ink-50 px-3 py-2 text-[0.9375rem]">
+                            <span className="font-medium text-foreground">{standardAreaLabel(f.indicatorCode)}</span>
+                            <span className="text-muted"> · {findingLevelLabel(f.severity)}</span>
+                            <p className="text-ink-700">{f.description}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {i.notes && <p className="mt-2 text-[0.9375rem] text-ink-700">{i.notes}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
         </div>
 
         {/* Right rail */}
         <aside className="space-y-6">
-          <div className="card">
-            <div className="card-header"><h3 className="font-bold">Activity</h3></div>
-            <div className="card-body">
+          <Section title="Licence" icon={<ScrollText />}>
+            {lic ? (
+              <div className="space-y-4 px-5 py-5 sm:px-6">
+                <div>
+                  <p className="text-sm text-muted">CPA licence number</p>
+                  <p className="tabular mt-0.5 text-xl font-semibold tracking-tight text-foreground" data-testid="licence-number">
+                    {lic.licenseNumber}
+                  </p>
+                </div>
+                <LicenceBadge licence={lic} />
+                <dl className="grid grid-cols-2 gap-4">
+                  <Fact label="Type" value={lic.provisional ? "Provisional" : "Full"} />
+                  <Fact label="Places" value={String(lic.capacity)} />
+                  <Fact label="Issued" value={fmtDate(lic.issuedAt)} />
+                  <Fact label={licState === "EXPIRED" ? "Expired" : "Expires"} value={fmtDate(lic.expiresAt)} />
+                  <Fact label="Annual fee" value={fmtMoney(lic.feeAmount)} />
+                  <Fact label="Fee paid" value={lic.feePaidAt ? fmtDate(lic.feePaidAt) : "Not yet"} />
+                </dl>
+              </div>
+            ) : (
+              <p className="px-5 py-5 text-base text-muted sm:px-6">Not issued.</p>
+            )}
+          </Section>
+
+          <Section title="Activity" icon={<History />}>
+            <div className="px-5 py-5 sm:px-6">
               <Timeline
                 events={app.events.map((e) => ({
                   id: e.id,
@@ -157,18 +249,51 @@ export default async function RegulatorApplicationDetail({
                 }))}
               />
             </div>
-          </div>
+          </Section>
         </aside>
       </div>
     </div>
   );
 }
 
-function Pair({ label, v }: { label: string; v: string }) {
+function Section({
+  title,
+  icon,
+  aside,
+  children,
+}: {
+  title: string;
+  icon: React.ReactNode;
+  aside?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="border-b border-slate-100 pb-2 last:border-0">
-      <dt className="text-xs uppercase tracking-wider text-slate-500 font-semibold">{label}</dt>
-      <dd className="mt-0.5 text-slate-800">{v}</dd>
+    <section className="card overflow-hidden" aria-label={title}>
+      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
+          <span className="text-brand-700 [&>svg]:h-5 [&>svg]:w-5" aria-hidden="true">
+            {icon}
+          </span>
+          {title}
+        </h2>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="mt-0.5 break-words text-base text-foreground">{value || "—"}</dd>
     </div>
   );
+}
+
+function CheckBadge({ status }: { status: string }) {
+  if (status === "PASSED") return <Badge tone="success" dot>Passed</Badge>;
+  if (status === "FAILED") return <Badge tone="danger" dot>Failed</Badge>;
+  return <Badge tone="warn" dot>Waiting</Badge>;
 }
