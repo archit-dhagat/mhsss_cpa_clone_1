@@ -1,6 +1,7 @@
 // Licence validity computed on read (Phase 4): no cron job. A licence past
 // its expiry date shows as expired everywhere, even though the stored
 // status is still ACTIVE. Pure: safe in client components.
+import { addMonths } from "date-fns";
 
 export type LicenceState = "ACTIVE" | "PROVISIONAL" | "EXPIRING" | "EXPIRED" | "REVOKED";
 
@@ -54,4 +55,17 @@ export function expiryText(expiresAt: Date | string, now: Date = new Date()): st
   }
   if (days === 0) return "Expires today";
   return `Expires in ${days} day${days === 1 ? "" : "s"}`;
+}
+
+/**
+ * Expiry date of a licence issued at `issuedAt`: a full licence runs for
+ * `validityMonths`, a provisional one for `provisionalMonths`. Month-end
+ * safe: 30 Nov + 3 months is 28 (or 29) Feb, never early March.
+ */
+export function licenceExpiry(
+  issuedAt: Date,
+  kind: "FULL" | "PROVISIONAL",
+  terms: { validityMonths: number; provisionalMonths: number }
+): Date {
+  return addMonths(issuedAt, kind === "FULL" ? terms.validityMonths : terms.provisionalMonths);
 }

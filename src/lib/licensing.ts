@@ -6,6 +6,7 @@ import { prisma } from "./db";
 import { getConfigNumber, getLicenceFee } from "./config";
 import { fmtMoney, formatLicenceNumber } from "./format";
 import { LICENCE_TYPE_CODE, findRegion, normaliseLicenceType } from "./guyana";
+import { licenceExpiry } from "./licence-status";
 import { APP_STATUS_LABEL, humanStatus, type AppStatus } from "./statuses";
 
 type Tx = Prisma.TransactionClient;
@@ -38,12 +39,6 @@ export async function nextLicenceSequence(tx: Tx, licenseType: string, regionId:
 export async function generateLicenceNumber(tx: Tx, licenseType: string, regionId: string): Promise<string> {
   const seq = await nextLicenceSequence(tx, licenseType, regionId);
   return formatLicenceNumber(licenseType, regionId, seq);
-}
-
-function addMonths(d: Date, months: number): Date {
-  const r = new Date(d);
-  r.setMonth(r.getMonth() + months);
-  return r;
 }
 
 export interface IssueResult {
@@ -103,7 +98,7 @@ export async function issueLicence(
   const provisionalMonths = await getConfigNumber("LICENCE", "PROVISIONAL_MAX_MONTHS");
   const fee = app.license ? app.license.feeAmount : await getLicenceFee(app.licenseType);
   const issuedAt = new Date();
-  const expiresAt = addMonths(issuedAt, kind === "FULL" ? validityMonths : provisionalMonths);
+  const expiresAt = licenceExpiry(issuedAt, kind, { validityMonths, provisionalMonths });
   const toStatus: AppStatus = kind === "FULL" ? "LICENSED" : "PROVISIONAL";
   const region = findRegion(app.regionId);
 
