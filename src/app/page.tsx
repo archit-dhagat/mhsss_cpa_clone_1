@@ -48,8 +48,8 @@ const TASKS = [
 interface Audience {
   title: string;
   info: string;
-  /** Thin top rule colour, from the three brand hues. */
-  rule: string;
+  /** Hover / focus border colour (one of the card hover sets). */
+  hover: string;
   photo: PhotoSource;
   primary: { href: string; label: string };
   secondary?: { href: string; label: string };
@@ -57,15 +57,8 @@ interface Audience {
 
 const AUDIENCES: Audience[] = [
   {
-    title: "Public",
-    rule: "border-brand-500",
-    info: "Anyone can look up a licensed centre. You do not need an account.",
-    photo: PHOTOS.earlyChildhood,
-    primary: { href: "/search", label: "Find a day care" },
-  },
-  {
     title: "Providers",
-    rule: "border-gold-500",
+    hover: CARD_HOVER_ORANGE,
     info: "For day care centres and home-based services that are applying for a licence or renewing one.",
     photo: PHOTOS.classroomTable,
     primary: { href: "/login?role=APPLICANT", label: "Provider sign in" },
@@ -73,7 +66,7 @@ const AUDIENCES: Audience[] = [
   },
   {
     title: "Parents",
-    rule: "border-brand-500",
+    hover: CARD_HOVER_GREEN,
     info: "Apply for the childcare subsidy and see how your application is going.",
     photo: PHOTOS.reading,
     primary: { href: "/login?role=PARENT", label: "Parent sign in" },
@@ -81,7 +74,7 @@ const AUDIENCES: Audience[] = [
   },
   {
     title: "CPA staff",
-    rule: "border-gold-500",
+    hover: CARD_HOVER_GREEN,
     info: "For licensing officers and inspectors of the Childcare and Protection Agency.",
     photo: PHOTOS.staffWalking,
     primary: { href: "/login?role=REGULATOR", label: "Staff sign in" },
@@ -215,11 +208,11 @@ export default function Landing() {
                   <li key={region.number} className="min-w-0">
                     <Link
                       href={`/search?region=${region.number}`}
-                      className={`group flex h-full min-h-[4.75rem] items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-xs transition-[border-color,box-shadow] duration-150 motion-reduce:transition-none ${CARD_HOVER_GREEN}`}
+                      className={`group flex h-full min-h-[5.25rem] items-center gap-2 rounded-lg border border-line bg-surface px-3 py-3 sm:gap-3 sm:px-4 shadow-xs transition-[border-color,box-shadow] duration-150 motion-reduce:transition-none ${CARD_HOVER_GREEN}`}
                     >
                       <span
                         aria-hidden="true"
-                        className="tabular w-10 shrink-0 font-display text-[2rem] leading-none text-gold-600 transition-colors group-hover:text-gold-800 group-focus-visible:text-gold-800"
+                        className="tabular w-8 shrink-0 font-display text-[1.75rem] leading-none sm:w-9 sm:text-[2rem] text-gold-600 transition-colors group-hover:text-gold-800 group-focus-visible:text-gold-800"
                         style={{ fontVariationSettings: '"wght" 500' }}
                       >
                         {region.number}
@@ -281,30 +274,37 @@ export default function Landing() {
               Sign in
             </h2>
             <p className="mt-2 text-lg text-muted">Choose who you are.</p>
-            <ul className="mt-7 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="mx-auto mt-8 grid max-w-md grid-cols-1 gap-6 lg:max-w-none lg:grid-cols-3">
               {AUDIENCES.map((audience) => (
-                <li key={audience.title} className={`flex flex-col border-t-4 pt-4 ${audience.rule}`}>
+                <li
+                  key={audience.title}
+                  className={`card flex h-full flex-col overflow-hidden transition-[border-color,box-shadow] duration-150 hover:shadow-md motion-reduce:transition-none ${audience.hover}`}
+                >
                   <Photo
                     photo={audience.photo}
-                    sizes="(min-width: 1400px) 320px, (min-width: 1024px) 23vw, (min-width: 640px) 46vw, 92vw"
-                    className="aspect-[16/9] w-full"
+                    sizes="(min-width: 1500px) 460px, (min-width: 1024px) 31vw, (min-width: 480px) 448px, 92vw"
+                    className="aspect-[16/9] w-full rounded-none"
                   />
-                  <div className="mt-4 flex items-center gap-1">
-                    <h3 className="text-xl text-foreground">{audience.title}</h3>
-                    <InfoTip label={`About: ${audience.title}`}>{audience.info}</InfoTip>
-                  </div>
-                  <div className="mt-3 flex flex-col items-stretch gap-1 sm:items-start">
-                    <Link href={audience.primary.href} className="btn-outline">
-                      {audience.primary.label}
-                    </Link>
-                    {audience.secondary && (
-                      <Link
-                        href={audience.secondary.href}
-                        className="inline-flex min-h-[3rem] items-center rounded px-1 text-base font-medium text-brand-700 underline underline-offset-4 hover:no-underline"
-                      >
-                        {audience.secondary.label}
+                  <div className="flex flex-1 flex-col p-5">
+                    <div className="flex items-center justify-center gap-1">
+                      <h3 className="text-xl text-foreground">{audience.title}</h3>
+                      <InfoTip label={`About: ${audience.title}`}>{audience.info}</InfoTip>
+                    </div>
+                    <div className="mt-auto flex flex-col items-center gap-1 pt-4">
+                      <Link href={audience.primary.href} className="btn-outline w-full sm:w-auto sm:min-w-[13rem]">
+                        {audience.primary.label}
                       </Link>
-                    )}
+                      {audience.secondary ? (
+                        <Link
+                          href={audience.secondary.href}
+                          className="inline-flex min-h-[3rem] items-center rounded px-2 text-base font-medium text-brand-700 underline underline-offset-4 hover:no-underline"
+                        >
+                          {audience.secondary.label}
+                        </Link>
+                      ) : (
+                        <span aria-hidden="true" className="hidden min-h-[3rem] lg:block" />
+                      )}
+                    </div>
                   </div>
                 </li>
               ))}

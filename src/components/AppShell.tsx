@@ -219,7 +219,8 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
             className="flex min-h-[3rem] min-w-0 shrink items-center rounded-md pr-1"
             aria-label="Childcare Portal home"
           >
-            <BrandMark variant="product" size="sm" className="xl:hidden" />
+            <BrandMark variant="product" size="sm" compact className="sm:hidden" />
+            <BrandMark variant="product" size="sm" className="hidden sm:inline-flex xl:hidden" />
             <BrandMark variant="agency" size="sm" className="hidden xl:inline-flex" />
           </Link>
 
