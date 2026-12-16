@@ -30,7 +30,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (needsHomeStudy && app.homeStudies.length === 0) {
     return NextResponse.json({ error: "Record the home study first" }, { status: 400 });
   }
-  if ((to === "REJECTED" || to === "CLOSED") && !parsed.data.note) {
+  // A reason is needed to refuse or close early; closing after the order is routine.
+  if ((to === "REJECTED" || (to === "CLOSED" && from !== "ORDER_GRANTED")) && !parsed.data.note) {
     return NextResponse.json({ error: "Give a reason" }, { status: 400 });
   }
 

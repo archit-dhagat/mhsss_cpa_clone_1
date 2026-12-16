@@ -163,14 +163,23 @@ interface Data {
   declTrue: boolean;
 }
 
-const STORE_KEY = "cpa-adoption-form";
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const isEmail = (v: string) => /^\S+@\S+\.\S+$/.test(v.trim());
 const pastDate = (v: string) => !!v && !Number.isNaN(Date.parse(v)) && new Date(v).getTime() <= Date.now();
 
 type Err = { field?: string; message: string } | undefined;
 
-export function AdoptionWizard({ regions, initialType }: { regions: WizardRegion[]; initialType?: AdoptionType }) {
+export function AdoptionWizard({
+  regions,
+  initialType,
+  userId,
+}: {
+  regions: WizardRegion[];
+  initialType?: AdoptionType;
+  /** Draft progress is kept per signed-in user, so a shared tab never shows another person's answers. */
+  userId: string;
+}) {
+  const STORE_KEY = `cpa-adoption-form:${userId}`;
   const [step, setStep] = useState(0);
   const [err, setErr] = useState<Err>();
   const [busy, setBusy] = useState(false);
@@ -209,7 +218,7 @@ export function AdoptionWizard({ regions, initialType }: { regions: WizardRegion
       /* ignore */
     }
     loaded.current = true;
-  }, [initialType]);
+  }, [initialType, STORE_KEY]);
   useEffect(() => {
     if (!loaded.current || done) return;
     try {
@@ -217,7 +226,7 @@ export function AdoptionWizard({ regions, initialType }: { regions: WizardRegion
     } catch {
       /* ignore */
     }
-  }, [data, done]);
+  }, [data, done, STORE_KEY]);
 
   useEffect(() => {
     if (firstRender.current) {
@@ -843,7 +852,7 @@ export function AdoptionWizard({ regions, initialType }: { regions: WizardRegion
               <legend id="w-decl" tabIndex={-1} className="px-1 text-lg font-semibold text-foreground outline-none">
                 I/We declare that
               </legend>
-              <label htmlFor="decl-a" className="mt-2 flex cursor-pointer items-start gap-3 py-2 text-base text-foreground">
+              <label htmlFor="decl-a" className="mt-2 flex min-h-[3rem] cursor-pointer items-start gap-3 py-3 text-base text-foreground">
                 <input
                   id="decl-a"
                   type="checkbox"
@@ -853,7 +862,7 @@ export function AdoptionWizard({ regions, initialType }: { regions: WizardRegion
                 />
                 <span>{DECLARATION_A}</span>
               </label>
-              <label htmlFor="decl-b" className="flex cursor-pointer items-start gap-3 py-2 text-base text-foreground">
+              <label htmlFor="decl-b" className="flex min-h-[3rem] cursor-pointer items-start gap-3 py-3 text-base text-foreground">
                 <input
                   id="decl-b"
                   type="checkbox"

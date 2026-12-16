@@ -1001,7 +1001,7 @@ async function seedPhase6(ctx: {
             address: c.town,
             country: "Guyana",
             telephone: "+592 000 0000", // placeholder, not a real number
-            email: `${c.user.id.slice(-6)}+${i + 1}@example.com`,
+            email: `${a.first}.${a.last}@example.com`.toLowerCase(),
             countryOfBirth: "Guyana",
             nationality: "Guyanese",
             relationshipToChild: c.type === "FOSTER" ? null : "None",
