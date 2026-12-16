@@ -52,3 +52,8 @@ const label = (list: readonly { value: string; label: string }[]) =>
 export const REFERRAL_REASON_LABEL = label(REFERRAL_REASONS);
 export const REFERRAL_SOURCE_LABEL = label(REFERRAL_SOURCES);
 export const CARE_TYPE_LABEL = label(CARE_TYPES);
+
+/** Licensed centre types that can take a referral of each care type. */
+export function centreTypesFor(careType: string): string[] {
+  return careType === "NIGHT_CARE" ? ["NIGHT_CARE"] : ["DAY_CARE", "HOME_BASED"];
+}
