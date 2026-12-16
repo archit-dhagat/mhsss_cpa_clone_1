@@ -19,7 +19,7 @@ export function CaseStatusBadge({ status }: { status: string }) {
 }
 
 export function CaseTypeBadge({ type }: { type: string }) {
-  return <Badge tone={type === "FOSTER" ? "gold" : "brand"}>{TYPE_LABEL[type as AdoptionType] ?? type}</Badge>;
+  return <Badge tone={type === "FOSTER" ? "info" : "brand"}>{TYPE_LABEL[type as AdoptionType] ?? type}</Badge>;
 }
 
 /** Link-style filter chip, 48px tall. */

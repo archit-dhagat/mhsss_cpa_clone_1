@@ -59,6 +59,7 @@ export default async function AdoptionCaseList({
     const s = p.toString();
     return `/regulator/adoption${s ? `?${s}` : ""}`;
   };
+  const showRegion = session.role === "ADMIN" || session.regionIds.length > 1;
   const scopeLine =
     session.role === "ADMIN" ? (region ? regionLabel(region) : "All regions") : session.regionIds.map((r) => regionLabel(r)).join(", ");
 
@@ -144,8 +145,7 @@ export default async function AdoptionCaseList({
                   <th scope="col">Reference</th>
                   <th scope="col">Applicants</th>
                   <th scope="col">Children</th>
-                  <th scope="col">Type</th>
-                  <th scope="col">Region</th>
+                  {showRegion && <th scope="col">Region</th>}
                   <th scope="col">Stage</th>
                   <th scope="col">Submitted</th>
                   <th scope="col"><span className="sr-only">Open</span></th>
@@ -154,21 +154,24 @@ export default async function AdoptionCaseList({
               <tbody>
                 {cases.map((c) => (
                   <tr key={c.id}>
-                    <td className="whitespace-nowrap font-mono text-sm">{c.reference}</td>
-                    <td className="font-medium text-foreground">
-                      {c.applicants.map((a) => `${a.firstName} ${a.surname}`).join(" & ")}
+                    <td className="whitespace-nowrap">
+                      <span className="block font-mono text-sm text-foreground">{c.reference}</span>
+                      <span className="mt-1 block"><CaseTypeBadge type={c.type} /></span>
                     </td>
-                    <td className="tabular">
+                    <td className="font-medium text-foreground">
+                      {c.applicants.map((a, i) => (
+                        <span key={i} className="block">{a.firstName} {a.surname}</span>
+                      ))}
+                    </td>
+                    <td className="tabular whitespace-nowrap">
                       {c.children.length ? c.children.map((k) => maskName(k.firstName, k.surname)).join(", ") : "—"}
                     </td>
-                    <td><CaseTypeBadge type={c.type} /></td>
-                    <td className="whitespace-nowrap">Region {c.regionId.slice(1)}</td>
+                    {showRegion && <td className="whitespace-nowrap">Region {c.regionId.slice(1)}</td>}
                     <td><CaseStatusBadge status={c.status} /></td>
                     <td className="whitespace-nowrap" title={fmtRelative(c.submittedAt)}>{fmtDate(c.submittedAt)}</td>
                     <td className="text-right">
-                      <Link href={`/regulator/adoption/${c.id}`} className="btn-outline min-h-[3rem] whitespace-nowrap">
-                        Open <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                        <span className="sr-only">{c.reference}</span>
+                      <Link href={`/regulator/adoption/${c.id}`} className="btn-outline min-h-[3rem] whitespace-nowrap px-4">
+                        Open<span className="sr-only"> {c.reference}</span>
                       </Link>
                     </td>
                   </tr>
