@@ -27,7 +27,7 @@ export function StageTracker({
   stages: Stage[];
   /** Index of the stage in progress. Reaching the last stage marks everything complete. */
   currentIndex: number;
-  /** Terminal failure (denied / withdrawn): no stage is highlighted. */
+  /** Terminal failure (refused / revoked / withdrawn): no stage is highlighted. */
   failed?: boolean;
   failedLabel?: string;
   /** Show the last stage as in progress rather than complete (e.g. a provisional licence). */

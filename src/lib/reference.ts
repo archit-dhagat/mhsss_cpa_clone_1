@@ -22,7 +22,7 @@ export const INDICATOR_LIBRARY: IndicatorRule[] = [
   { code: ".25(1)(a)", chapter: "Physical Plant", description: "Indoor temperature 65–85°F at all times", severity: "B" },
   { code: ".25(7)", chapter: "Physical Plant", description: "Electrical outlets covered when not in use", severity: "B" },
   { code: ".26(2)", chapter: "Playgrounds", description: "Resilient fall-zone surface under climbing equipment", severity: "B" },
-  { code: ".27(1)", chapter: "Posted Notices", description: "License posted in visible location", severity: "A" },
+  { code: ".27(1)", chapter: "Posted Notices", description: "Licence posted in visible location", severity: "A" },
   { code: ".29(1)", chapter: "Required Reporting", description: "Serious injury reported within 24 hours", severity: "C" },
   { code: ".30(2)(a)", chapter: "Safe Sleeping", description: "Infants placed on back; no soft items in crib", severity: "D" },
   { code: ".32(1)(a)", chapter: "Ratios", description: "Infant ratio 1:6, max group size 12", severity: "C" },
@@ -54,10 +54,10 @@ export const ADVERSE_ACTION_TYPES = [
   { code: "FORMAL_NOTICE", label: "Formal notice letter", category: "PREVENTION" },
   { code: "OFFICE_CONFERENCE", label: "Office conference", category: "PREVENTION" },
   { code: "FINE", label: "Fine", category: "INTERMEDIATE" },
-  { code: "RESTRICTED_LICENSE", label: "Restricted license", category: "INTERMEDIATE" },
+  { code: "RESTRICTED_LICENSE", label: "Restricted licence", category: "INTERMEDIATE" },
   { code: "SHORT_SUSPENSION", label: "Short-term suspension (<1 wk)", category: "INTERMEDIATE" },
   { code: "LONG_SUSPENSION", label: "Long-term suspension", category: "CLOSURE" },
-  { code: "REVOCATION", label: "License revocation", category: "CLOSURE" },
+  { code: "REVOCATION", label: "Licence revocation", category: "CLOSURE" },
   { code: "EMERGENCY_CLOSURE", label: "Emergency closure", category: "CLOSURE" },
 ] as const;
 

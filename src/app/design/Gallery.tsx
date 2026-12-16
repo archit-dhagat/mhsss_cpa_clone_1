@@ -295,7 +295,7 @@ export function Gallery() {
               <Badge tone="info" dot>Under review</Badge>
               <Badge tone="warn" dot>Documents requested</Badge>
               <Badge tone="success" dot>Licence issued</Badge>
-              <Badge tone="danger" dot>Denied</Badge>
+              <Badge tone="danger" dot>Refused</Badge>
               <Badge tone="brand">CPA officer</Badge>
               <Badge tone="gold">Centre of Excellence</Badge>
               <Badge tone="neutral" size="sm">Small</Badge>
@@ -697,7 +697,7 @@ function ThemeSpecimen({ theme }: { theme: "light" | "dark" }) {
           <Badge tone="info" dot>Under review</Badge>
           <Badge tone="warn" dot>Documents requested</Badge>
           <Badge tone="success" dot>Licence issued</Badge>
-          <Badge tone="danger" dot>Denied</Badge>
+          <Badge tone="danger" dot>Refused</Badge>
         </div>
         <div className="mt-3">
           <Label htmlFor={`specimen-${theme}`}>Centre name</Label>
