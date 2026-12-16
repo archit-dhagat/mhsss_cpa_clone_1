@@ -1,6 +1,6 @@
 # Brand assets
 
-Drop the official artwork here. The portal picks the files up automatically
+Official artwork supplied by the client (originals in ../brand_assets: CPA_logo.jpg, mhsss_logo.jpg). Drop updated artwork here.
 and stops using the interim text wordmark. No code change is needed; restart
 the dev server, or rebuild for production, after adding files.
 
@@ -27,3 +27,11 @@ Official colours are not files: they live in one block at the top of
 whole portal follows. Please supply the hex values for the primary colour, the
 secondary colour, and any approved accent, plus the approved typeface if there
 is one (fonts are set in `src/app/layout.tsx`).
+
+## Supplied files
+
+- `logo.png`: CPA logo, cropped from `CPA_logo.jpg`.
+- `ministry-logo.png`: MHSSS seal from `mhsss_logo.jpg`, shown left of the CPA logo (hidden on phones).
+- `favicon.png`: CPA logo, 128 px square.
+
+Both are JPEG-derived with a white background, so on the green masthead they sit on a white plate. Transparent PNG or SVG versions would look sharper.

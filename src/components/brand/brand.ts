@@ -15,4 +15,6 @@ export interface BrandAssets {
   logoReversed: string | null;
   /** `/brand/favicon.(svg|png|ico)`: browser tab icon. */
   favicon: string | null;
+  /** `/brand/ministry-logo.(svg|png|webp)`: MHSSS seal shown beside the agency logo. */
+  ministryLogo: string | null;
 }

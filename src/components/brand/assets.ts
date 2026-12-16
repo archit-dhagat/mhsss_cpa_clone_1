@@ -27,5 +27,6 @@ export function getBrandAssets(): BrandAssets {
     logo: find("logo"),
     logoReversed: find("logo-reversed"),
     favicon: find("favicon", ["svg", "png", "ico"]),
+    ministryLogo: find("ministry-logo"),
   };
 }

@@ -17,9 +17,9 @@ export interface BrandMarkProps {
 }
 
 const SIZES = {
-  sm: { title: "text-[0.9375rem]", sub: "text-[0.625rem]", logo: "h-7", bar: "h-7" },
-  md: { title: "text-[1.0625rem]", sub: "text-2xs", logo: "h-9", bar: "h-9" },
-  lg: { title: "text-2xl", sub: "text-xs", logo: "h-12", bar: "h-12" },
+  sm: { title: "text-[0.9375rem]", sub: "text-[0.625rem]", logo: "h-9", bar: "h-7" },
+  md: { title: "text-[1.0625rem]", sub: "text-2xs", logo: "h-12", bar: "h-9" },
+  lg: { title: "text-2xl", sub: "text-xs", logo: "h-16", bar: "h-12" },
 } as const;
 
 /**
@@ -27,7 +27,7 @@ const SIZES = {
  * exists; otherwise a typographic wordmark. It never draws a crest.
  */
 export function BrandMark({ variant = "agency", tone = "default", size = "md", className }: BrandMarkProps) {
-  const { logo, logoReversed } = useBrandAssets();
+  const { logo, logoReversed, ministryLogo } = useBrandAssets();
   const s = SIZES[size];
   const inverse = tone === "inverse";
 
@@ -42,12 +42,20 @@ export function BrandMark({ variant = "agency", tone = "default", size = "md", c
 
   return (
     <span className={cn("inline-flex min-w-0 max-w-full items-center gap-3", className)}>
+      {artwork && ministryLogo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={ministryLogo}
+          alt={BRAND.ministry}
+          className={cn(s.logo, "hidden w-auto shrink-0 sm:block", inverse && "rounded-full bg-white p-0.5")}
+        />
+      ) : null}
       {artwork ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={artwork}
-          alt={`${BRAND.agency}, ${BRAND.ministry}`}
-          className={cn(s.logo, "w-auto shrink-0", needsPlate && "rounded-md bg-paper p-1")}
+          alt={BRAND.agency}
+          className={cn(s.logo, "w-auto shrink-0", needsPlate && "rounded-md bg-white px-1.5 py-1")}
         />
       ) : (
         <span
