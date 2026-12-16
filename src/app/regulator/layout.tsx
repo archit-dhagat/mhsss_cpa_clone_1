@@ -10,6 +10,9 @@ import {
   HandCoins,
   BarChart3,
   Settings,
+  HeartHandshake,
+  Send,
+  ShieldAlert,
 } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { AppShell } from "@/components/AppShell";
@@ -40,6 +43,14 @@ export default async function RegulatorLayout({ children }: { children: React.Re
             { href: "/regulator/inspections", label: "Inspections", icon: <ClipboardCheck className="h-4 w-4" /> },
             { href: "/regulator/licenses", label: "Licenses", icon: <ScrollText className="h-4 w-4" /> },
             { href: "/regulator/facilities", label: "Facilities", icon: <Building2 className="h-4 w-4" /> },
+          ],
+        },
+        {
+          label: "Children and families",
+          items: [
+            { href: "/regulator/adoption", label: "Adoption", icon: <HeartHandshake className="h-4 w-4" /> },
+            { href: "/regulator/referrals", label: "Referrals", icon: <Send className="h-4 w-4" /> },
+            { href: "/regulator/protection", label: "Child protection", icon: <ShieldAlert className="h-4 w-4" /> },
           ],
         },
         {
