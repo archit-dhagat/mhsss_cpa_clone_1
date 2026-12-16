@@ -21,6 +21,7 @@ export function StageTracker({
   currentIndex,
   failed,
   failedLabel,
+  holdLast,
   className,
 }: {
   stages: Stage[];
@@ -29,11 +30,13 @@ export function StageTracker({
   /** Terminal failure (denied / withdrawn): no stage is highlighted. */
   failed?: boolean;
   failedLabel?: string;
+  /** Show the last stage as in progress rather than complete (e.g. a provisional licence). */
+  holdLast?: boolean;
   className?: string;
 }) {
   const total = stages.length;
   const index = Math.min(Math.max(currentIndex, 0), total - 1);
-  const complete = !failed && index === total - 1;
+  const complete = !failed && !holdLast && index === total - 1;
 
   const stateOf = (i: number): StageState => {
     if (failed) return "upcoming";
@@ -69,7 +72,7 @@ export function StageTracker({
             );
           })}
         </div>
-        {!failed && !complete && <p className="mt-2 text-sm text-muted">Next: {stages[index + 1].label}</p>}
+        {!failed && !complete && index < total - 1 && <p className="mt-2 text-sm text-muted">Next: {stages[index + 1].label}</p>}
       </div>
 
       {/* Full: tablets and up */}

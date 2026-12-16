@@ -203,6 +203,7 @@ export const PROGRESS_STEPS: AppStatus[] = [
 export function progressIndex(status: AppStatus): number {
   if (status === "DOCS_REQUESTED") return PROGRESS_STEPS.indexOf("UNDER_REVIEW");
   if (status === "COMPLIANCE_NOTICE") return PROGRESS_STEPS.indexOf("ASSESSMENT_COMPLETE");
+  // Provisional sits on the final step; ProgressTrack shows it as in progress, not complete.
   if (status === "PROVISIONAL") return PROGRESS_STEPS.indexOf("LICENSED");
   if (status === "REFUSED" || status === "REVOKED" || status === "WITHDRAWN") return -1;
   return PROGRESS_STEPS.indexOf(status);
