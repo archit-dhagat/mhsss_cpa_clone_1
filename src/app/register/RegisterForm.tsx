@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, Building2, Check, Users } from "lucide-react";
+import { AlertCircle, Building2, Check, Info, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { InfoTip } from "@/components/ui/InfoTip";
@@ -17,8 +17,11 @@ export function RegisterForm() {
   const router = useRouter();
   const params = useSearchParams();
   const hinted = params.get("as");
+  // Adoption and foster care accounts are not built yet: say so, and offer a parent account.
+  const intent = params.get("intent");
+  const familyIntent = intent === "adoption" || intent === "foster";
   const initialRole: RoleChoice =
-    hinted === "PARENT" || hinted === "parent" ? "PARENT" : "APPLICANT";
+    familyIntent || hinted === "PARENT" || hinted === "parent" ? "PARENT" : "APPLICANT";
 
   const [role, setRole] = useState<RoleChoice>(initialRole);
   const [name, setName] = useState("");
@@ -60,6 +63,15 @@ export function RegisterForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
+      {familyIntent && (
+        <div
+          role="note"
+          className="flex items-start gap-3 rounded-md border border-info-200 bg-info-50 px-4 py-3 text-base text-info-700"
+        >
+          <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <span>Adoption and foster care accounts are coming soon.</span>
+        </div>
+      )}
       {err && (
         <div
           role="alert"
