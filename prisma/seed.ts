@@ -786,6 +786,9 @@ async function main() {
   console.log("  ✓ Security and audit: controls, data map, actions, suppliers, incidents, changes, access reviews");
   // ══ end Phase 7a ══
 
+  // ── Phase 6: adoption, foster, referrals, protection (see seedPhase6) ──
+  await seedPhase6({ passwordHash, regulator, officer2, parent, parent2 });
+
   console.log("\nDemo accounts (password demo1234):");
   console.log("  applicant@demo.gov  Savitri Ramdeen   provider, Region 4");
   console.log("  regulator@demo.gov  Roxanne Bacchus   CPA licensing officer, Region 4");
@@ -802,6 +805,11 @@ function yearsAgo(years: number): Date {
 }
 
 async function wipe() {
+  // Phase 6 tables (child rows cascade from AdoptionApplication)
+  await prisma.adoptionApplication.deleteMany();
+  await prisma.adoptionSequence.deleteMany();
+  await prisma.childReferral.deleteMany();
+  await prisma.protectionCase.deleteMany();
   await prisma.applicationEvent.deleteMany();
   await prisma.inspectionFinding.deleteMany();
   await prisma.inspection.deleteMany();
@@ -831,3 +839,311 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
+
+// ════════════════════════════════════════════════════════════════════
+//   PHASE 6 SEED BLOCK — adoption and foster applications, day/night
+//   care referrals, and view-only child protection cases.
+//   Every name below is invented. No real people or real cases.
+// ════════════════════════════════════════════════════════════════════
+async function seedPhase6(ctx: {
+  passwordHash: string;
+  regulator: { id: string };
+  officer2: { id: string };
+  parent: { id: string };
+  parent2: { id: string };
+}) {
+  const { passwordHash, regulator, officer2, parent, parent2 } = ctx;
+  const year = new Date().getFullYear();
+  const officerFor = (regionId: string) => (regionId === "R4" ? regulator.id : officer2.id);
+  const counters: Record<string, number> = {};
+  const ref = (code: string) => {
+    counters[code] = (counters[code] ?? 0) + 1;
+    return `CPA-${code}-${year}-${String(counters[code]).padStart(4, "0")}`;
+  };
+  const familyUser = (email: string, name: string, regionId: string) =>
+    prisma.user.create({ data: { email, passwordHash, name, role: "PARENT", regionId } });
+
+  const bourne = await familyUser("devon.bourne@example.com", "Devon Bourne", "R4");
+  const ramsaroop = await familyUser("natasha.ramsaroop@example.com", "Natasha Ramsaroop", "R4");
+  const henry = await familyUser("joel.henry@example.com", "Joel Henry", "R6");
+  const khan = await familyUser("farida.khan@example.com", "Farida Khan", "R4");
+  const adams = await familyUser("leon.adams@example.com", "Leon Adams", "R10");
+  const persaud = await familyUser("sharmila.persaud@example.com", "Sharmila Persaud", "R4");
+
+  type P = { first: string; last: string; sex: "MALE" | "FEMALE"; dob: string; job: string };
+  type C = { first: string; last: string; sex: "MALE" | "FEMALE"; dob: string };
+  interface CaseSeed {
+    user: { id: string };
+    type: "ADOPTION" | "FOSTER";
+    regionId: string;
+    town: string;
+    status: string;
+    category?: string;
+    marital: string;
+    applicants: P[];
+    children: C[];
+    startedAgo: number;
+    boardDefer?: boolean;
+  }
+
+  const ADOPTION_PATH = ["SUBMITTED", "SCREENING", "ASSESSMENT", "BOARD_REVIEW", "APPROVED", "COURT_PENDING", "ORDER_GRANTED", "CLOSED"];
+  const DEFER_PATH = ["SUBMITTED", "SCREENING", "ASSESSMENT", "BOARD_REVIEW", "DEFERRED"];
+  const FOSTER_PATH = ["SUBMITTED", "SCREENING", "ASSESSMENT", "APPROVED", "APPROVED_CARER"];
+
+  const CASES: CaseSeed[] = [
+    {
+      user: parent2, type: "ADOPTION", regionId: "R4", town: "Lot 14 Grove, East Bank Demerara", status: "SCREENING", marital: "MARRIED", startedAgo: 9,
+      applicants: [
+        { first: "Ravi", last: "Singh", sex: "MALE", dob: "1986-03-14", job: "Accountant" },
+        { first: "Anita", last: "Singh", sex: "FEMALE", dob: "1988-07-02", job: "Teacher" },
+      ],
+      children: [{ first: "Kaleb", last: "Benjamin", sex: "MALE", dob: "2021-05-19" }],
+    },
+    {
+      user: bourne, type: "ADOPTION", regionId: "R4", town: "Lot 6 Republic Park, Peter's Hall", status: "BOARD_REVIEW", marital: "MARRIED", startedAgo: 70,
+      applicants: [
+        { first: "Devon", last: "Bourne", sex: "MALE", dob: "1981-11-30", job: "Engineer" },
+        { first: "Keisha", last: "Bourne", sex: "FEMALE", dob: "1984-02-08", job: "Nurse" },
+      ],
+      children: [
+        { first: "Aaliyah", last: "Fredericks", sex: "FEMALE", dob: "2019-09-03" },
+        { first: "Jaden", last: "Fredericks", sex: "MALE", dob: "2017-01-22" },
+      ],
+    },
+    {
+      user: ramsaroop, type: "ADOPTION", regionId: "R4", town: "Lot 22 Section K, Campbellville", status: "COURT_PENDING", category: "OVERSEAS_GUYANESE", marital: "SINGLE", startedAgo: 150,
+      applicants: [{ first: "Natasha", last: "Ramsaroop", sex: "FEMALE", dob: "1979-06-11", job: "Pharmacist" }],
+      children: [{ first: "Shania", last: "Ramsaroop", sex: "FEMALE", dob: "2016-12-15" }],
+    },
+    {
+      user: persaud, type: "ADOPTION", regionId: "R4", town: "Lot 3 Enmore, East Coast Demerara", status: "SUBMITTED", marital: "COMMON_LAW", startedAgo: 2,
+      applicants: [
+        { first: "Sharmila", last: "Persaud", sex: "FEMALE", dob: "1990-04-25", job: "Shop owner" },
+        { first: "Rohan", last: "Baksh", sex: "MALE", dob: "1987-10-09", job: "Mechanic" },
+      ],
+      children: [{ first: "Arianna", last: "Charles", sex: "FEMALE", dob: "2022-08-01" }],
+    },
+    {
+      user: khan, type: "FOSTER", regionId: "R4", town: "Lot 55 Mon Repos, East Coast Demerara", status: "APPROVED_CARER", marital: "WIDOWED", startedAgo: 120,
+      applicants: [{ first: "Farida", last: "Khan", sex: "FEMALE", dob: "1972-01-17", job: "Retired teacher" }],
+      children: [],
+    },
+    {
+      user: parent, type: "FOSTER", regionId: "R3", town: "Lot 10 Parika, East Bank Essequibo", status: "ASSESSMENT", marital: "MARRIED", startedAgo: 25,
+      applicants: [
+        { first: "Candace", last: "Lewis", sex: "FEMALE", dob: "1991-05-05", job: "Bank clerk" },
+        { first: "Marlon", last: "Lewis", sex: "MALE", dob: "1989-09-19", job: "Electrician" },
+      ],
+      children: [],
+    },
+    {
+      user: henry, type: "ADOPTION", regionId: "R6", town: "Lot 8 Rose Hall, Corentyne", status: "ORDER_GRANTED", marital: "MARRIED", startedAgo: 300,
+      applicants: [
+        { first: "Joel", last: "Henry", sex: "MALE", dob: "1980-08-28", job: "Farmer" },
+        { first: "Patrice", last: "Henry", sex: "FEMALE", dob: "1983-03-03", job: "Seamstress" },
+      ],
+      children: [{ first: "Tariq", last: "Henry", sex: "MALE", dob: "2015-04-10" }],
+    },
+    {
+      user: adams, type: "ADOPTION", regionId: "R10", town: "Lot 41 Wismar, Linden", status: "DEFERRED", marital: "SINGLE", startedAgo: 95, boardDefer: true,
+      applicants: [{ first: "Leon", last: "Adams", sex: "MALE", dob: "1975-12-01", job: "Bauxite technician" }],
+      children: [{ first: "Malik", last: "Sampson", sex: "MALE", dob: "2018-02-14" }],
+    },
+  ];
+
+  for (const c of CASES) {
+    const path = c.type === "FOSTER" ? FOSTER_PATH : c.boardDefer ? DEFER_PATH : ADOPTION_PATH;
+    const steps = path.slice(0, path.indexOf(c.status) + 1);
+    const officerId = officerFor(c.regionId);
+    const at = (i: number) => dateAgo(Math.max(c.startedAgo - Math.round((i * c.startedAgo) / Math.max(steps.length, 1)), 0));
+    const passed = (s: string) => steps.indexOf(s) >= 0 && steps[steps.length - 1] !== s;
+    const reached = (s: string) => steps.includes(s);
+    const lead = c.applicants[0];
+
+    await prisma.adoptionApplication.create({
+      data: {
+        reference: ref(c.type === "FOSTER" ? "FC" : "AD"),
+        type: c.type,
+        caseCategory: c.category ?? "LOCAL",
+        regionId: c.regionId,
+        status: c.status,
+        maritalStatus: c.marital,
+        applicantUserId: c.user.id,
+        assignedOfficerId: c.status === "SUBMITTED" ? null : officerId,
+        childCurrentCaregiver: c.children.length ? "Children's home" : null,
+        caregiverRelationship: c.children.length ? "None" : null,
+        childCurrentAddress: c.children.length ? `Children's home, Region ${c.regionId.slice(1)}` : null,
+        reasonForApplication: c.type === "FOSTER" ? "To offer a safe home to a child in need" : "To give the child a permanent family",
+        declarationAcceptedAt: dateAgo(c.startedAgo),
+        submittedAt: dateAgo(c.startedAgo),
+        decidedAt: ["APPROVED", "APPROVED_CARER", "ORDER_GRANTED", "REJECTED"].includes(c.status) ? at(steps.length - 1) : null,
+        applicants: {
+          create: c.applicants.map((a, i) => ({
+            position: i + 1,
+            firstName: a.first,
+            surname: a.last,
+            sex: a.sex,
+            dateOfBirth: new Date(a.dob),
+            occupation: a.job,
+            address: c.town,
+            country: "Guyana",
+            telephone: "+592 000 0000", // placeholder, not a real number
+            email: `${a.first}.${a.last}@example.com`.toLowerCase(),
+            countryOfBirth: "Guyana",
+            nationality: "Guyanese",
+            relationshipToChild: c.type === "FOSTER" ? null : "None",
+          })),
+        },
+        references: {
+          create: [
+            { position: 1, name: "Pastor Clive Mentore", profession: "Minister of religion", address: "Georgetown", localContact: "+592 000 0001" },
+            { position: 2, name: "Dr. Alicia Narine", profession: "Medical practitioner", address: "Georgetown", localContact: "+592 000 0002" },
+          ],
+        },
+        children: {
+          create: c.children.map((k, i) => ({
+            position: i + 1,
+            firstName: k.first,
+            surname: k.last,
+            gender: k.sex,
+            dateOfBirth: new Date(k.dob),
+          })),
+        },
+        birthParents: c.children.length
+          ? {
+              create: [
+                { parent: "MOTHER", firstName: "Unknown", lastKnownAddress: "Not known" },
+                { parent: "FATHER", firstName: "Unknown", lastKnownAddress: "Not known" },
+              ],
+            }
+          : undefined,
+        medicals: {
+          create: [
+            { subject: "APPLICANT", doctorName: "Dr. R. Ramnauth", examinedOn: dateAgo(c.startedAgo + 10), fileName: `form-b-${lead.first.toLowerCase()}.pdf`, receivedAt: dateAgo(c.startedAgo) },
+            ...(c.applicants[1]
+              ? [{ subject: "SPOUSE", doctorName: "Dr. R. Ramnauth", examinedOn: dateAgo(c.startedAgo + 10), fileName: `form-b-${c.applicants[1].first.toLowerCase()}.pdf`, receivedAt: dateAgo(c.startedAgo) }]
+              : []),
+            ...c.children.map((k, i) => ({
+              subject: "CHILD",
+              childPosition: i + 1,
+              doctorName: "Dr. S. Bisram",
+              examinedOn: dateAgo(c.startedAgo + 5),
+              fileName: `form-b-child-${i + 1}.pdf`,
+              receivedAt: dateAgo(c.startedAgo),
+            })),
+          ],
+        },
+        homeStudies:
+          passed("ASSESSMENT")
+            ? {
+                create: {
+                  officerId,
+                  visitDate: at(2),
+                  recommendation: "RECOMMEND",
+                  summary: "Home visited. Safe, clean and suitable. Applicants prepared and supported by family.",
+                },
+              }
+            : undefined,
+        boardDecisions: reached("DEFERRED")
+          ? { create: { decision: "DEFER", reason: "Further information requested on household income.", meetingDate: at(4), recordedById: officerId } }
+          : passed("BOARD_REVIEW")
+          ? { create: { decision: "APPROVE", meetingDate: at(4), recordedById: officerId } }
+          : undefined,
+        courtOrders: reached("ORDER_GRANTED")
+          ? { create: { court: "High Court, Berbice", orderNumber: `AO-${year}-0${c.regionId.slice(1)}7`, orderDate: at(6), recordedById: officerId } }
+          : undefined,
+        events: {
+          create: steps.map((s, i) => ({
+            eventType: i === 0 ? "SUBMITTED" : "STATUS_CHANGE",
+            fromStatus: i === 0 ? null : steps[i - 1],
+            toStatus: s,
+            actorId: i === 0 ? c.user.id : officerId,
+            createdAt: at(i),
+          })),
+        },
+        notes:
+          c.status === "BOARD_REVIEW"
+            ? { create: { authorId: officerId, body: "Home study report attached to the Board pack.", createdAt: dateAgo(3) } }
+            : undefined,
+      },
+    });
+  }
+  await prisma.adoptionSequence.createMany({
+    data: Object.entries(counters).map(([code, v]) => ({ id: `${code}-${year}`, lastValue: v })),
+  });
+
+  // Referrals to licensed day / night care centres.
+  const r4Centre = await prisma.facility.findFirst({ where: { regionId: "R4", status: "ACTIVE", licenseType: "DAY_CARE" } });
+  const REFERRALS = [
+    { first: "Jamal", last: "Thomas", dob: "2022-03-11", regionId: "R4", careType: "DAY_CARE", reason: "PARENT_WORKING_DAYS", source: "SCHOOL_WELFARE", status: "OPEN", ago: 2 },
+    { first: "Kezia", last: "Moore", dob: "2021-10-30", regionId: "R4", careType: "NIGHT_CARE", reason: "PARENT_WORKING_NIGHTS", source: "CPA", status: "OPEN", ago: 5 },
+    { first: "Daniel", last: "Ifill", dob: "2020-06-06", regionId: "R4", careType: "DAY_CARE", reason: "FAMILY_SUPPORT", source: "PROBATION", status: "PLACED", ago: 20 },
+    { first: "Reshma", last: "Ali", dob: "2019-12-20", regionId: "R4", careType: "DAY_CARE", reason: "CHILD_DEVELOPMENT", source: "HEALTH", status: "CLOSED", ago: 60 },
+    { first: "Omari", last: "Grant", dob: "2021-01-15", regionId: "R6", careType: "DAY_CARE", reason: "SAFETY_PLAN", source: "CPA", status: "OPEN", ago: 4 },
+  ];
+  for (const r of REFERRALS) {
+    await prisma.childReferral.create({
+      data: {
+        reference: ref("RF"),
+        childFirstName: r.first,
+        childSurname: r.last,
+        childDateOfBirth: new Date(r.dob),
+        regionId: r.regionId,
+        careType: r.careType,
+        reasonCategory: r.reason,
+        referrerSource: r.source,
+        referringOfficerId: officerFor(r.regionId),
+        facilityId: r.status !== "OPEN" && r4Centre ? r4Centre.id : null,
+        status: r.status,
+        placedAt: r.status !== "OPEN" ? dateAgo(r.ago - 3) : null,
+        closedAt: r.status === "CLOSED" ? dateAgo(5) : null,
+        createdAt: dateAgo(r.ago),
+      },
+    });
+  }
+  await prisma.adoptionSequence.upsert({
+    where: { id: `RF-${year}` },
+    create: { id: `RF-${year}`, lastValue: counters.RF },
+    update: { lastValue: counters.RF },
+  });
+
+  // Child protection: fictional, view-only.
+  const PROTECTION = [
+    { first: "Tiana", last: "Wills", age: 7, regionId: "R4", category: "NEGLECT", source: "SCHOOL", status: "INVESTIGATING", risk: "MEDIUM", officer: "Roxanne Bacchus", ago: 6 },
+    { first: "Marcus", last: "Daly", age: 11, regionId: "R4", category: "PHYSICAL", source: "HOTLINE", status: "INTAKE", risk: "HIGH", officer: "Roxanne Bacchus", ago: 1 },
+    { first: "Precious", last: "Yhap", age: 4, regionId: "R4", category: "ABANDONMENT", source: "POLICE", status: "FOSTER", risk: "HIGH", officer: "Roxanne Bacchus", ago: 40 },
+    { first: "Nadia", last: "Boodram", age: 13, regionId: "R4", category: "EMOTIONAL", source: "HEALTH", status: "SUPPORT", risk: "LOW", officer: "Roxanne Bacchus", ago: 28 },
+    { first: "Kwame", last: "Douglas", age: 9, regionId: "R4", category: "NEGLECT", source: "COMMUNITY", status: "CLOSED", risk: "LOW", officer: "Roxanne Bacchus", ago: 90 },
+    { first: "Shanice", last: "Peters", age: 6, regionId: "R6", category: "NEGLECT", source: "SCHOOL", status: "INVESTIGATING", risk: "MEDIUM", officer: "Kezia Persaud", ago: 8 },
+    { first: "Andre", last: "Lall", age: 15, regionId: "R3", category: "OTHER", source: "HOTLINE", status: "SUPPORT", risk: "LOW", officer: "Kezia Persaud", ago: 33 },
+    { first: "Imani", last: "Sealey", age: 2, regionId: "R10", category: "ABANDONMENT", source: "HEALTH", status: "CHILDRENS_HOME", risk: "HIGH", officer: "Kezia Persaud", ago: 55 },
+  ];
+  const SUMMARY: Record<string, string> = {
+    INTAKE: "Report logged at intake. Officer assigned.",
+    INVESTIGATING: "Home visit made. Investigation continuing with the school and family.",
+    SUPPORT: "Child safe at home. Family on a support plan with regular visits.",
+    FOSTER: "Child placed with an approved foster carer while the case continues.",
+    CHILDRENS_HOME: "Child placed in a children's home. Family tracing under way.",
+    CLOSED: "Concerns resolved. Case closed after follow-up visits.",
+  };
+  for (const p of PROTECTION) {
+    await prisma.protectionCase.create({
+      data: {
+        reference: ref("CP"),
+        childFirstName: p.first,
+        childSurname: p.last,
+        ageYears: p.age,
+        regionId: p.regionId,
+        category: p.category,
+        source: p.source,
+        status: p.status,
+        riskLevel: p.risk,
+        officerName: p.officer,
+        summary: SUMMARY[p.status],
+        reportedAt: dateAgo(p.ago),
+      },
+    });
+  }
+
+  console.log(`  ✓ Phase 6: ${CASES.length} adoption/foster cases, ${REFERRALS.length} referrals, ${PROTECTION.length} protection cases (fictional)`);
+}

@@ -1,6 +1,6 @@
 # Adoption in Guyana: research for Phase 6
 
-Status: **parked until Phase 6** (adoption management system). Researched 16 Dec 2026.
+Status: **built as a demo in Phase 6** (see section 4). Researched 16 Dec 2026.
 
 Each fact is marked:
 - **[Form]** read directly from the official MHSSS / CPA form
@@ -120,37 +120,37 @@ Sources:
 8. Foster care: is it a separate process (applications, approvals, placements, reviews)?
 9. Data protection: who may see adoption records? The adoption register is normally sealed.
 
-## 4. Draft scope for the Phase 6 build (not started)
+## 4. What Phase 6 built, and what still needs CPA confirmation
 
-**Data, mirroring the forms:**
-- AdoptionApplication: case category, status
-- Applicant (1 or 2), Reference (2)
-- ChildInApplication (up to 4)
-- BirthParent (mother, father)
-- MedicalCertificate (applicant, spouse, child)
-- Assessment / HomeStudy
-- BoardDecision (approve / defer / reject plus reasons)
-- CourtOrder
-- documents and an audit trail
+Built in Phase 6 (16 Dec 2026). Everything below is a demo; the stage list and the foster flow are drafts.
 
-**Roles:** applicant (public), CPA adoption officer, CPA supervisor, Adoption Board member (read and decide), admin.
+**Data** (`prisma/schema.prisma`, Phase 6 block), mirroring the forms:
+- AdoptionApplication: type (adoption / foster), case category, region, status, marital status, reference `CPA-AD-2026-0001` / `CPA-FC-2026-0001`
+- Part 2 fields that appear once on the form (current caregiver, relationship, current address, reason) are on the application
+- AdoptionApplicant (1–2), AdoptionReference (2), AdoptionChild (1–4), AdoptionBirthParent (mother, father; all optional)
+- AdoptionMedical (Form B): applicant, spouse, each child. Only the doctor, examination date and file name are stored; the doctor's answers are not
+- AdoptionHomeStudy, AdoptionBoardDecision (approve / defer / reject plus reason, meeting date), AdoptionCourtOrder (court, order number, date)
+- AdoptionEvent (timeline), AdoptionNote (staff only), and an AuditLog row for every case-file view
 
-**Statuses (draft, pending CPA confirmation):** SUBMITTED, SCREENING, ASSESSMENT, BOARD_REVIEW, DEFERRED, APPROVED, REJECTED, COURT_PENDING, ORDER_GRANTED, CLOSED.
+**Statuses** (`src/lib/adoption-statuses.ts`, one table, marked draft):
+- Adoption: SUBMITTED → SCREENING → ASSESSMENT (home study) → BOARD_REVIEW → APPROVED / DEFERRED / REJECTED → COURT_PENDING → ORDER_GRANTED → CLOSED
+- Foster (illustrative): SUBMITTED → SCREENING → ASSESSMENT → APPROVED / REJECTED → APPROVED_CARER
+- The server refuses Board review without a home study, Board outcomes outside the decision endpoint, and ORDER_GRANTED without a court order
 
-**Public screens:**
-- the `/adoption` information page (already added in Phase 2)
-- an online Form A
-- uploads for Form B
-- application tracking
+**Screens:**
+- `/adoption/apply`: online Form A in 7 steps (type and region, applicants, references, children, birth parents, Form B medicals as file names, declaration). The declaration wording is copied from the 2025 form
+- `/adoption/track`: the signed-in parent's own applications with a stage tracker. Notes, home study and Board reasons are not shown
+- `/regulator/adoption`: case list by stage, region-scoped, child names masked as initials; case file with summary, people, documents, decisions, notes, timeline and recent views; one primary next action per status
+- `/regulator/referrals`: day / night care referrals to a licensed centre in the child's region (open / placed / closed)
+- `/regulator/protection`: view-only dashboard of fictional cases
 
-**Staff screens:**
-- case list by stage
-- case file with a timeline
-- assessment entry
-- a Board review queue
-- court and order recording
+**Assumptions (to confirm with CPA):**
+1. The stage list and who acts at each stage. A CPA officer records the Board's decision; there is no Board login.
+2. The case category ("for official use") is set by staff, default "Local".
+3. Form B is required for each applicant and, for adoption, each child.
+4. The foster flow, its form, and whether foster carers go to the Board.
+5. Applicants choose their region; it decides which regional office handles the case.
+6. Referral reasons, referral sources and protection categories are placeholder lists.
+7. Who may see adoption records. The demo limits them to CPA officers for the case's region and administrators.
 
-**Privacy:**
-- strict role allow-list
-- every view of an adoption record audited
-- child details masked in lists
+**Still open from section 3:** the home study template, extra documents (police clearance, birth and marriage certificates), birth-parent and child consent, any placement period before the order, how the order is registered, and the foster process.
