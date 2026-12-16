@@ -1,17 +1,40 @@
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, MapPin, Building, Phone, Mail, Calendar, FileText } from "lucide-react";
+import { CalendarClock, ChevronLeft, ClipboardCheck, MapPin, ScrollText, ShieldCheck, Users } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ProgressTrack } from "@/components/ProgressTrack";
 import { Timeline } from "@/components/Timeline";
 import { DocumentChecklist } from "@/components/DocumentChecklist";
+import { Badge } from "@/components/ui/badge";
+import { InfoTip } from "@/components/ui/InfoTip";
 import { fmtDate, fmtDateTime, fmtMoney, calcLicenseFee } from "@/lib/format";
 import { requiredDocs, type LicenseType } from "@/lib/documents";
 import { licenceTypeLabel } from "@/lib/guyana";
+import { humanStatus } from "@/lib/statuses";
 import { SubmitButton } from "./SubmitButton";
 import { PayFeeButton } from "./PayFeeButton";
+
+export const dynamic = "force-dynamic";
+
+const AGENCY_LABEL: Record<string, string> = {
+  FIRE_SERVICE: "Guyana Fire Service",
+  PUBLIC_HEALTH: "Public health",
+  BUILDING: "Building approval",
+};
+
+const CHECK_TONE: Record<string, "success" | "danger" | "info"> = {
+  PASSED: "success",
+  FAILED: "danger",
+  PENDING: "info",
+};
+
+const OPERATOR_LABEL: Record<string, string> = {
+  INDIVIDUAL: "Individual",
+  BUSINESS: "Business",
+  ORGANISATION: "Church, NGO or community group",
+};
 
 export default async function ApplicationDetail({ params }: { params: { id: string } }) {
   const session = (await getSession())!;
@@ -24,180 +47,223 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
         take: 50,
         include: { actor: { select: { name: true, role: true } } },
       },
-      reviewer: { select: { name: true, email: true } },
+      region: true,
       inspections: { orderBy: { scheduledFor: "desc" } },
+      externalChecks: { orderBy: { agency: "asc" } },
       license: true,
     },
   });
   if (!app) notFound();
 
   const required = requiredDocs(app.licenseType as LicenseType);
-  const acceptedKinds = new Set(
-    app.documents.filter((d) => d.status === "ACCEPTED").map((d) => d.kind)
+  const addedKinds = new Set(
+    app.documents.filter((d) => d.status === "PENDING" || d.status === "ACCEPTED").map((d) => d.kind)
   );
-  const pendingKinds = new Set(
-    app.documents
-      .filter((d) => d.status === "PENDING" || d.status === "ACCEPTED")
-      .map((d) => d.kind)
-  );
-  const requiredMet = required.every((r) => pendingKinds.has(r.code));
-
-  const fee = calcLicenseFee(app.licenseType as LicenseType, app.proposedCapacity);
+  const addedCount = required.filter((r) => addedKinds.has(r.code)).length;
+  const requiredMet = addedCount === required.length;
   const canSubmit = app.status === "DRAFT" || app.status === "DOCS_REQUESTED";
+  // ILLUSTRATIVE: the licence fee amount is not published (see CONFIG_DEFAULTS.FEE).
+  const fee = app.license?.feeAmount ?? calcLicenseFee(app.licenseType, app.proposedCapacity);
+  const nextAssessment = app.inspections.find((i) => !i.completedAt);
+  const lastAssessment = app.inspections.find((i) => i.completedAt);
+  const lic = app.license;
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href="/applicant"
-          className="inline-flex items-center gap-1 text-sm text-slate-600 hover:text-navy-900"
-        >
-          <ChevronLeft className="h-4 w-4" /> Back to dashboard
-        </Link>
-      </div>
+      <Link
+        href="/applicant"
+        className="-ml-2 inline-flex min-h-[3rem] items-center gap-1 rounded-md px-2 text-base font-medium text-brand-700 hover:underline"
+      >
+        <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        Dashboard
+      </Link>
 
       {/* Header */}
       <div className="card">
-        <div className="card-body">
-          <div className="flex items-start justify-between gap-6">
-            <div>
-              <div className="flex items-center gap-3 mb-1">
-                <h1 className="text-2xl font-bold">{app.centerName}</h1>
-                <StatusBadge status={app.status} />
-              </div>
-              <div className="text-sm text-slate-600 flex items-center gap-4 flex-wrap">
-                <span className="inline-flex items-center gap-1">
-                  <Building className="h-3.5 w-3.5" />
-                  {licenceTypeLabel(app.licenseType)}
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5" />
-                  {app.addressLine1}, {app.city}, {app.state} {app.zip}
-                </span>
-                <span>Capacity: {app.proposedCapacity}</span>
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-xs uppercase tracking-wider text-slate-500">License fee</div>
-              <div className="text-2xl font-bold text-navy-900">{fmtMoney(fee)}</div>
-              <div className="text-xs text-slate-500">{app.licenseType} · annual</div>
-            </div>
+        <div className="p-5 sm:p-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-display-sm">{app.centerName}</h1>
+            <StatusBadge status={app.status} />
           </div>
-
+          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-muted">
+            <span>{licenceTypeLabel(app.licenseType)}</span>
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="h-4 w-4" aria-hidden="true" />
+              {app.addressLine1}, {app.city}
+              {app.region ? `, Region ${app.region.number}` : ""}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Users className="h-4 w-4" aria-hidden="true" />
+              {app.proposedCapacity} children
+            </span>
+          </p>
           <div className="mt-6">
             <ProgressTrack status={app.status} />
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-6">
-        {/* Left: docs + actions */}
-        <div className="col-span-2 space-y-6">
-          {/* Action banner */}
-          {app.status === "DOCS_REQUESTED" && (
-            <ActionBanner
-              tone="warn"
-              title="Documents requested"
-              body="Your reviewer has flagged some items. Please address them and re-submit."
-            />
-          )}
-          {app.status === "ASSESSMENT_SCHEDULED" && app.inspections[0] && (
-            <ActionBanner
-              tone="info"
-              title="Inspection scheduled"
-              body={`Your pre-licensure inspection is scheduled for ${fmtDateTime(
-                app.inspections[0].scheduledFor
-              )}. Please prepare your facility.`}
-            />
-          )}
-          {app.status === "ASSESSMENT_COMPLETE" && (
-            <ActionBanner
-              tone="success"
-              title="Inspection complete"
-              body="Your inspection is complete. The reviewer is finalizing your license decision."
-            />
-          )}
-          {(app.status === "LICENSED" || app.status === "PROVISIONAL") && app.license && (
-            <ActionBanner
-              tone="success"
-              title={`License issued — #${app.license.licenseNumber}`}
-              body={`Congratulations. Your license is valid through ${fmtDate(
-                app.license.expiresAt
-              )}.`}
-              extra={
-                !app.license.feePaidAt && (
-                  <PayFeeButton applicationId={app.id} amount={app.license.feeAmount} />
-                )
-              }
-            />
-          )}
+      <StatusBanner status={app.status} assessmentAt={nextAssessment?.scheduledFor ?? null} />
 
-          {/* Submission section */}
-          {canSubmit && (
-            <div className="card">
-              <div className="card-body">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h3 className="font-bold">Ready to submit?</h3>
-                    <p className="text-sm text-slate-600 mt-1">
-                      You've uploaded{" "}
-                      <strong>
-                        {required.filter((r) => pendingKinds.has(r.code)).length} of{" "}
-                        {required.length}
-                      </strong>{" "}
-                      required documents. All required items must be uploaded before submission.
-                    </p>
-                  </div>
-                  <SubmitButton
-                    applicationId={app.id}
-                    disabled={!requiredMet}
-                    label={
-                      app.status === "DOCS_REQUESTED" ? "Resubmit for review" : "Submit application"
-                    }
-                  />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          {/* Licence */}
+          {lic && (
+            <section aria-labelledby="licence-heading" className="card">
+              <h2 id="licence-heading" className="card-header flex items-center gap-2 text-lg font-semibold">
+                <ScrollText className="h-5 w-5 text-brand-700" aria-hidden="true" />
+                Licence
+              </h2>
+              <dl className="grid grid-cols-1 gap-x-8 gap-y-4 p-5 sm:grid-cols-2 sm:p-6">
+                <Item label="Licence number" value={<span className="font-mono">{lic.licenseNumber}</span>} />
+                <Item label="Status" value={lic.provisional ? "Provisional" : humanStatus(lic.status)} />
+                <Item label="Issued" value={fmtDate(lic.issuedAt)} />
+                <Item label="Expires" value={fmtDate(lic.expiresAt)} />
+                <Item
+                  label="Licence fee"
+                  info="Demo amount. The real fee is set by the CPA."
+                  value={
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      {fmtMoney(fee)}
+                      {lic.feePaidAt ? (
+                        <Badge tone="success" dot>
+                          Paid {fmtDate(lic.feePaidAt)}
+                        </Badge>
+                      ) : (
+                        <Badge tone="warn" dot>
+                          Unpaid
+                        </Badge>
+                      )}
+                    </span>
+                  }
+                />
+              </dl>
+              {!lic.feePaidAt && (
+                <div className="card-footer">
+                  <PayFeeButton applicationId={app.id} amount={fee} />
                 </div>
-              </div>
-            </div>
+              )}
+            </section>
           )}
 
-          <div>
-            <h2 className="text-lg font-bold mb-3">Document checklist</h2>
+          {/* Submit */}
+          {canSubmit && (
+            <section aria-labelledby="submit-heading" className="card">
+              <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                <div>
+                  <h2 id="submit-heading" className="text-lg font-semibold text-foreground">
+                    {app.status === "DOCS_REQUESTED" ? "Send back to the CPA" : "Ready to submit?"}
+                  </h2>
+                  <p className="mt-1 text-base text-muted">
+                    {addedCount} of {required.length} required documents added
+                  </p>
+                </div>
+                <SubmitButton
+                  applicationId={app.id}
+                  disabled={!requiredMet}
+                  label={app.status === "DOCS_REQUESTED" ? "Resubmit" : "Submit application"}
+                />
+              </div>
+            </section>
+          )}
+
+          {/* Checks */}
+          {app.externalChecks.length > 0 && (
+            <section aria-labelledby="checks-heading" className="card">
+              <h2 id="checks-heading" className="card-header flex items-center gap-2 text-lg font-semibold">
+                <ShieldCheck className="h-5 w-5 text-brand-700" aria-hidden="true" />
+                Checks
+              </h2>
+              <ul className="divide-y divide-line">
+                {app.externalChecks.map((c) => (
+                  <li key={c.id} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <div className="min-w-0">
+                      <p className="text-base font-medium text-foreground">{AGENCY_LABEL[c.agency] ?? humanStatus(c.agency)}</p>
+                      <p className="text-sm text-muted">
+                        {c.completedAt ? fmtDate(c.completedAt) : `Requested ${fmtDate(c.requestedAt)}`}
+                        {c.reference ? <span className="font-mono"> · {c.reference}</span> : null}
+                      </p>
+                    </div>
+                    <Badge tone={CHECK_TONE[c.status] ?? "neutral"} dot>
+                      {humanStatus(c.status)}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {/* Assessment */}
+          {(nextAssessment || lastAssessment) && (
+            <section aria-labelledby="assessment-heading" className="card">
+              <h2 id="assessment-heading" className="card-header flex items-center gap-2 text-lg font-semibold">
+                <ClipboardCheck className="h-5 w-5 text-brand-700" aria-hidden="true" />
+                Assessment
+              </h2>
+              <dl className="grid grid-cols-1 gap-x-8 gap-y-4 p-5 sm:grid-cols-2 sm:p-6">
+                {nextAssessment && <Item label="Scheduled for" value={fmtDateTime(nextAssessment.scheduledFor)} />}
+                {lastAssessment && (
+                  <>
+                    <Item label="Assessed on" value={fmtDate(lastAssessment.completedAt)} />
+                    <Item
+                      label="Outcome"
+                      value={
+                        <Badge
+                          tone={
+                            lastAssessment.outcome === "PASSED"
+                              ? "success"
+                              : lastAssessment.outcome === "FAILED"
+                              ? "danger"
+                              : "warn"
+                          }
+                          dot
+                        >
+                          {humanStatus(lastAssessment.outcome)}
+                        </Badge>
+                      }
+                    />
+                  </>
+                )}
+              </dl>
+            </section>
+          )}
+
+          <section aria-labelledby="docs-heading">
+            <h2 id="docs-heading" className="mb-3 text-xl font-semibold text-foreground">
+              Documents
+            </h2>
             <DocumentChecklist
               applicationId={app.id}
               licenseType={app.licenseType as LicenseType}
               documents={app.documents}
               readOnly={!canSubmit && app.status !== "COMPLIANCE_NOTICE"}
             />
-          </div>
+          </section>
         </div>
 
-        {/* Right: details + timeline */}
-        <aside className="space-y-6">
-          <div className="card">
-            <div className="card-header">
-              <h3 className="font-bold">Details</h3>
-            </div>
-            <div className="card-body space-y-3 text-sm">
-              <Detail label="Application ID" value={app.id.slice(-10).toUpperCase()} />
-              <Detail label="License type" value={app.licenseType} />
-              <Detail label="Capacity" value={String(app.proposedCapacity)} />
-              <Detail label="Ages served" value={app.proposedAges} />
+        <aside className="min-w-0 space-y-6">
+          <section aria-labelledby="details-heading" className="card">
+            <h2 id="details-heading" className="card-header text-lg font-semibold">
+              Details
+            </h2>
+            <dl className="space-y-3 p-5 text-base sm:p-6">
+              <Detail label="Reference" value={app.id.slice(-8).toUpperCase()} />
+              <Detail label="Region" value={app.region ? `Region ${app.region.number} · ${app.region.name}` : "—"} />
+              <Detail label="Age groups" value={app.proposedAges || "—"} />
               <Detail label="Days" value={app.daysOfOperation || "—"} />
               <Detail label="Hours" value={app.hoursOfOperation || "—"} />
-              <Detail label="Submitted" value={fmtDateTime(app.submittedAt)} />
-              {app.reviewer && (
-                <Detail label="Reviewer" value={app.reviewer.name} />
-              )}
-              {app.contactPhone && <Detail label="Phone" value={app.contactPhone} icon={<Phone className="h-3 w-3" />} />}
-              {app.contactEmail && <Detail label="Email" value={app.contactEmail} icon={<Mail className="h-3 w-3" />} />}
-            </div>
-          </div>
+              <Detail label="Operator" value={OPERATOR_LABEL[app.ownershipType ?? ""] ?? (app.ownershipType || "—")} />
+              <Detail label="Phone" value={app.contactPhone || "—"} />
+              {app.contactEmail && <Detail label="Email" value={app.contactEmail} />}
+              <Detail label="Submitted" value={fmtDate(app.submittedAt)} />
+            </dl>
+          </section>
 
-          <div className="card">
-            <div className="card-header">
-              <h3 className="font-bold">Activity</h3>
-            </div>
-            <div className="card-body">
+          <section aria-labelledby="activity-heading" className="card">
+            <h2 id="activity-heading" className="card-header text-lg font-semibold">
+              Activity
+            </h2>
+            <div className="p-5 sm:p-6">
               <Timeline
                 events={app.events.map((e) => ({
                   id: e.id,
@@ -210,54 +276,64 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
                 }))}
               />
             </div>
-          </div>
+          </section>
         </aside>
       </div>
     </div>
   );
 }
 
-function Detail({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: string;
-  icon?: React.ReactNode;
-}) {
+function StatusBanner({ status, assessmentAt }: { status: string; assessmentAt: Date | null }) {
+  const map: Record<string, { tone: "info" | "warn" | "success" | "danger"; text: string }> = {
+    SUBMITTED: { tone: "info", text: "Submitted. The CPA will review your application." },
+    UNDER_REVIEW: { tone: "info", text: "A CPA licensing officer is reviewing your application." },
+    DOCS_REQUESTED: { tone: "warn", text: "The CPA has asked for documents. Add them below, then resubmit." },
+    EXTERNAL_CHECKS: { tone: "info", text: "Waiting for Fire Service and public health checks." },
+    REGISTERED: { tone: "info", text: "Registered. The CPA will schedule your assessment." },
+    ASSESSMENT_SCHEDULED: {
+      tone: "info",
+      text: assessmentAt ? `Assessment scheduled for ${fmtDateTime(assessmentAt)}.` : "Assessment scheduled.",
+    },
+    ASSESSMENT_COMPLETE: { tone: "success", text: "Assessment complete. The CPA is making a licence decision." },
+    COMPLIANCE_NOTICE: { tone: "warn", text: "Compliance notice issued. Fix the items raised before re-assessment." },
+    LICENSED: { tone: "success", text: "Licence issued." },
+    PROVISIONAL: { tone: "warn", text: "Provisional licence issued." },
+    REFUSED: { tone: "danger", text: "The application was refused." },
+    REVOKED: { tone: "danger", text: "The licence was revoked." },
+  };
+  const b = map[status];
+  if (!b) return null;
+  const styles = {
+    info: "border-info-200 bg-info-50 text-info-700",
+    warn: "border-warning-200 bg-warning-50 text-warning-700",
+    success: "border-success-200 bg-success-50 text-success-700",
+    danger: "border-danger-200 bg-danger-50 text-danger-700",
+  }[b.tone];
   return (
-    <div className="flex justify-between gap-2 border-b border-slate-100 pb-2 last:border-0">
-      <dt className="text-slate-500">{label}</dt>
-      <dd className="font-medium text-slate-800 text-right inline-flex items-center gap-1">
-        {icon}
-        {value}
-      </dd>
+    <div role="status" className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-base font-medium ${styles}`}>
+      <CalendarClock className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+      {b.text}
     </div>
   );
 }
 
-function ActionBanner({
-  tone,
-  title,
-  body,
-  extra,
-}: {
-  tone: "info" | "warn" | "success";
-  title: string;
-  body: string;
-  extra?: React.ReactNode;
-}) {
-  const styles = {
-    info: "bg-sky-50 border-sky-200 text-sky-900",
-    warn: "bg-amber-50 border-amber-200 text-amber-900",
-    success: "bg-emerald-50 border-emerald-200 text-emerald-900",
-  }[tone];
+function Item({ label, value, info }: { label: string; value: React.ReactNode; info?: string }) {
   return (
-    <div className={`rounded-lg border p-4 ${styles}`}>
-      <div className="font-bold">{title}</div>
-      <div className="text-sm mt-1">{body}</div>
-      {extra && <div className="mt-3">{extra}</div>}
+    <div className="min-w-0">
+      <dt className="flex items-center gap-1 text-sm font-medium text-muted">
+        {label}
+        {info && <InfoTip label={`About: ${label}`}>{info}</InfoTip>}
+      </dt>
+      <dd className="mt-0.5 text-base font-medium text-foreground">{value}</dd>
+    </div>
+  );
+}
+
+function Detail({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-3 border-b border-line pb-3 last:border-0 last:pb-0">
+      <dt className="shrink-0 text-muted">{label}</dt>
+      <dd className="min-w-0 break-words text-right font-medium text-foreground">{value}</dd>
     </div>
   );
 }

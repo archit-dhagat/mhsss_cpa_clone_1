@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { Home, FilePlus, HelpCircle } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { AppShell } from "@/components/AppShell";
+import { PROVIDER_NAV } from "./nav";
 
 export default async function ApplicantLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -10,15 +10,7 @@ export default async function ApplicantLayout({ children }: { children: React.Re
     redirect("/regulator");
   }
   return (
-    <AppShell
-      session={session}
-      brandLine="Provider Portal"
-      nav={[
-        { href: "/applicant", label: "Dashboard", icon: <Home className="h-4 w-4" /> },
-        { href: "/applicant/apply", label: "New application", icon: <FilePlus className="h-4 w-4" /> },
-        { href: "/help", label: "Help & resources", icon: <HelpCircle className="h-4 w-4" /> },
-      ]}
-    >
+    <AppShell session={session} brandLine="Provider Portal" nav={PROVIDER_NAV}>
       {children}
     </AppShell>
   );

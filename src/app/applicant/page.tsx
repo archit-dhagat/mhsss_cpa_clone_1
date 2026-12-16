@@ -1,203 +1,141 @@
 import Link from "next/link";
-import { FilePlus, ChevronRight, FileText, ClipboardCheck, ScrollText } from "lucide-react";
+import { ChevronRight, FilePlus, FileText, MapPin, ScrollText, Timer } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { StatusBadge } from "@/components/StatusBadge";
+import { ProgressTrack } from "@/components/ProgressTrack";
+import { EmptyState } from "@/components/ui/empty-state";
+import { StatTile } from "@/components/ui/stat-tile";
 import { fmtDate, fmtRelative } from "@/lib/format";
+import { licenceTypeLabel } from "@/lib/guyana";
+import { LICENSED_STATUSES, TERMINAL_STATUSES, type AppStatus } from "@/lib/statuses";
+
+export const dynamic = "force-dynamic";
 
 export default async function ApplicantDashboard() {
   const session = (await getSession())!;
   const applications = await prisma.application.findMany({
     where: { applicantId: session.userId },
     orderBy: { updatedAt: "desc" },
-    include: {
-      _count: { select: { documents: true, events: true } },
-      license: true,
-    },
+    include: { license: true, region: true },
   });
 
-  const inProgress = applications.filter(
-    (a) => !["LICENSED", "REFUSED", "REVOKED", "WITHDRAWN"].includes(a.status)
-  );
-  const completed = applications.filter((a) =>
-    ["LICENSED", "REFUSED", "REVOKED", "WITHDRAWN"].includes(a.status)
+  const isClosed = (s: string) => TERMINAL_STATUSES.includes(s as AppStatus) || s === "PROVISIONAL";
+  const inProgress = applications.filter((a) => !isClosed(a.status));
+  const decided = applications.filter((a) => isClosed(a.status));
+  const licensed = applications.filter(
+    (a) => LICENSED_STATUSES.includes(a.status as AppStatus) && a.license?.status === "ACTIVE"
   );
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-end justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Welcome, {session.name.split(" ")[0]}</h1>
-          <p className="text-slate-600 mt-1">
-            Track your child care license applications and submit new ones.
-          </p>
-        </div>
-        <Link href="/applicant/apply" className="btn-accent">
-          <FilePlus className="h-4 w-4" />
-          New application
+    <div className="space-y-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="text-display-sm">Welcome, {session.name.split(" ")[0]}</h1>
+        <Link href="/applicant/apply" className="btn-primary h-12 w-full sm:w-auto">
+          <FilePlus className="h-5 w-5" aria-hidden="true" />
+          Apply for a licence
         </Link>
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-3 gap-4">
-        <Kpi label="In progress" value={inProgress.length} tone="info" />
-        <Kpi
-          label="Active licenses"
-          value={completed.filter((a) => a.status === "LICENSED").length}
-          tone="success"
+      {applications.length === 0 ? (
+        <EmptyState
+          icon={<FileText />}
+          title="No applications yet"
+          info="Apply for a licence to run a day care, night care or home-based care service. You can save a draft and finish later."
+          action={
+            <Link href="/applicant/apply" className="btn-primary h-12">
+              <FilePlus className="h-5 w-5" aria-hidden="true" />
+              Apply for a licence
+            </Link>
+          }
         />
-        <Kpi
-          label="Total applications"
-          value={applications.length}
-          tone="neutral"
-        />
-      </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <StatTile label="In progress" value={inProgress.length} tone="info" icon={<Timer />} />
+            <StatTile label="Licences" value={licensed.length} tone="success" icon={<ScrollText />} />
+            <StatTile label="All applications" value={applications.length} tone="neutral" icon={<FileText />} />
+          </div>
 
-      {/* In progress */}
-      <section>
-        <h2 className="text-lg font-bold mb-3">In progress</h2>
-        {inProgress.length === 0 ? (
-          applications.length === 0 ? (
-            // First-time applicant: friendly onboarding card with the three steps
-            <div className="card overflow-hidden">
-              <div className="card-body bg-gradient-to-br from-sky-50 to-white border-b border-slate-100">
-                <h3 className="text-xl font-bold text-navy-900">Ready to open a child care program?</h3>
-                <p className="text-sm text-slate-700 mt-1 max-w-2xl">
-                  Aegis walks you through the whole journey — application, document checklist,
-                  inspection, and license issuance — in one place.
-                </p>
-                <Link href="/applicant/apply" className="btn-accent mt-4">
-                  <FilePlus className="h-4 w-4" /> Start your application
-                </Link>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-px bg-slate-100">
-                <Step icon={<FileText className="h-5 w-5" />} title="1 · Apply" body="Fill in the multi-step form. Auto-saves as you type." />
-                <Step icon={<ClipboardCheck className="h-5 w-5" />} title="2 · Inspect" body="A state inspector visits, records the outcome." />
-                <Step icon={<ScrollText className="h-5 w-5" />} title="3 · License" body="Pay the fee, your license is issued and posted." />
-              </div>
-            </div>
-          ) : (
-            <div className="card card-body text-sm text-slate-500">
-              You have no applications in progress.{" "}
-              <Link href="/applicant/apply" className="text-navy-900 font-semibold hover:underline">
-                Start another application →
-              </Link>
-            </div>
-          )
-        ) : (
-          <div className="card overflow-hidden">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Center / Home name</th>
-                  <th>Type</th>
-                  <th>Status</th>
-                  <th>Last update</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
+          {inProgress.length > 0 && (
+            <section aria-labelledby="progress-heading">
+              <h2 id="progress-heading" className="mb-4 text-xl font-semibold text-foreground">
+                In progress
+              </h2>
+              <ul className="space-y-4">
                 {inProgress.map((a) => (
-                  <tr key={a.id}>
-                    <td className="font-medium text-navy-900">{a.centerName || "(untitled)"}</td>
-                    <td>{a.licenseType}</td>
-                    <td><StatusBadge status={a.status} /></td>
-                    <td className="text-slate-500">{fmtRelative(a.updatedAt)}</td>
-                    <td className="text-right">
+                  <li key={a.id} className="card">
+                    <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-lg font-semibold text-foreground">{a.centerName || "Untitled"}</h3>
+                          <StatusBadge status={a.status} />
+                        </div>
+                        <p className="mt-1 flex flex-col gap-y-0.5 text-base text-muted sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2">
+                          <span>{licenceTypeLabel(a.licenseType)}</span>
+                          <span aria-hidden="true" className="hidden sm:inline">·</span>
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="h-4 w-4" aria-hidden="true" />
+                            {a.city}
+                            {a.region ? `, Region ${a.region.number}` : ""}
+                          </span>
+                          <span aria-hidden="true" className="hidden sm:inline">·</span>
+                          <span>Updated {fmtRelative(a.updatedAt)}</span>
+                        </p>
+                      </div>
                       <Link
                         href={`/applicant/applications/${a.id}`}
-                        className="inline-flex items-center gap-1 text-sm font-semibold text-navy-900 hover:underline"
+                        className="btn-outline h-12 w-full shrink-0 sm:w-auto"
                       >
-                        Open <ChevronRight className="h-4 w-4" />
+                        Open
+                        <ChevronRight className="h-5 w-5" aria-hidden="true" />
                       </Link>
-                    </td>
-                  </tr>
+                    </div>
+                    <div className="px-5 py-5 sm:px-6">
+                      <ProgressTrack status={a.status} />
+                    </div>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+              </ul>
+            </section>
+          )}
 
-      {/* Completed */}
-      {completed.length > 0 && (
-        <section>
-          <h2 className="text-lg font-bold mb-3">Completed</h2>
-          <div className="card overflow-hidden">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Facility</th>
-                  <th>Type</th>
-                  <th>Outcome</th>
-                  <th>License #</th>
-                  <th>Issued</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {completed.map((a) => (
-                  <tr key={a.id}>
-                    <td className="font-medium text-navy-900">{a.centerName}</td>
-                    <td>{a.licenseType}</td>
-                    <td><StatusBadge status={a.status} /></td>
-                    <td className="font-mono text-xs">{a.license?.licenseNumber || "—"}</td>
-                    <td className="text-slate-500">{fmtDate(a.license?.issuedAt)}</td>
-                    <td className="text-right">
-                      <Link
-                        href={`/applicant/applications/${a.id}`}
-                        className="inline-flex items-center gap-1 text-sm font-semibold text-navy-900 hover:underline"
-                      >
-                        View <ChevronRight className="h-4 w-4" />
-                      </Link>
-                    </td>
-                  </tr>
+          {decided.length > 0 && (
+            <section aria-labelledby="decided-heading">
+              <h2 id="decided-heading" className="mb-4 text-xl font-semibold text-foreground">
+                Licences and decisions
+              </h2>
+              <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                {decided.map((a) => (
+                  <li key={a.id} className="min-w-0">
+                    <Link
+                      href={`/applicant/applications/${a.id}`}
+                      className="card group flex h-full flex-col gap-3 p-5 transition-[border-color,box-shadow] duration-150 hover:border-primary hover:shadow-md sm:p-6"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-lg font-semibold text-foreground">{a.centerName}</h3>
+                        <StatusBadge status={a.status} />
+                      </div>
+                      <p className="text-base text-muted">
+                        {licenceTypeLabel(a.licenseType)}
+                        {a.region ? ` · Region ${a.region.number}` : ""}
+                      </p>
+                      {a.license && (
+                        <dl className="mt-auto grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 border-t border-line pt-3 text-base">
+                          <dt className="text-muted">Licence</dt>
+                          <dd className="truncate text-right font-mono text-foreground">{a.license.licenseNumber}</dd>
+                          <dt className="text-muted">Expires</dt>
+                          <dd className="text-right text-foreground">{fmtDate(a.license.expiresAt)}</dd>
+                        </dl>
+                      )}
+                    </Link>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+              </ul>
+            </section>
+          )}
+        </>
       )}
-    </div>
-  );
-}
-
-function Step({
-  icon,
-  title,
-  body,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  body: string;
-}) {
-  return (
-    <div className="bg-white p-4">
-      <div className="text-slate-700">{icon}</div>
-      <div className="font-semibold text-navy-900 mt-2">{title}</div>
-      <div className="text-xs text-slate-600 mt-1">{body}</div>
-    </div>
-  );
-}
-
-function Kpi({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: number;
-  tone: "info" | "success" | "neutral";
-}) {
-  const colors = {
-    info: "text-sky-700 bg-sky-50 border-sky-200",
-    success: "text-emerald-700 bg-emerald-50 border-emerald-200",
-    neutral: "text-slate-700 bg-white border-slate-200",
-  };
-  return (
-    <div className={`rounded-lg border p-4 ${colors[tone]}`}>
-      <div className="text-xs uppercase tracking-wider font-semibold opacity-80">{label}</div>
-      <div className="text-3xl font-bold mt-1">{value}</div>
     </div>
   );
 }
