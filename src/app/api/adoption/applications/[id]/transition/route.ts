@@ -1,0 +1,63 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/db";
+import { staffCaseGuard } from "@/lib/adoption";
+import { canTransitionCase, isAdoptionStatus, isEndpointOnly, type AdoptionStatus } from "@/lib/adoption-statuses";
+import { audit, networkContext } from "@/lib/compliance/audit";
+
+const Schema = z.object({ toStatus: z.string(), note: z.string().trim().max(1000).optional() });
+
+// Generic status change by a CPA officer (own region) or admin. Board
+// decisions and court orders have their own endpoints.
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+  const g = await staffCaseGuard(params.id);
+  if (!g.ok) return g.response;
+  const { session, app } = g;
+
+  const parsed = Schema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success || !isAdoptionStatus(parsed.data.toStatus)) {
+    return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+  }
+  const from = app.status as AdoptionStatus;
+  const to: AdoptionStatus = parsed.data.toStatus;
+  if (!canTransitionCase(app.type, from, to)) {
+    return NextResponse.json({ error: "That step is not allowed from the current stage" }, { status: 400 });
+  }
+  if (isEndpointOnly(app.type, from, to)) {
+    return NextResponse.json({ error: "Record the Board decision or court order instead" }, { status: 400 });
+  }
+  const needsHomeStudy = (app.type === "FOSTER" && from === "ASSESSMENT" && to === "APPROVED") || to === "BOARD_REVIEW";
+  if (needsHomeStudy && app.homeStudies.length === 0) {
+    return NextResponse.json({ error: "Record the home study first" }, { status: 400 });
+  }
+  if ((to === "REJECTED" || to === "CLOSED") && !parsed.data.note) {
+    return NextResponse.json({ error: "Give a reason" }, { status: 400 });
+  }
+
+  await prisma.adoptionApplication.update({
+    where: { id: app.id },
+    data: {
+      status: to,
+      ...(from === "SUBMITTED" && !app.assignedOfficerId ? { assignedOfficerId: session.userId } : {}),
+      ...(["APPROVED", "REJECTED", "APPROVED_CARER"].includes(to) ? { decidedAt: new Date() } : {}),
+      events: {
+        create: { eventType: "STATUS_CHANGE", fromStatus: from, toStatus: to, note: parsed.data.note, actorId: session.userId },
+      },
+    },
+  });
+
+  await audit({
+    action: "DECISION",
+    resourceType: "AdoptionApplication",
+    resourceId: app.id,
+    actorId: session.userId,
+    actorEmail: session.email,
+    actorRole: session.role,
+    classification: "PII",
+    before: { status: from },
+    after: { status: to },
+    ...networkContext(req),
+    frameworks: ["NIST_AU-2"],
+  });
+  return NextResponse.json({ ok: true });
+}
