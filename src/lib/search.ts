@@ -1,5 +1,5 @@
 // Server-only: imports Prisma. Public directory of licensed centres for
-// /search. Returns only public-safe fields (no owner, email or internal ids
+// /search. Returns only public-facing fields (no owner or internal ids
 // beyond the facility id used for the detail link).
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";

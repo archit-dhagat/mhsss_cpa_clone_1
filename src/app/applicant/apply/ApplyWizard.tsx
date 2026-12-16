@@ -575,7 +575,7 @@ function DocRow({
         !locked && (
           <Button variant="ghost" onClick={onClear} className="ml-auto text-brand-700" aria-label={`Remove ${label}`}>
             <X aria-hidden="true" />
-            <span className="hidden sm:inline">Remove</span>
+            Remove
           </Button>
         )
       ) : (
