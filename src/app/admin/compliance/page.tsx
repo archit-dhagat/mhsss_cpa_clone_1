@@ -21,14 +21,16 @@ import {
 
 export const dynamic = "force-dynamic";
 
+// Reference control sets kept from the original build. Which apply in
+// Guyana (e.g. data-protection law) is to be confirmed.
 const FRAMEWORK_BLURB: Record<string, string> = {
-  NIST_800_53: "Federal baseline (Rev 5) — required for all FISMA Moderate systems.",
-  FEDRAMP_MODERATE: "FedRAMP authorization to operate inside US Federal cloud.",
-  SOC2: "Trust Services Criteria attestation; required by most state CIO offices.",
-  SOX_404: "ICFR over licensure-fee revenue stream.",
-  PCI_DSS: "Card data scope — engaged only via tokenization vault.",
-  HIPAA: "Applies when child screening data flows from a covered entity.",
-  STATE_PRIVACY: "GA PIPA breach notification + DSAR rights.",
+  NIST_800_53: "Security control catalogue used as the baseline.",
+  FEDRAMP_MODERATE: "Cloud hosting controls (reference set).",
+  SOC2: "Service organisation controls (reference set).",
+  SOX_404: "Controls over licence-fee revenue.",
+  PCI_DSS: "Card payments, handled by a payment provider.",
+  HIPAA: "Health information handling (reference set).",
+  STATE_PRIVACY: "Data protection: breach notice and access requests (law to confirm).",
 };
 
 export default async function ComplianceHome() {
@@ -62,13 +64,9 @@ export default async function ComplianceHome() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold flex items-center gap-2">
-          <ShieldCheck className="h-7 w-7 text-accent-500" /> Compliance &amp; Security
+          <ShieldCheck className="h-7 w-7 text-accent-500" /> Security and audit
         </h1>
-        <p className="text-slate-600 mt-1">
-          Placeholders and control hooks across FedRAMP / NIST 800-53 / SOC 2 / SOX 404 / PCI DSS /
-          HIPAA / state privacy.  Every framework rolls up live from the catalog in{" "}
-          <code className="bg-slate-100 px-1 rounded">lib/compliance/controls.ts</code>.
-        </p>
+        <p className="text-slate-600 mt-1">Security controls, audit trail and data protection.</p>
       </div>
 
       {/* KPIs */}

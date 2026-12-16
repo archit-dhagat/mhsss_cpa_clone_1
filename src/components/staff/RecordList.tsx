@@ -12,7 +12,17 @@ export interface RecordRow {
 }
 
 /** Read-only record list: a table from 768px, stacked cards below. Server-safe. */
-export function RecordList({ columns, rows, empty }: { columns: string[]; rows: RecordRow[]; empty: string }) {
+export function RecordList({
+  columns,
+  rows,
+  empty,
+  titleHeader = "Centre",
+}: {
+  columns: string[];
+  rows: RecordRow[];
+  empty: string;
+  titleHeader?: string;
+}) {
   if (rows.length === 0) return <EmptyState title={empty} />;
   return (
     <>
@@ -20,7 +30,7 @@ export function RecordList({ columns, rows, empty }: { columns: string[]; rows: 
         <table className="table">
           <thead>
             <tr>
-              <th>Centre</th>
+              <th>{titleHeader}</th>
               {columns.map((c) => (
                 <th key={c}>{c}</th>
               ))}
