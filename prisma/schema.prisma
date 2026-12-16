@@ -1,0 +1,954 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────── Tenancy (state) ───────────────
+model Tenant {
+  id           String   @id @default(cuid())
+  code         String   @unique // e.g. "GA", "FL"
+  name         String           // "Georgia"
+  agencyName   String           // "Bright from the Start: Georgia DECAL"
+  brandColor   String   @default("#0a2a4e")
+  createdAt    DateTime @default(now())
+
+  // Demo: only one active tenant for now, but the model is in place.
+  configEntries     StateConfig[]
+  learningStandards LearningStandard[]
+}
+
+model StateConfig {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  domain    String   // FEE | RATIO | INCOME_THRESHOLD | RULE | QR_THRESHOLD | …
+  key       String
+  value     String   // JSON-encoded
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, domain, key])
+}
+
+// ─────────────── Users & Auth ───────────────
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String   // APPLICANT | REGULATOR | ADMIN | INSPECTOR | PARENT
+  createdAt    DateTime @default(now())
+
+  applications        Application[]  @relation("ApplicationApplicant")
+  reviewedApplications Application[] @relation("ApplicationReviewer")
+  inspectionsAssigned Inspection[]
+  facilitiesOwned     Facility[]
+  events              ApplicationEvent[]
+
+  // Background check (as a subject)
+  backgroundChecks    BackgroundCheck[]
+
+  // CAPS — parent side
+  capsApplications    CapsApplication[] @relation("CapsApplicant")
+
+  // Adverse actions (as reviewer/issuer)
+  adverseActionsIssued AdverseAction[] @relation("AAIssuer")
+}
+
+// ─────────────── Facility (Provider) ───────────────
+model Facility {
+  id           String   @id @default(cuid())
+  name         String
+  licenseType  String   // CCLC | FCCLH
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  state        String
+  zip          String
+  county       String
+  capacity     Int      @default(0)
+  ages         String   // e.g. "Infant, Toddler, Preschool"
+  phone        String?
+  email        String?
+  status       String   @default("PENDING") // PENDING | ACTIVE | CLOSED | SUSPENDED
+  ownerId      String
+  owner        User     @relation(fields: [ownerId], references: [id])
+  createdAt    DateTime @default(now())
+
+  // Quality Rated state
+  qrStarLevel  Int?     // 0-3 stars; null if not rated
+  qrLastRatedAt DateTime?
+  acceptsCaps  Boolean  @default(false)
+
+  applications Application[]
+  licenses     License[]
+  preKSites    PreKSite[]
+  qrPortfolios QualityPortfolio[]
+  capsScholarships CapsScholarship[]
+  capsPayments     CapsPayment[]
+  adverseActions   AdverseAction[]
+  staff            Staff[]
+}
+
+// ─────────────── Application ───────────────
+model Application {
+  id              String   @id @default(cuid())
+  applicantId     String
+  applicant       User     @relation("ApplicationApplicant", fields: [applicantId], references: [id])
+
+  facilityId      String?
+  facility        Facility? @relation(fields: [facilityId], references: [id])
+
+  licenseType     String   // CCLC | FCCLH
+  status          String   @default("DRAFT")
+
+  centerName       String
+  addressLine1     String
+  addressLine2     String?
+  city             String
+  state            String
+  zip              String
+  county           String
+  ownershipType    String?
+  proposedCapacity Int      @default(0)
+  proposedAges     String   @default("")
+  hoursOfOperation String?
+  daysOfOperation  String?
+  contactPhone     String?
+  contactEmail     String?
+
+  reviewerId       String?
+  reviewer         User?    @relation("ApplicationReviewer", fields: [reviewerId], references: [id])
+  reviewerNotes    String?
+
+  submittedAt      DateTime?
+  decidedAt        DateTime?
+  feeAmount        Float?
+  feePaidAt        DateTime?
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  documents   Document[]
+  events      ApplicationEvent[]
+  inspections Inspection[]
+  license     License?
+}
+
+model ApplicationEvent {
+  id            String   @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  eventType     String
+  fromStatus    String?
+  toStatus      String?
+  note          String?
+  actorId       String?
+  actor         User?    @relation(fields: [actorId], references: [id])
+  createdAt     DateTime @default(now())
+}
+
+model Document {
+  id            String   @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  kind          String
+  fileName      String
+  sizeBytes     Int      @default(0)
+  status        String   @default("PENDING")
+  reviewerNote  String?
+  uploadedAt    DateTime @default(now())
+}
+
+// ─────────────── Inspection ───────────────
+model Inspection {
+  id              String   @id @default(cuid())
+  applicationId   String
+  application     Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  inspectorId     String?
+  inspector       User?    @relation(fields: [inspectorId], references: [id])
+  scheduledFor    DateTime
+  completedAt     DateTime?
+  outcome         String?
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  findings InspectionFinding[]
+}
+
+model InspectionFinding {
+  id            String   @id @default(cuid())
+  inspectionId  String
+  inspection    Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  indicatorCode String
+  description   String
+  severity      String
+  correctable   Boolean  @default(true)
+  status        String   @default("OPEN")
+  createdAt     DateTime @default(now())
+}
+
+// ─────────────── License ───────────────
+model License {
+  id            String   @id @default(cuid())
+  facilityId    String
+  facility      Facility @relation(fields: [facilityId], references: [id])
+  applicationId String   @unique
+  application   Application @relation(fields: [applicationId], references: [id])
+  licenseNumber String   @unique
+  licenseType   String
+  status        String   @default("ACTIVE")
+  capacity      Int
+  issuedAt      DateTime @default(now())
+  expiresAt     DateTime
+  feeAmount     Float
+  feePaidAt     DateTime?
+  createdAt     DateTime @default(now())
+}
+
+// ─────────────── Background Checks ───────────────
+model BackgroundCheck {
+  id              String   @id @default(cuid())
+  subjectId       String   // the User undergoing the check
+  subject         User     @relation(fields: [subjectId], references: [id])
+  facilityId      String?  // facility employing the subject (optional)
+  applicantType   String   // DIRECTOR | EMPLOYEE | PROVISIONAL | RESIDENT_17PLUS | VOLUNTEER | STUDENT | CONTRACTOR
+  ueid            String?  // Livescan UEID
+  vendor          String   @default("IDEMIA")
+  status          String   @default("APPLICATION_SUBMITTED")
+  // APPLICATION_SUBMITTED | DIRECTOR_APPROVAL_PENDING | LIVESCAN_SCHEDULED |
+  // BIOMETRICS_CAPTURED | SEARCHES_IN_PROGRESS | DETERMINATION_NATIONAL |
+  // DETERMINATION_COMPREHENSIVE | UNSATISFACTORY | APPEAL_FILED | EXPIRED
+  determinationType String?  // NATIONAL | COMPREHENSIVE
+  outcome         String?  // SATISFACTORY | UNSATISFACTORY
+  appliedAt       DateTime @default(now())
+  fingerprintedAt DateTime?
+  decidedAt       DateTime?
+  expiresAt       DateTime?
+  reasonCode      String?  // disqualifying-crimes engine output
+  reasonText      String?
+  appealEligible  Boolean? // mitigable vs. lifetime
+  notes           String?
+  events          BackgroundCheckEvent[]
+}
+
+model BackgroundCheckEvent {
+  id                String   @id @default(cuid())
+  backgroundCheckId String
+  backgroundCheck   BackgroundCheck @relation(fields: [backgroundCheckId], references: [id], onDelete: Cascade)
+  eventType         String
+  note              String?
+  createdAt         DateTime @default(now())
+}
+
+// ─────────────── Adverse Actions / Enforcement ───────────────
+model AdverseAction {
+  id            String   @id @default(cuid())
+  facilityId    String
+  facility      Facility @relation(fields: [facilityId], references: [id])
+  issuerId      String?
+  issuer        User?    @relation("AAIssuer", fields: [issuerId], references: [id])
+  caseNumber    String   @unique
+  category      String   // PREVENTION | INTERMEDIATE | CLOSURE
+  actionType    String   // CITATION | FORMAL_NOTICE | OFFICE_CONFERENCE | FINE | RESTRICTED_LICENSE | SHORT_SUSPENSION | LONG_SUSPENSION | REVOCATION | EMERGENCY_CLOSURE
+  violationClass String  // A | B | C | D
+  historyLevel  String   // I | II | III | IV
+  status        String   @default("INITIATED")
+  // INITIATED | NOTICE_ISSUED | RESPONSE_PENDING | OFFICE_CONFERENCE | APPEAL_PENDING | RESOLVED_UPHELD | RESOLVED_OVERTURNED | RESOLVED_SETTLED | CLOSED
+  fineAmount    Float?
+  fineDueAt     DateTime?
+  finePaidAt    DateTime?
+  appealFiledAt DateTime?
+  hearingScheduledAt DateTime?
+  hearingOutcome String?
+  resolvedAt    DateTime?
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  findings AdverseActionFinding[]
+}
+
+model AdverseActionFinding {
+  id              String   @id @default(cuid())
+  adverseActionId String
+  adverseAction   AdverseAction @relation(fields: [adverseActionId], references: [id], onDelete: Cascade)
+  ruleCode        String   // e.g. ".11" (Discipline) or ".32(1)(a)"
+  description     String
+  severity        String   // A | B | C | D
+}
+
+// ─────────────── CAPS Subsidy ───────────────
+model CapsApplication {
+  id            String   @id @default(cuid())
+  applicantId   String
+  applicant     User     @relation("CapsApplicant", fields: [applicantId], references: [id])
+  caseNumber    String   @unique
+  status        String   @default("DRAFT")
+  // DRAFT | SUBMITTED | UNDER_REVIEW | DOCS_REQUESTED | APPROVED | DENIED | WITHDRAWN | CLOSED
+  // Eligibility inputs
+  householdSize Int      @default(1)
+  monthlyIncome Float    @default(0)
+  smiPercent    Float    @default(0)  // computed
+  activityType  String?  // EMPLOYMENT | EDUCATION | TRAINING | JOB_SEARCH | NONE
+  activityHoursPerWeek Int @default(0)
+  priorityGroup String?  // CPS | DFCS_CUSTODY | DV | DISABILITY | PREK | TANF | DISASTER | HOMELESS | VLI | GRG | MINOR_PARENT | STUDENT_PARENT | NEED_TO_PROTECT
+  county        String?
+  citizenshipVerified Boolean @default(false)
+  immunizationVerified Boolean @default(false)
+
+  // Decision
+  reviewerNotes String?
+  submittedAt   DateTime?
+  decidedAt     DateTime?
+  certifiedUntil DateTime?
+  familyFeeMonthly Float?
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  children      CapsChild[]
+  scholarships  CapsScholarship[]
+}
+
+model CapsChild {
+  id              String   @id @default(cuid())
+  applicationId   String
+  application     CapsApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  firstName       String
+  lastName        String
+  dateOfBirth     DateTime
+  ageGroup        String   // INFANT | TODDLER | PRESCHOOL | SCHOOL_AGE
+  hasDisability   Boolean  @default(false)
+}
+
+model CapsScholarship {
+  id            String   @id @default(cuid())
+  applicationId String
+  application   CapsApplication @relation(fields: [applicationId], references: [id])
+  childId       String   // CapsChild id (informal — keep loose)
+  childName     String
+  facilityId    String?
+  facility      Facility? @relation(fields: [facilityId], references: [id])
+  scheduleType  String   // FULL_TIME | PART_TIME | BEFORE_AFTER
+  weeklyRate    Float
+  qrUpliftPct   Float    @default(0)
+  effectiveAt   DateTime
+  endsAt        DateTime
+  status        String   @default("ACTIVE")  // ACTIVE | SUSPENDED | CLOSED
+}
+
+model CapsAttendance {
+  id            String   @id @default(cuid())
+  scholarshipId String
+  date          DateTime
+  status        String   // PRESENT | ABSENT | EXCUSED | HOLIDAY
+  hoursAttended Float    @default(0)
+}
+
+model CapsPayment {
+  id            String   @id @default(cuid())
+  facilityId    String
+  facility      Facility @relation(fields: [facilityId], references: [id])
+  periodStart   DateTime
+  periodEnd     DateTime
+  totalChildren Int
+  totalDaysAttended Int
+  amount        Float
+  status        String   @default("PENDING") // PENDING | PROCESSED | PAID
+  paidAt        DateTime?
+  createdAt     DateTime @default(now())
+}
+
+// ─────────────── Pre-K ───────────────
+model PreKSite {
+  id            String   @id @default(cuid())
+  facilityId    String
+  facility      Facility @relation(fields: [facilityId], references: [id])
+  siteName      String
+  status        String   @default("APPROVED") // APPLIED | APPROVED | ACTIVE | PROBATION | TERMINATED
+  fundingType   String   @default("LOTTERY")
+  classCount    Int      @default(0)
+  perPupilGrant Float    @default(7500)
+  createdAt     DateTime @default(now())
+
+  classes              PreKClass[]
+  curriculumAdoptions  CurriculumAdoption[]
+  improvementPlans     ImprovementPlan[]
+}
+
+model PreKClass {
+  id           String   @id @default(cuid())
+  siteId       String
+  site         PreKSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  className    String
+  enrollment   Int
+  capacity     Int      @default(20)
+  leadTeacher  String
+  assistantTeacher String?
+  scheduleNote String?  // e.g. "M-F 8:00 AM – 2:30 PM"
+  hoursPerDay  Float    @default(6.5)
+  daysPerYear  Int      @default(180)
+
+  assignments     ClassAssignment[]
+  ratioSnapshots  RatioSnapshot[]
+  screenings      ChildScreening[]
+  observations    ClassroomObservation[]
+}
+
+// ─────────────── Quality Rated ───────────────
+model QualityPortfolio {
+  id            String   @id @default(cuid())
+  facilityId    String
+  facility      Facility @relation(fields: [facilityId], references: [id])
+  status        String   @default("DRAFT") // DRAFT | SUBMITTED | UNDER_REVIEW | OBSERVATION_SCHEDULED | RATED | EXPIRED
+  submittedAt   DateTime?
+  totalScore    Int?     // 0-45
+  starLevel     Int?     // 0-3
+  ratedAt       DateTime?
+  expiresAt     DateTime?
+  // Per-standard scores (each 0-9)
+  s1QualScore   Int?
+  s2HealthScore Int?
+  s3FamilyScore Int?
+  s4TeachScore  Int?
+  s5RatiosScore Int?
+  // Observation
+  ersTool       String?
+  ersAvgScore   Float?
+  ersObservedAt DateTime?
+}
+
+// ─────────────── Federal Reporting ───────────────
+model ReportSnapshot {
+  id            String   @id @default(cuid())
+  reportType    String   // CCDBG_PERFORMANCE | ACF_700 | NIEER_YEARBOOK | PDG_B5_NARRATIVE | CCDBG_QUALITY_SET_ASIDE | HEAD_START_COLLAB
+  periodLabel   String
+  generatedAt   DateTime @default(now())
+  metricsJson   String   // free-form JSON payload of computed metrics
+}
+
+// ════════════════════════════════════════════════════════════════════
+//   NIEER READINESS ENGINE (Phase A + B + C)
+//   Maps directly to the 10 NIEER quality benchmarks used in the
+//   annual State of Preschool Yearbook.  Every benchmark becomes
+//   queryable evidence, every gap becomes a workflow, every flip
+//   produces a real-time score change visible to regulators and
+//   federal grant reviewers.
+// ════════════════════════════════════════════════════════════════════
+
+// ─────────────── Staff & Credentials (B3, B4, B5) ───────────────
+model Staff {
+  id           String   @id @default(cuid())
+  facilityId   String
+  facility     Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  firstName    String
+  lastName     String
+  role         String   // LEAD | ASSISTANT | DIRECTOR | FLOATER | COACH
+  email        String?
+  hireDate     DateTime @default(now())
+  status       String   @default("ACTIVE") // ACTIVE | INACTIVE | TERMINATED
+  createdAt    DateTime @default(now())
+
+  credentials      Credential[]
+  pdRecords        PdRecord[]
+  pdPlans          PdPlan[]
+  coachingSessions CoachingSession[] @relation("CoachingSubject")
+  coachingGiven    CoachingSession[] @relation("CoachingCoach")
+  classAssignments ClassAssignment[]
+}
+
+model Credential {
+  id           String   @id @default(cuid())
+  staffId      String
+  staff        Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  type         String   // BA | MA | EDD | ASSOCIATES | CDA | TCC | OTHER
+  field        String?  // ECE | CHILD_DEV | ELEM_ED | SPED | OTHER
+  institution  String
+  awardedOn    DateTime
+  verifiedAt   DateTime?
+  verifiedBy   String?
+  evidenceUrl  String?
+  createdAt    DateTime @default(now())
+}
+
+// ─────────────── Professional Development & Coaching (B6) ───────────────
+model PdRecord {
+  id           String   @id @default(cuid())
+  staffId      String
+  staff        Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  topic        String
+  hours        Float
+  occurredOn   DateTime
+  providerOrg  String
+  attestedBy   String?
+  evidenceUrl  String?
+  createdAt    DateTime @default(now())
+}
+
+model PdPlan {
+  id           String   @id @default(cuid())
+  staffId      String
+  staff        Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  planYear     Int
+  goalsJson    String   // individualized growth goals (JSON array of {goal, dueOn, status})
+  signedBy     String?  // supervisor name or id
+  signedAt     DateTime?
+  createdAt    DateTime @default(now())
+}
+
+model CoachingSession {
+  id           String   @id @default(cuid())
+  staffId      String
+  staff        Staff    @relation("CoachingSubject", fields: [staffId], references: [id], onDelete: Cascade)
+  coachId      String
+  coach        Staff    @relation("CoachingCoach", fields: [coachId], references: [id])
+  occurredOn   DateTime
+  focus        String   // CLASS domain or curriculum element
+  feedbackJson String   // structured notes / action items
+  followUpOn   DateTime?
+  createdAt    DateTime @default(now())
+}
+
+// ─────────────── Curriculum (B2) ───────────────
+model Curriculum {
+  id              String   @id @default(cuid())
+  name            String
+  publisher       String
+  approvedByState Boolean  @default(false)
+  approvalDate    DateTime?
+  taResourcesJson String?  // training & ongoing-TA pointers
+  createdAt       DateTime @default(now())
+
+  adoptions CurriculumAdoption[]
+}
+
+model CurriculumAdoption {
+  id                  String   @id @default(cuid())
+  siteId              String
+  site                PreKSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  curriculumId        String
+  curriculum          Curriculum @relation(fields: [curriculumId], references: [id])
+  adoptedOn           DateTime
+  trainingHoursLogged Float    @default(0)
+  taContactHoursYtd   Float    @default(0)  // ongoing technical-assistance hours
+  createdAt           DateTime @default(now())
+}
+
+// ─────────────── Early Learning & Development Standards (B1) ───────────────
+model LearningStandard {
+  id           String   @id @default(cuid())
+  tenantId     String
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  domain       String   // LANGUAGE | LITERACY | MATH | SCIENCE | SOCEMO | PHYSICAL | ARTS | APPROACHES_TO_LEARNING
+  ageBand      String   // INFANT | TODDLER | PRESCHOOL_3 | PRE_K_4 | KINDERGARTEN
+  code         String
+  description  String
+  createdAt    DateTime @default(now())
+
+  @@unique([tenantId, code, ageBand])
+}
+
+// ─────────────── Class Roster + Ratio Snapshot (B7, B8) ───────────────
+model ClassAssignment {
+  id          String   @id @default(cuid())
+  classId     String
+  class       PreKClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  staffId     String
+  staff       Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  role        String   // LEAD | ASSISTANT
+  effectiveOn DateTime @default(now())
+  endedOn     DateTime?
+}
+
+model RatioSnapshot {
+  id              String   @id @default(cuid())
+  classId         String
+  class           PreKClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  date            DateTime
+  childrenPresent Int
+  staffPresent    Int
+  ratio           Float    // computed = childrenPresent / staffPresent
+  exceededAt      DateTime? // set when ratio > 10 or class > 20
+  createdAt       DateTime @default(now())
+}
+
+// ─────────────── Child Screening & Referral (B9) ───────────────
+model ChildScreening {
+  id               String   @id @default(cuid())
+  classId          String?  // optional link to enrolled class
+  class            PreKClass? @relation(fields: [classId], references: [id])
+  childFirstName   String
+  childLastName    String
+  childDob         DateTime
+  type             String   // VISION | HEARING | DENTAL | DEVELOPMENTAL | HEALTH | LEAD | BMI
+  tool             String   // ASQ-3 | ASQ:SE-2 | Snellen | OAE | …
+  performedOn      DateTime
+  result           String   // PASS | REFER | DECLINED | INVALID
+  referralStatus   String?  // PENDING | COMPLETED | LOST_TO_FOLLOWUP
+  referralProvider String?
+  closedOn         DateTime?
+  notes            String?
+  createdAt        DateTime @default(now())
+}
+
+// ─────────────── CQI: Classroom Observations (B10) ───────────────
+model ClassroomObservation {
+  id               String   @id @default(cuid())
+  classId          String
+  class            PreKClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  observerName     String
+  tool             String   // CLASS | ECERS-3 | ITERS-3 | FCCERS-R
+  observedOn       DateTime
+  domainScoresJson String   // e.g. {"EMOTIONAL_SUPPORT":5.2,"CLASSROOM_ORG":4.8,"INSTRUCTIONAL_SUPPORT":3.4}
+  overallScore     Float
+  cycleId          String?  // links pre/post for an improvement cycle
+  createdAt        DateTime @default(now())
+
+  improvementPlan  ImprovementPlan?
+}
+
+model ImprovementPlan {
+  id                   String   @id @default(cuid())
+  siteId               String
+  site                 PreKSite @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  triggeredByObsId     String?  @unique
+  triggeredByObs       ClassroomObservation? @relation(fields: [triggeredByObsId], references: [id])
+  goalsJson            String   // [{focus, action, dueOn, status}]
+  status               String   @default("ACTIVE") // ACTIVE | CLOSED | EXPIRED
+  closedOn             DateTime?
+  outcomeJson          String?
+  createdAt            DateTime @default(now())
+}
+
+// ─────────────── Benchmark Framework + Scored Assessments ───────────────
+model NieerBenchmark {
+  code         String   @id          // B1_ELDS, B2_CURRICULUM, B3_TEACHER_BA, …
+  name         String
+  category     String                 // STANDARDS | STAFF | STRUCTURE | SUPPORTS
+  shortLabel   String                 // 1-3 word UI label
+  description  String
+  rubricJson   String                 // thresholds + evidence rules
+  yearbookYear Int      @default(2024)
+}
+
+model NieerAssessment {
+  id           String   @id @default(cuid())
+  scopeType    String                 // CLASS | SITE | FACILITY | STATE
+  scopeId      String                 // PreKClass.id | PreKSite.id | Facility.id | tenantId
+  periodLabel  String                 // "2025-2026"
+  totalMet     Int      @default(0)   // 0-10
+  partialCount Int      @default(0)
+  scoreJson    String                 // { B1_ELDS:"MET", B6_PD:"PARTIAL", ... }
+  evidenceJson String                 // pointers to records that proved each
+  computedAt   DateTime @default(now())
+  computedBy   String?                // user id or "SYSTEM"
+}
+
+// ════════════════════════════════════════════════════════════════════
+//   COMPLIANCE & SECURITY SCAFFOLDING
+//
+//   These models are *placeholders* — the structural hooks every
+//   federal/state/financial framework expects to find when an auditor
+//   shows up.  Each table maps to one or more requirements:
+//
+//     - FedRAMP Moderate Baseline (NIST 800-53 Rev 5)
+//     - SOC 2 Type II (Trust Services Criteria 2017)
+//     - SOX Section 404 (ICFR — for licensure-fee revenue stream)
+//     - PCI DSS 4.0 (only applies if real card data ever flows in)
+//     - HIPAA / 45 CFR §164 (if any health screening PHI is stored)
+//     - State Privacy Acts (GA Personal Identity Protection Act, etc.)
+//
+//   Real implementations replace the in-database stubs with calls to
+//   external systems: KMS for keys, a SIEM for audit, a PCI vault for
+//   tokenization, GRC tooling for control evidence, etc.  See
+//   src/lib/compliance/* for the application-side helpers.
+// ════════════════════════════════════════════════════════════════════
+
+// ─────────────── Immutable audit log ─────────────────────────────────
+//
+// Every privileged read/write to confidential/PII/PCI data MUST emit
+// one AuditLog row.  In production this table is append-only with a
+// nightly sink to immutable cold storage (S3 Object Lock / Azure Blob
+// immutability + WORM).  Maps to:
+//   - NIST 800-53 AU-2, AU-3, AU-6, AU-9, AU-11
+//   - SOC 2 CC7.2, CC7.3
+//   - SOX 404 (general IT controls)
+//   - PCI DSS 10.x
+//
+model AuditLog {
+  id             String   @id @default(cuid())
+  occurredAt     DateTime @default(now())
+  actorId        String?
+  actorEmail     String?
+  actorRole      String?
+  action         String   // LOGIN | LOGOUT | READ | WRITE | DECISION | EXPORT | …
+  resourceType   String   // Application | Facility | Document | License | CapsApplication | …
+  resourceId     String?
+  outcome        String   @default("SUCCESS") // SUCCESS | DENIED | ERROR
+  severity       String   @default("INFO")    // INFO | WARN | CRITICAL
+  classification String   @default("INTERNAL")// PUBLIC | INTERNAL | CONFIDENTIAL | PII | PCI | PHI | FTI | CJI
+  ipAddress      String?
+  userAgent      String?
+  // Optional structured before/after for state-changing actions; never
+  // contains raw PII — values are masked by src/lib/compliance/pii.ts
+  beforeJson     String?
+  afterJson      String?
+  // Free-form context the route wants the auditor to see
+  contextJson    String?
+  // Framework tags for fast cross-cutting queries (NIST AU-6 review)
+  frameworks     String   @default("") // comma-separated: "NIST_AU-2,SOC2_CC7.2,SOX_404"
+  // Tamper-evidence: HMAC chain over (prevHash + this row)
+  prevHash       String?
+  thisHash       String?
+}
+
+// ─────────────── Data classification & inventory ─────────────────────
+//
+// The data map an auditor will demand on Day 1.  Each row tags a
+// (table, field) tuple with its sensitivity class and the legal basis
+// for processing it.  Used to drive masking, retention, and DSAR
+// (Data Subject Access Request) flows.  Maps to:
+//   - NIST 800-53 RA-2, PM-5, SI-12
+//   - SOC 2 CC1.3 (data inventory)
+//   - GDPR / state privacy DSAR support
+//
+model DataClassification {
+  id              String   @id @default(cuid())
+  table           String
+  field           String
+  category        String   // PUBLIC | INTERNAL | CONFIDENTIAL | PII | PCI | PHI | FTI | CJI
+  legalBasis      String   // CONSENT | CONTRACT | LEGAL_OBLIGATION | LEGITIMATE_INTEREST
+  retentionDays   Int?
+  encryptionMode  String   @default("AT_REST_DB") // NONE | AT_REST_DB | KMS | TOKENIZED | EXTERNAL_VAULT
+  maskingRule     String?  // "first1+lastN" | "domain" | "redact" | "none"
+  reviewedAt      DateTime?
+  reviewedBy      String?
+  notes           String?
+
+  @@unique([table, field])
+}
+
+// ─────────────── Retention policy registry ───────────────────────────
+//
+// NIST 800-53 SI-12, SOC 2 CC6.5, SOX e-records, plus state record
+// retention schedules.  A daily job (placeholder — never run in demo)
+// reads these rows and purges or anonymizes expired records.
+//
+model RetentionPolicy {
+  id              String   @id @default(cuid())
+  resourceType    String   @unique // "Document" | "AuditLog" | "BackgroundCheck" | …
+  retentionDays   Int                 // e.g. 2555 = 7 yrs for licensure
+  disposition     String   @default("ANONYMIZE") // ANONYMIZE | DELETE | ARCHIVE
+  legalCitation   String?  // e.g. "GA RR 591-1-1-.46"
+  approvedBy      String?
+  approvedAt      DateTime?
+  notes           String?
+}
+
+// ─────────────── Compliance control catalog ──────────────────────────
+//
+// One row per control we care about, across every framework.  The
+// implementationStatus drives the /admin/compliance dashboard so an
+// auditor (or a federal grant reviewer) can see exactly how we map.
+//
+model ComplianceControl {
+  id                   String   @id @default(cuid())
+  framework            String   // NIST_800_53 | SOC2 | SOX_404 | PCI_DSS | FEDRAMP_MODERATE | HIPAA | STATE_PRIVACY
+  controlCode          String   // "AC-2", "CC6.1", "Req-3.4", "164.312(a)(1)"
+  family               String?  // "Access Control", "Logical Access", …
+  title                String
+  description          String
+  implementationStatus String   @default("PLACEHOLDER")
+  // PLACEHOLDER | NOT_APPLICABLE | PLANNED | IMPLEMENTED | INHERITED | COMPENSATING
+  inheritedFrom        String?  // e.g. "AWS GovCloud", "Azure US Gov"
+  evidenceUrl          String?  // pointer to control evidence in GRC tool
+  ownerEmail           String?
+  reviewedAt           DateTime?
+  reviewedBy           String?
+  notes                String?
+
+  @@unique([framework, controlCode])
+}
+
+// ─────────────── Plan of Action & Milestones (FedRAMP POA&M) ─────────
+//
+// Required for FedRAMP authorization and continuous monitoring; also
+// satisfies SOC 2 CC7.1 risk-tracking and SOX deficiency remediation.
+//
+model Poam {
+  id              String   @id @default(cuid())
+  poamNumber      String   @unique
+  title           String
+  weaknessDescription String
+  controlCode     String?  // links back to ComplianceControl.controlCode
+  severity        String   // CRITICAL | HIGH | MODERATE | LOW
+  status          String   @default("OPEN")
+  // OPEN | IN_PROGRESS | DELAYED | RISK_ACCEPTED | CLOSED
+  pointOfContact  String?
+  identifiedAt    DateTime @default(now())
+  targetCloseAt   DateTime?
+  closedAt        DateTime?
+  closureEvidence String?
+  riskAcceptance  String?
+}
+
+// ─────────────── Security incident register ──────────────────────────
+//
+// FedRAMP IR-6 incident reporting (US-CERT within 1 hr for CAT-1),
+// SOC 2 CC7.4, breach-notification deadlines under state laws.
+//
+model SecurityIncident {
+  id              String   @id @default(cuid())
+  caseNumber      String   @unique
+  detectedAt      DateTime @default(now())
+  reportedAt      DateTime?
+  closedAt        DateTime?
+  severity        String   // CAT_0 | CAT_1 | CAT_2 | CAT_3 | CAT_4 | CAT_5 | CAT_6
+  category        String   // PHISHING | MALWARE | UNAUTH_ACCESS | DATA_EXFIL | RANSOMWARE | INSIDER | …
+  status          String   @default("DETECTED") // DETECTED | CONTAINED | ERADICATED | RECOVERED | POST_MORTEM | CLOSED
+  affectedSystems String?
+  affectedRecordsCount Int? // count of PII/PCI records potentially exposed
+  classification  String   @default("INTERNAL") // see DataClassification.category
+  reportedToCisa  Boolean  @default(false)
+  reportedToState Boolean  @default(false)
+  rootCause       String?
+  containmentNotes String?
+  lessonsLearned  String?
+  poamId          String?  // optional link to a POA&M for remediation
+}
+
+// ─────────────── Third-party vendor / subprocessor register ──────────
+//
+// SOC 2 CC9.2, FedRAMP SA-9, GDPR Art. 28, PCI DSS 12.8.  Every
+// processor of regulated data must have a current attestation on file.
+//
+model VendorAssessment {
+  id              String   @id @default(cuid())
+  vendorName      String
+  service         String   // "IDEMIA Livescan", "AWS GovCloud", "Twilio SMS", …
+  dataSharedCategories String // comma-separated DataClassification.category values
+  attestationType String?  // SOC2_T2 | FEDRAMP_MODERATE | ISO_27001 | PCI_DSS_AOC | HIPAA_BAA
+  attestationOn   DateTime?
+  attestationExpiresOn DateTime?
+  baaSigned       Boolean  @default(false)
+  dpaSigned       Boolean  @default(false)
+  riskRating      String   @default("MODERATE") // LOW | MODERATE | HIGH
+  evidenceUrl     String?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ─────────────── Quarterly access reviews ────────────────────────────
+//
+// SOX 404 access reviews + NIST AC-2(j) account review.  Each row is
+// one reviewer's certification for one user/role/system tuple.
+//
+model AccessReview {
+  id              String   @id @default(cuid())
+  periodLabel     String   // "2026-Q1"
+  subjectUserId   String
+  systemScope     String   // "Aegis Regulator Console", "Prisma DB", …
+  roleAtReview    String
+  reviewerEmail   String
+  decision        String   // RETAIN | REVOKE | MODIFY | LEAVE
+  decidedAt       DateTime @default(now())
+  notes           String?
+}
+
+// ─────────────── Consent / DSAR (data-subject request) tracking ──────
+//
+// Right-to-know / right-to-delete plumbing.  GA Personal Identity
+// Protection Act (O.C.G.A. § 10-1-911), GDPR Art. 15-17, CCPA §1798.
+//
+model ConsentRecord {
+  id              String   @id @default(cuid())
+  subjectId       String   // User.id or external subject id
+  purpose         String   // "applicant_data_processing" | "marketing" | …
+  granted         Boolean
+  grantedAt       DateTime?
+  revokedAt       DateTime?
+  legalBasis      String   // CONSENT | CONTRACT | LEGAL_OBLIGATION | LEGITIMATE_INTEREST
+  notes           String?
+}
+
+model DataSubjectRequest {
+  id              String   @id @default(cuid())
+  caseNumber      String   @unique
+  subjectId       String
+  requestType     String   // ACCESS | DELETE | CORRECT | EXPORT | RESTRICT
+  status          String   @default("OPEN")
+  // OPEN | VERIFYING | IN_PROGRESS | FULFILLED | REJECTED | EXTENDED
+  receivedAt      DateTime @default(now())
+  dueBy           DateTime?
+  fulfilledAt     DateTime?
+  fulfillmentNotes String?
+}
+
+// ─────────────── Encryption key & rotation ledger ────────────────────
+//
+// Placeholder ledger for KMS-managed keys.  In production the row's
+// keyMaterialRef is the KMS ARN/URI — never the key itself.  Maps to
+// NIST SC-12/SC-13, PCI DSS 3.5/3.6, SOC 2 CC6.7.
+//
+model EncryptionKey {
+  id              String   @id @default(cuid())
+  alias           String   @unique // "aegis-pii-prod-2026"
+  keyMaterialRef  String   // "arn:aws-us-gov:kms:..." or "azkv://..."
+  algorithm       String   @default("AES_256_GCM")
+  purpose         String   // PII | PCI | PHI | DATABASE | BACKUP
+  state           String   @default("ACTIVE") // ACTIVE | DISABLED | DESTROYED
+  createdAt       DateTime @default(now())
+  rotatedAt       DateTime?
+  nextRotationAt  DateTime?
+}
+
+// ─────────────── SOX change-management & SoD ─────────────────────────
+//
+// Any code/config change that touches financial-reporting paths
+// (licensure fees, payments) needs an approval record on file.  This
+// is the on-ramp; production lives in your ticketing/CD system.
+//
+model ChangeRequest {
+  id              String   @id @default(cuid())
+  ticketNumber    String   @unique
+  title           String
+  category        String   // FEATURE | BUGFIX | CONFIG | EMERGENCY | DATA_FIX
+  scopeFinancial  Boolean  @default(false)  // touches SOX scope?
+  scopePci        Boolean  @default(false)
+  scopePii        Boolean  @default(false)
+  requestedBy     String
+  approvedBy      String?  // separation of duties — different from requestedBy
+  approvedAt      DateTime?
+  deployedBy      String?  // again, different from requestedBy
+  deployedAt      DateTime?
+  rollbackPlan    String?
+  testEvidenceUrl String?
+  status          String   @default("DRAFT") // DRAFT | REVIEW | APPROVED | DEPLOYED | ROLLED_BACK | CLOSED
+  createdAt       DateTime @default(now())
+}
+
+// ─────────────── PCI tokenization stub ───────────────────────────────
+//
+// IMPORTANT: real PAN/CVV data MUST NEVER reach this database.
+// Production flow: front-end iframe → Stripe Gov / Paypoint vault →
+// token returned to our API → we store ONLY the token below.  This
+// model exists so the placeholder code in lib/compliance/pci.ts has a
+// landing zone the first time the team flips the integration on.
+//
+model PaymentToken {
+  id              String   @id @default(cuid())
+  token           String   @unique
+  vault           String   // "STRIPE_GOV" | "PAYPOINT" | "WORLDPAY_GOV"
+  cardBrand       String?  // VISA | MC | AMEX | DISC
+  last4           String?
+  expiryMonth     Int?
+  expiryYear      Int?
+  ownerEmail      String?
+  createdAt       DateTime @default(now())
+  revokedAt       DateTime?
+}

@@ -1,0 +1,26 @@
+node_modules
+.next
+.next-build
+out
+*.log
+.DS_Store
+prisma/*.db
+prisma/*.db-journal
+# Environment / secrets — never commit
+.env
+.env.*
+!.env.example
+.vercel
+next-env.d.ts
+
+# Local-only notes / credentials for demo evaluators — never commit
+.local/
+SAMPLE_ACCOUNTS.md
+sample-accounts.md
+sample-accounts.txt
+
+# graphify knowledge graph (regenerated locally; see CLAUDE.md)
+graphify-out/
+
+# Claude Code machine-local settings (absolute paths)
+.claude/settings.local.json
