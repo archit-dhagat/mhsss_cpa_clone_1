@@ -42,6 +42,7 @@ const RESOURCE_LABEL: Record<string, string> = {
   AdoptionNote: "Adoption note",
   ChildReferral: "Referral",
   ProtectionCase: "Protection case",
+  Inspection: "Assessment",
 };
 
 export default async function AuditLogPage() {

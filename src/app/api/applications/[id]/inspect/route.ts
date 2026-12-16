@@ -6,8 +6,8 @@ import { canAccessRegion } from "@/lib/scope";
 import { fmtDateTime } from "@/lib/format";
 
 const Schema = z.object({
-  scheduledFor: z.string().min(1),
-  inspectorId: z.string().optional(),
+  scheduledFor: z.string().min(1).max(40),
+  inspectorId: z.string().max(64).optional(),
 });
 
 const SCHEDULABLE_FROM = ["REGISTERED", "COMPLIANCE_NOTICE", "PROVISIONAL"];
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   }
 
   const next = "ASSESSMENT_SCHEDULED";
-  await prisma.$transaction([
+  const [inspection] = await prisma.$transaction([
     prisma.inspection.create({
       data: { applicationId: app.id, inspectorId, scheduledFor: when },
     }),
@@ -76,5 +76,5 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     }),
   ]);
 
-  return NextResponse.json({ ok: true, inspectorId });
+  return NextResponse.json({ ok: true, inspectorId, inspectionId: inspection.id });
 }

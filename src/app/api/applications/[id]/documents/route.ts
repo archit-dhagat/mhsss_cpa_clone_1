@@ -6,9 +6,9 @@ import { findDoc } from "@/lib/documents";
 import { canAccessRegion } from "@/lib/scope";
 
 const Schema = z.object({
-  kind: z.string(),
-  fileName: z.string().min(1),
-  sizeBytes: z.number().int().nonnegative().default(0),
+  kind: z.string().max(40),
+  fileName: z.string().trim().min(1).max(200),
+  sizeBytes: z.number().int().nonnegative().max(50 * 1024 * 1024).default(0),
 });
 
 // Provider uploads to their own application; a CPA officer in the

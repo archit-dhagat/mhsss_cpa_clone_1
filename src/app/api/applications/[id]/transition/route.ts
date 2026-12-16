@@ -8,8 +8,8 @@ import { applyStatusSideEffects, openExternalChecks } from "@/lib/licensing";
 import { audit, networkContext } from "@/lib/compliance/audit";
 
 const Schema = z.object({
-  toStatus: z.string(),
-  note: z.string().optional(),
+  toStatus: z.string().max(40),
+  note: z.string().max(2000).optional(),
   claimAsReviewer: z.boolean().optional(),
 });
 

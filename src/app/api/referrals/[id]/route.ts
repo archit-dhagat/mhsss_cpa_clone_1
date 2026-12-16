@@ -7,7 +7,7 @@ import { centreTypesFor } from "@/lib/referrals";
 import { audit, networkContext } from "@/lib/compliance/audit";
 
 const Schema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("place"), facilityId: z.string().min(1) }),
+  z.object({ action: z.literal("place"), facilityId: z.string().min(1).max(64) }),
   z.object({ action: z.literal("close"), note: z.string().trim().min(1).max(2000) }),
 ]);
 
@@ -35,7 +35,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         regionId: ref.regionId,
         status: "ACTIVE",
         licenseType: { in: centreTypesFor(ref.careType) },
-        licenses: { some: { status: "ACTIVE" } },
+        // Current licence only: active and not past its expiry date.
+        licenses: { some: { status: "ACTIVE", expiresAt: { gt: new Date() } } },
       },
       select: { id: true, name: true },
     });

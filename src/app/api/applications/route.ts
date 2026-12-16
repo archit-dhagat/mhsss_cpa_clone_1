@@ -6,23 +6,23 @@ import { findRegion, normaliseLicenceType, parseRegion } from "@/lib/guyana";
 
 const Schema = z.object({
   // DAY_CARE | NIGHT_CARE | HOME_BASED (legacy CCLC / FCCLH are mapped)
-  licenseType: z.string().min(1),
-  centerName: z.string().min(1),
-  addressLine1: z.string().min(1),
-  addressLine2: z.string().optional().default(""),
-  city: z.string().min(1),
+  licenseType: z.string().min(1).max(40),
+  centerName: z.string().min(1).max(160),
+  addressLine1: z.string().min(1).max(200),
+  addressLine2: z.string().max(200).optional().default(""),
+  city: z.string().min(1).max(120),
   // Region: explicit id ("R4"), or parsed from the legacy county/state text.
-  regionId: z.string().optional(),
-  state: z.string().optional().default(""),
-  zip: z.string().optional().default(""),
-  county: z.string().optional().default(""),
-  ownershipType: z.string().optional(),
-  proposedCapacity: z.number().int().positive(),
-  proposedAges: z.string().optional().default(""),
-  hoursOfOperation: z.string().optional(),
-  daysOfOperation: z.string().optional(),
-  contactPhone: z.string().optional(),
-  contactEmail: z.string().optional(),
+  regionId: z.string().max(8).optional(),
+  state: z.string().max(80).optional().default(""),
+  zip: z.string().max(20).optional().default(""),
+  county: z.string().max(80).optional().default(""),
+  ownershipType: z.string().max(40).optional(),
+  proposedCapacity: z.number().int().positive().max(1000),
+  proposedAges: z.string().max(200).optional().default(""),
+  hoursOfOperation: z.string().max(80).optional(),
+  daysOfOperation: z.string().max(80).optional(),
+  contactPhone: z.string().max(40).optional(),
+  contactEmail: z.string().max(160).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const parsed = Schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", issues: parsed.error.format() }, { status: 400 });
+    return NextResponse.json({ error: "Invalid input", issues: parsed.error.flatten().fieldErrors }, { status: 400 });
   }
   const d = parsed.data;
 
