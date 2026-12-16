@@ -224,7 +224,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
             <BrandMark variant="agency" size="sm" className="hidden xl:inline-flex" />
           </Link>
 
-          <span className="ml-1 hidden shrink-0 items-center rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-sm font-medium text-brand-800 xl:inline-flex">
+          <span className="ml-1 hidden shrink-0 items-center rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-sm font-medium text-brand-800 2xl:inline-flex">
             {brandLine}
           </span>
 
