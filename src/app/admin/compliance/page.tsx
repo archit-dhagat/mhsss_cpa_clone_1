@@ -56,7 +56,7 @@ export default async function ComplianceHome() {
             const r = rollup.get(a)!;
             return {
               id: a,
-              href: `/admin/compliance/area/${a}`,
+              href: `/admin/compliance/${a.toLowerCase().replace(/_/g, "-")}`,
               title: FRAMEWORK_LABEL[a],
               subtitle: `${r.total} controls`,
               cells: [String(r.IMPLEMENTED ?? 0), String(r.PLACEHOLDER ?? 0), String(r.PLANNED ?? 0)],

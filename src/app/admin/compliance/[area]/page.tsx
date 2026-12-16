@@ -10,20 +10,22 @@ import {
   isControlArea,
   type ImplementationStatus,
 } from "@/lib/compliance/controls";
-import { SubPageHeader } from "../../_lib/SubPage";
+import { SubPageHeader } from "../_lib/SubPage";
 
 export const dynamic = "force-dynamic";
 
-export default async function ControlAreaPage({ params }: { params: { code: string } }) {
-  if (!isControlArea(params.code)) notFound();
+// URL slug "data-protection" ↔ area code "DATA_PROTECTION".
+export default async function ControlAreaPage({ params }: { params: { area: string } }) {
+  const code = params.area.toUpperCase().replace(/-/g, "_");
+  if (!isControlArea(code)) notFound();
   const controls = await prisma.complianceControl.findMany({
-    where: { framework: params.code },
+    where: { framework: code },
     orderBy: { controlCode: "asc" },
   });
 
   return (
     <div className="space-y-6">
-      <SubPageHeader title={FRAMEWORK_LABEL[params.code]} />
+      <SubPageHeader title={FRAMEWORK_LABEL[code]} />
       <RecordList
         titleHeader="Control"
         empty="No controls recorded"
