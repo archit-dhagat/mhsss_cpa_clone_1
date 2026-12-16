@@ -51,13 +51,15 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (isEndpointOnlyTransition(from, to)) {
     const where =
       to === "LICENSED" || to === "PROVISIONAL"
-        ? "POST /api/applications/[id]/issue"
+        ? "Issue licence"
         : to === "ASSESSMENT_SCHEDULED"
-        ? "POST /api/applications/[id]/inspect"
+        ? "Schedule assessment"
         : to === "SUBMITTED"
-        ? "POST /api/applications/[id]/submit"
-        : "POST /api/inspections/[id]";
-    return NextResponse.json({ error: `${from} → ${to} must go through ${where}` }, { status: 400 });
+        ? "Submit application"
+        : "Record assessment outcome";
+    return NextResponse.json(
+      { error: `To move to "${APP_STATUS_LABEL[to]}", use "${where}".` },
+      { status: 400 });
   }
   if (to === "REGISTERED") {
     const checks = app.externalChecks;

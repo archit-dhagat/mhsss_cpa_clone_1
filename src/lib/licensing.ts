@@ -6,7 +6,7 @@ import { prisma } from "./db";
 import { getConfigNumber, getLicenceFee } from "./config";
 import { fmtMoney, formatLicenceNumber } from "./format";
 import { LICENCE_TYPE_CODE, findRegion, normaliseLicenceType } from "./guyana";
-import type { AppStatus } from "./statuses";
+import { APP_STATUS_LABEL, humanStatus, type AppStatus } from "./statuses";
 
 type Tx = Prisma.TransactionClient;
 
@@ -23,7 +23,7 @@ export class LicensingError extends Error {
  */
 export async function nextLicenceSequence(tx: Tx, licenseType: string, regionId: string): Promise<number> {
   const t = normaliseLicenceType(licenseType);
-  if (!t) throw new LicensingError(`Unknown licence type ${licenseType}`, 400);
+  if (!t) throw new LicensingError("Unknown licence type", 400);
   const typeCode = LICENCE_TYPE_CODE[t];
   const id = `${typeCode}-${regionId}`;
   const rows = await tx.$queryRaw<{ lastValue: number }[]>`
@@ -84,7 +84,9 @@ export async function issueLicence(
     kind === "FULL" ? ["ASSESSMENT_COMPLETE"] : ["ASSESSMENT_COMPLETE", "COMPLIANCE_NOTICE"];
   if (!allowedFrom.includes(app.status as AppStatus)) {
     throw new LicensingError(
-      `A ${kind === "FULL" ? "licence" : "provisional licence"} can only be issued from ${allowedFrom.join(" or ")} (current: ${app.status})`,
+      `A ${kind === "FULL" ? "licence" : "provisional licence"} can only be issued at ${allowedFrom
+        .map((st) => `"${APP_STATUS_LABEL[st]}"`)
+        .join(" or ")}. This application is "${APP_STATUS_LABEL[app.status as AppStatus] ?? humanStatus(app.status)}".`,
       400
     );
   }
