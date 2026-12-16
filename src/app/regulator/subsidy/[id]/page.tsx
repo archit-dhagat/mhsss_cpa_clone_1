@@ -4,7 +4,7 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { cn } from "@/lib/cn";
 import { fmtMoney } from "@/lib/format";
-import { effectiveStatus, eligibilityChecklist, stageIndex, SUBSIDY_RULES, SUBSIDY_STAGES } from "@/lib/subsidy";
+import { effectiveStatus, eligibilityChecklist, isRenewalDue, stageIndex, SUBSIDY_RULES, SUBSIDY_STAGES } from "@/lib/subsidy";
 import { canDecideCase, getSubsidyTerms, loadScopedCase } from "@/lib/subsidy-server";
 import { Card, CardContent } from "@/components/ui/card";
 import { InfoTip } from "@/components/ui/InfoTip";
@@ -34,8 +34,9 @@ export default async function OfficerCasePage({ params }: { params: { id: string
     children: c.children,
     documents: c.documents,
     centreLicensed: !!c.chosenFacility && c.chosenFacility.status === "ACTIVE" && c.chosenFacility.licenses.length > 0,
-    // Only an award running past this case's decision matters; a renewal follows on.
-    otherActiveAward: others.some((o) => effectiveStatus(o, now) === "APPROVED") && status !== "APPROVED",
+    // An award inside its renewal window doesn't block: the renewal starts when it ends.
+    otherActiveAward:
+      status !== "APPROVED" && others.some((o) => effectiveStatus(o, now) === "APPROVED" && !isRenewalDue(o, now)),
   });
   const passed = checklist.filter((i) => i.ok).length;
 
@@ -53,7 +54,7 @@ export default async function OfficerCasePage({ params }: { params: { id: string
         <StageTracker stages={SUBSIDY_STAGES} currentIndex={stageIndex(status)} failed={status === "DECLINED"} failedLabel="Declined" />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-4">
           <AwardPanel c={c} status={status} letterHref={`/regulator/subsidy/${c.id}/letter`} perChildIfApproved={terms.perChild} />
           <ParentSection c={c} showEmail />
@@ -62,7 +63,7 @@ export default async function OfficerCasePage({ params }: { params: { id: string
           <DocumentsSection c={c} />
         </div>
 
-        <div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+        <div className="space-y-4 xl:sticky xl:top-4 xl:self-start">
           <Card>
             <CardContent className="space-y-3">
               <h2 className="flex items-center gap-2 text-lg font-semibold">

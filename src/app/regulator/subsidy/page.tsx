@@ -105,8 +105,8 @@ export default async function OfficerSubsidyQueue({
         <StatTile label="Declined" value={counts[3]} tone="danger" href={tile("DECLINED")} />
       </div>
 
-      <form method="get" className="card grid grid-cols-1 gap-3 p-4 sm:p-5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end">
-        <div>
+      <form method="get" className="card grid grid-cols-1 gap-3 p-4 sm:p-5 md:grid-cols-2 md:items-end xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <div className="md:col-span-2 xl:col-span-1">
           <label htmlFor="q" className="label">
             Search
           </label>
@@ -142,7 +142,7 @@ export default async function OfficerSubsidyQueue({
               ))}
           </select>
         </div>
-        <Button type="submit" className="w-full md:w-auto">
+        <Button type="submit" className="w-full md:col-span-2 xl:col-span-1 xl:w-auto">
           <Search aria-hidden="true" /> Filter
         </Button>
       </form>
@@ -151,11 +151,11 @@ export default async function OfficerSubsidyQueue({
         <EmptyState icon={<Inbox />} title="No cases" />
       ) : (
         <>
-          {/* Phones: stacked cards */}
-          <ul className="space-y-3 md:hidden">
+          {/* Phones and tablets: cards */}
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:hidden">
             {rows.map((c) => (
               <li key={c.id}>
-                <Link href={`/regulator/subsidy/${c.id}`} className="card block p-4 hover:border-line-strong">
+                <Link href={`/regulator/subsidy/${c.id}`} className="card block h-full p-4 hover:border-line-strong">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate text-lg font-semibold text-foreground">{c.applicant.name}</p>
@@ -174,8 +174,8 @@ export default async function OfficerSubsidyQueue({
             ))}
           </ul>
 
-          {/* Tablets and up: table */}
-          <div className="card hidden md:block">
+          {/* Wide screens: table */}
+          <div className="card relative hidden xl:block">
             <table className="table">
               <thead>
                 <tr>

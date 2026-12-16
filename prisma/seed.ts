@@ -614,18 +614,18 @@ async function main() {
   // First award has ended; the current one ends in about 10 days (renewal due).
   await subsidyCase({
     parentId: parent.id, caseNumber: "CPA-SUB-2026-000412", status: "ENDED", centre: sunrise, centreRegion: "R4",
-    phone: "+592 600 1234", employer: "Demerara Distillers", job: "Packing supervisor", hours: 40,
+    phone: "+592 600 1234", employer: "Riverside Packaging", job: "Packing supervisor", hours: 40,
     children: lewisKids, submittedAgo: 200, reviewAgo: 196, decidedAgo: 192, decidedBy: regulator.id, periodStartAgo: 192,
   });
   await subsidyCase({
     parentId: parent.id, caseNumber: "CPA-SUB-2026-001234", status: "APPROVED", centre: sunrise, centreRegion: "R4",
-    phone: "+592 600 1234", employer: "Demerara Distillers", job: "Packing supervisor", hours: 40,
+    phone: "+592 600 1234", employer: "Riverside Packaging", job: "Packing supervisor", hours: 40,
     children: lewisKids, submittedAgo: 88, reviewAgo: 86, decidedAgo: 82, decidedBy: regulator.id, periodStartAgo: 82,
   });
   // Region 4 queue (Sunrise)
   await subsidyCase({
     parentId: parent2.id, caseNumber: "CPA-SUB-2026-001801", status: "SUBMITTED", centre: sunrise, centreRegion: "R4",
-    phone: "+592 611 4402", employer: "Guyana Power and Light", job: "Meter reader", hours: 40,
+    phone: "+592 611 4402", employer: "Eastside Electrical Services", job: "Electrician", hours: 40,
     children: [{ firstName: "Hana", lastName: "Singh", dob: yearsAgo(1.5) }], submittedAgo: 2,
   });
   await subsidyCase({
@@ -647,19 +647,19 @@ async function main() {
   // Other regions (not visible to the Region 4 officer)
   await subsidyCase({
     parentId: natasha.id, caseNumber: "CPA-SUB-2026-001815", status: "SUBMITTED", centre: acorn, centreRegion: "R5",
-    phone: "+592 644 2201", employer: "Mahaica Rice Mill", job: "Bookkeeper", hours: 40,
+    phone: "+592 644 2201", employer: "Coastal Rice Traders", job: "Bookkeeper", hours: 40,
     children: [{ firstName: "Zayn", lastName: "Ali", dob: yearsAgo(2) }], submittedAgo: 1,
   });
   await subsidyCase({
     parentId: joel.id, caseNumber: "CPA-SUB-2026-001702", status: "DECLINED", centre: bartica, centreRegion: "R7",
-    phone: "+592 655 3390", employer: "Bartica Boat Works", job: "Mechanic", hours: 45,
+    phone: "+592 655 3390", employer: "Riverbank Boat Repairs", job: "Mechanic", hours: 45,
     children: [{ firstName: "Leah", lastName: "Williams", dob: yearsAgo(4) }],
     submittedAgo: 25, reviewAgo: 22, decidedAgo: 21, decidedBy: officer2.id, noProofOfWork: true,
     declineReason: "Job letter not provided.",
   });
   await subsidyCase({
     parentId: priya.id, caseNumber: "CPA-SUB-2026-001520", status: "APPROVED", centre: hillside, centreRegion: "R1",
-    phone: "+592 666 1145", employer: "Mabaruma Regional Hospital", job: "Nurse", hours: 40,
+    phone: "+592 666 1145", employer: "Northwest Health Clinic", job: "Nurse", hours: 40,
     children: [
       { firstName: "Arjun", lastName: "Ramsaroop", dob: yearsAgo(5) },
       { firstName: "Divya", lastName: "Ramsaroop", dob: yearsAgo(3) },
@@ -667,6 +667,7 @@ async function main() {
     ],
     submittedAgo: 40, reviewAgo: 38, decidedAgo: 35, decidedBy: officer2.id, periodStartAgo: 35,
   });
+  console.log("  ✓ Subsidy parents (5 more, 16 users in all)");
   // ══ end Phase 5 subsidy cases ══
 
   const monthAgo = (n: number) => {

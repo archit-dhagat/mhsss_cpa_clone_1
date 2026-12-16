@@ -13,10 +13,9 @@ import {
   effectiveStatus,
   isOpen,
   isRenewalDue,
-  SUBSIDY_AMOUNT_PER_CHILD_GYD,
-  SUBSIDY_PERIOD_MONTHS,
   SUBSIDY_RULES,
 } from "@/lib/subsidy";
+import { getSubsidyTerms } from "@/lib/subsidy-server";
 
 export default async function ParentHome() {
   const session = (await getSession())!;
@@ -27,6 +26,7 @@ export default async function ParentHome() {
     include: CASE_CARD_INCLUDE,
   });
 
+  const terms = await getSubsidyTerms();
   const now = new Date();
   const mayApply = session.role === "PARENT" && canApply(cases, now);
   // The case that matters now: waiting for a decision, else the running award, else the latest.
@@ -60,7 +60,7 @@ export default async function ParentHome() {
                 </h2>
               </div>
               <p className="tabular text-xl font-semibold text-foreground">
-                {fmtMoney(SUBSIDY_AMOUNT_PER_CHILD_GYD)} per child · {SUBSIDY_PERIOD_MONTHS} months
+                {fmtMoney(terms.perChild)} per child · {terms.months} months
               </p>
               <Button asChild size="lg" className="w-full sm:w-auto sm:self-start">
                 <Link href="/parent/subsidy/apply">

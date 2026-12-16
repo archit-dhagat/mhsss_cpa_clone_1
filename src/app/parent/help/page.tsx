@@ -3,11 +3,13 @@ import { ArrowRight, HandCoins, Search } from "lucide-react";
 import { fmtMoney } from "@/lib/format";
 import { Card, CardContent } from "@/components/ui/card";
 import { InfoTip } from "@/components/ui/InfoTip";
-import { SUBSIDY_AMOUNT_PER_CHILD_GYD, SUBSIDY_DOC_LABEL, SUBSIDY_PERIOD_MONTHS } from "@/lib/subsidy";
+import { SUBSIDY_DOC_LABEL } from "@/lib/subsidy";
+import { getSubsidyTerms } from "@/lib/subsidy-server";
 
 // Facts only: what the portal itself does. Contact details and legal process
 // are not shown until the agency supplies them.
-export default function ParentHelpPage() {
+export default async function ParentHelpPage() {
+  const terms = await getSubsidyTerms();
   return (
     <div className="space-y-6">
       <h1 className="text-display-sm">Help</h1>
@@ -19,7 +21,7 @@ export default function ParentHelpPage() {
               <HandCoins className="h-5 w-5 text-gold-700" aria-hidden="true" /> Childcare subsidy
             </h2>
             <p className="tabular text-lg">
-              {fmtMoney(SUBSIDY_AMOUNT_PER_CHILD_GYD)} per child · {SUBSIDY_PERIOD_MONTHS} months
+              {fmtMoney(terms.perChild)} per child · {terms.months} months
             </p>
             <Link
               href="/parent/subsidy/apply"
