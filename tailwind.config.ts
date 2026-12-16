@@ -14,7 +14,7 @@ import type { Config } from "tailwindcss";
  * `bg-white`, `text-navy-900` ...) stays legible without `dark:` classes.
  *
  * Legacy palette names used across the existing pages are aliased:
- *   slate -> ink (neutral)     navy -> brand (green)    accent -> gold
+ *   slate -> ink (neutral)     navy -> brand (green)    accent -> gold (CPA orange)
  *   emerald -> success         amber -> warning         red -> danger
  *   sky / indigo -> info
  */
@@ -77,7 +77,7 @@ const config: Config = {
         primary: { DEFAULT: v("primary"), hover: v("primary-hover"), fg: v("primary-fg") },
         masthead: { DEFAULT: v("masthead"), fg: v("masthead-fg"), line: v("masthead-line") },
         focus: v("ring"),
-        // literal white that never flips (overlays on the green masthead / hero)
+        // literal white that never flips (text on the deep green footer, logo plates)
         paper: "rgb(255 255 255 / <alpha-value>)",
       },
       // `bg-white` means "card surface" throughout the legacy pages.

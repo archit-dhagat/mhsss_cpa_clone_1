@@ -10,9 +10,11 @@ export interface BrandMarkProps {
    * `product` - "Childcare Portal" over a short agency line (tight spaces, mobile).
    */
   variant?: "agency" | "product";
-  /** `inverse` for the green masthead / hero; `default` for light surfaces. */
+  /** `inverse` for the deep green footer; `default` for light surfaces (plated in the dark theme). */
   tone?: "default" | "inverse";
   size?: "sm" | "md" | "lg";
+  /** Title only, no sub-line (narrow phone headers). */
+  compact?: boolean;
   className?: string;
 }
 
@@ -26,7 +28,7 @@ const SIZES = {
  * Brand lockup. Renders the supplied artwork from `public/brand/` when it
  * exists; otherwise a typographic wordmark. It never draws a crest.
  */
-export function BrandMark({ variant = "agency", tone = "default", size = "md", className }: BrandMarkProps) {
+export function BrandMark({ variant = "agency", tone = "default", size = "md", compact = false, className }: BrandMarkProps) {
   const { logo, logoReversed, ministryLogo } = useBrandAssets();
   const s = SIZES[size];
   const inverse = tone === "inverse";
@@ -41,13 +43,13 @@ export function BrandMark({ variant = "agency", tone = "default", size = "md", c
   const needsPlate = inverse && !logoReversed && !!logo;
 
   return (
-    <span className={cn("inline-flex min-w-0 max-w-full items-center gap-3", className)}>
+    <span className={cn("inline-flex min-w-0 max-w-full items-center", compact ? "gap-2" : "gap-3", className)}>
       {artwork && ministryLogo ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={ministryLogo}
           alt={BRAND.ministry}
-          className={cn(s.logo, "hidden w-auto shrink-0 sm:block", inverse && "rounded-full bg-white p-0.5")}
+          className={cn(s.logo, "hidden w-auto shrink-0 sm:block", inverse ? "rounded-full bg-paper p-0.5" : "mix-blend-multiply dark:rounded-full dark:bg-paper dark:p-0.5 dark:mix-blend-normal")}
         />
       ) : null}
       {artwork ? (
@@ -55,19 +57,18 @@ export function BrandMark({ variant = "agency", tone = "default", size = "md", c
         <img
           src={artwork}
           alt={BRAND.agency}
-          className={cn(s.logo, "w-auto shrink-0", needsPlate && "rounded-md bg-white px-1.5 py-1")}
+          className={cn(s.logo, "w-auto shrink-0", needsPlate ? "rounded-md bg-paper px-1.5 py-1" : !inverse && "mix-blend-multiply dark:rounded-md dark:bg-paper dark:px-1.5 dark:py-1 dark:mix-blend-normal")}
         />
       ) : (
         <span
           aria-hidden="true"
-          className={cn(s.bar, "w-[3px] shrink-0 rounded-full", inverse ? "bg-gold-400" : "bg-brand-600")}
-          style={inverse ? { backgroundColor: "rgb(var(--flag-gold))" } : undefined}
+          className={cn(s.bar, "w-[3px] shrink-0 rounded-full", inverse ? "bg-gold-500" : "bg-brand-600")}
         />
       )}
       <span className="flex min-w-0 flex-col leading-none">
         <span
           className={cn(
-            s.title,
+            compact ? "text-sm" : s.title,
             "truncate font-display font-semibold tracking-tight",
             inverse ? "text-paper" : "text-brand-900"
           )}
@@ -79,6 +80,7 @@ export function BrandMark({ variant = "agency", tone = "default", size = "md", c
           className={cn(
             s.sub,
             "mt-1 truncate font-medium tracking-[0.02em]",
+            compact && "hidden",
             inverse ? "text-paper/70" : "text-muted"
           )}
         >

@@ -6,7 +6,7 @@ import { Photo, type PhotoSource } from "@/components/ui/photo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 /**
- * Two-pane frame shared by sign-in and account creation: a solid green
+ * Two-pane frame shared by sign-in and account creation: a pale green
  * identity panel with one photograph (large screens) beside the form.
  */
 export function AuthShell({
@@ -14,7 +14,7 @@ export function AuthShell({
   photo,
   children,
 }: {
-  /** One short statement on the green panel. */
+  /** One short statement on the identity panel. */
   heading: string;
   /** Photograph shown above the statement. No text is laid over it. */
   photo?: PhotoSource;
@@ -30,18 +30,18 @@ export function AuthShell({
       </a>
 
       {/* Identity panel */}
-      <aside className="hidden bg-masthead text-paper lg:flex lg:w-[44%] lg:max-w-[40rem] lg:flex-col">
+      <aside className="hidden border-r border-line bg-brand-50 lg:flex lg:w-[44%] lg:max-w-[40rem] lg:flex-col">
         <div className="flex flex-1 flex-col justify-between gap-8 p-10 xl:p-14">
-          <Link href="/" className="inline-flex min-h-[3rem] items-center self-start rounded-md focus-visible:outline-paper" aria-label="Childcare Portal home">
-            <BrandMark variant="agency" tone="inverse" size="md" />
+          <Link href="/" className="inline-flex min-h-[3rem] items-center self-start rounded-md" aria-label="Childcare Portal home">
+            <BrandMark variant="agency" size="md" />
           </Link>
           <div className="max-w-md">
             {photo && (
               <Photo photo={photo} sizes="(min-width: 1280px) 440px, 36vw" className="mb-8 aspect-[4/3] w-full" />
             )}
-            <h2 className="text-display-sm text-paper">{heading}</h2>
+            <h2 className="border-l-4 border-gold-500 pl-4 text-display-sm">{heading}</h2>
           </div>
-          <p className="text-sm text-paper/75">
+          <p className="text-sm text-muted">
             {BRAND.ministry} <span aria-hidden="true">·</span> {BRAND.country}
           </p>
         </div>

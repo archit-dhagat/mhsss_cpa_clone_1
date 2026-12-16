@@ -3,39 +3,53 @@ import { ArrowRight, Building2, HandCoins, Search } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { BRAND } from "@/components/brand/brand";
 import { SITE_CONTENT } from "@/components/brand/site-content";
+import { LandingMenu } from "@/components/landing/LandingMenu";
 import { HERO_SLIDES, MINISTER_PHOTOS, PHOTOS } from "@/components/landing/photos";
 import { REGIONS } from "@/components/landing/regions";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Photo, type PhotoSource } from "@/components/ui/photo";
 import { Slideshow } from "@/components/ui/slideshow";
+import { WaveDivider } from "@/components/ui/WaveDivider";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 /* Every explanation below sits behind an "i" button; cards carry a title only. */
+
+/* Clickable cards: border and a 1px ring of the same colour on hover and keyboard
+   focus, so the edge reads as 2px without shifting layout. */
+const CARD_HOVER_GREEN =
+  "ring-1 ring-transparent hover:border-primary hover:ring-primary focus-within:border-primary focus-within:ring-primary";
+const CARD_HOVER_ORANGE =
+  "ring-1 ring-transparent hover:border-gold-600 hover:ring-gold-600 focus-within:border-gold-600 focus-within:ring-gold-600";
 
 const TASKS = [
   {
     href: "/search",
     icon: Search,
+    tint: "bg-brand-50 text-brand-700",
+    hover: CARD_HOVER_GREEN,
     title: "Find a licensed day care",
-    info: "Check that a centre is licensed. See how many children it can take and when it was last inspected.",
   },
   {
     href: "/register?as=APPLICANT",
     icon: Building2,
+    tint: "bg-gold-50 text-gold-700",
+    hover: CARD_HOVER_ORANGE,
     title: "Licence a day care centre",
-    info: "Apply online, send your documents and follow your application until a decision is made.",
   },
   {
     href: "/register?as=PARENT",
     icon: HandCoins,
+    tint: "bg-brand-50 text-brand-700",
+    hover: CARD_HOVER_GREEN,
     title: "Apply for the childcare subsidy",
-    info: "Working parents can apply for help with the cost of day care at a licensed centre.",
   },
 ] as const;
 
 interface Audience {
   title: string;
   info: string;
+  /** Thin top rule colour, from the three brand hues. */
+  rule: string;
   photo: PhotoSource;
   primary: { href: string; label: string };
   secondary?: { href: string; label: string };
@@ -44,12 +58,14 @@ interface Audience {
 const AUDIENCES: Audience[] = [
   {
     title: "Public",
+    rule: "border-brand-500",
     info: "Anyone can look up a licensed centre. You do not need an account.",
     photo: PHOTOS.earlyChildhood,
     primary: { href: "/search", label: "Find a day care" },
   },
   {
     title: "Providers",
+    rule: "border-gold-500",
     info: "For day care centres and home-based services that are applying for a licence or renewing one.",
     photo: PHOTOS.classroomTable,
     primary: { href: "/login?role=APPLICANT", label: "Provider sign in" },
@@ -57,6 +73,7 @@ const AUDIENCES: Audience[] = [
   },
   {
     title: "Parents",
+    rule: "border-brand-500",
     info: "Apply for the childcare subsidy and see how your application is going.",
     photo: PHOTOS.reading,
     primary: { href: "/login?role=PARENT", label: "Parent sign in" },
@@ -64,6 +81,7 @@ const AUDIENCES: Audience[] = [
   },
   {
     title: "CPA staff",
+    rule: "border-gold-500",
     info: "For licensing officers and inspectors of the Childcare and Protection Agency.",
     photo: PHOTOS.staffWalking,
     primary: { href: "/login?role=REGULATOR", label: "Staff sign in" },
@@ -77,8 +95,14 @@ const STEPS = [
   { title: "Licence decision", info: "When the standards are met, your licence is issued and your centre is listed for the public." },
 ] as const;
 
+/** Public header links: the wide nav row and the small-screen menu. */
+const LANDING_LINKS = [
+  { href: "/search", label: "Find a day care" },
+  { href: "/register", label: "Create account" },
+];
+
 const NAV_LINK =
-  "rounded-md px-3 py-3 text-paper/85 transition-colors hover:bg-paper/10 hover:text-paper focus-visible:outline-paper";
+  "h-12 items-center rounded-md px-4 text-base font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800";
 
 export default function Landing() {
   const minister = SITE_CONTENT.minister;
@@ -92,61 +116,60 @@ export default function Landing() {
         Skip to main content
       </a>
 
-      <header className="bg-masthead text-paper">
-        <div className="mx-auto flex h-[4.5rem] w-full max-w-page items-center gap-3 px-4 sm:px-6 lg:px-8">
-          <Link href="/" className="flex min-h-[3rem] min-w-0 items-center rounded-md focus-visible:outline-paper" aria-label="Childcare Portal home">
-            <BrandMark variant="product" tone="inverse" size="md" className="md:hidden" />
-            <BrandMark variant="agency" tone="inverse" size="md" className="hidden md:inline-flex" />
+      <header className="relative z-10 bg-masthead text-masthead-fg shadow-sm">
+        <div className="mx-auto flex h-[4.5rem] w-full max-w-page items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
+          <Link href="/" className="flex min-h-[3rem] min-w-0 shrink items-center rounded-md" aria-label="Childcare Portal home">
+            <BrandMark variant="product" size="sm" compact className="sm:hidden" />
+            <BrandMark variant="product" size="md" className="hidden sm:inline-flex xl:hidden" />
+            <BrandMark variant="agency" size="md" className="hidden xl:inline-flex" />
           </Link>
-          <nav aria-label="Main" className="ml-auto flex shrink-0 items-center gap-1 text-base font-medium">
-            <Link href="/search" className={`hidden lg:inline-flex ${NAV_LINK}`}>
-              Find a day care
-            </Link>
-            <Link href="/register" className={`hidden sm:inline-flex ${NAV_LINK}`}>
-              Create account
-            </Link>
-            <ThemeToggle tone="inverse" className="hidden sm:inline-flex" />
-            <Link
-              href="/login"
-              className="btn ml-1 border border-paper/30 bg-transparent text-paper hover:bg-paper/10 focus-visible:outline-paper"
-            >
+          <nav aria-label="Main" className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+            {LANDING_LINKS.map((link) => (
+              <Link key={link.href} href={link.href} className={`hidden lg:inline-flex ${NAV_LINK}`}>
+                {link.label}
+              </Link>
+            ))}
+            <ThemeToggle className="hidden lg:inline-flex" />
+            <LandingMenu links={LANDING_LINKS} />
+            <Link href="/login" className="btn-primary h-12 px-3.5 sm:px-5">
               Sign in
             </Link>
           </nav>
         </div>
+        <div className="flag-rule" aria-hidden="true" />
       </header>
 
       <main id="main-content" className="flex flex-1 flex-col">
         {/* -------------------------------------------------------------- */}
         {/* Hero: one job, find a day care                                  */}
         {/* -------------------------------------------------------------- */}
-        <div className="bg-masthead text-paper">
+        <div className="bg-brand-50">
           <section
             aria-labelledby="hero-heading"
-            className="mx-auto grid w-full max-w-page grid-cols-1 items-center gap-x-14 gap-y-10 px-4 pb-10 pt-6 sm:px-6 sm:pt-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:px-8 lg:pb-14 lg:pt-10"
+            className="mx-auto grid w-full max-w-page grid-cols-1 items-center gap-x-12 gap-y-8 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:px-8"
           >
             <div className="min-w-0">
-              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-paper/75">
+              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-brand-700">
                 {BRAND.agency} <span aria-hidden="true">·</span> {BRAND.country}
               </p>
-              <h1 id="hero-heading" className="mt-4 text-display text-paper" style={{ fontVariationSettings: '"wght" 540' }}>
+              <h1 id="hero-heading" className="mt-4 max-w-xl text-display" style={{ fontVariationSettings: '"wght" 540' }}>
                 Safe, licensed childcare in{" "}
-                <span className="whitespace-nowrap" style={{ color: "rgb(var(--flag-gold))" }}>
+                <span className="whitespace-nowrap text-gold-600">
                   every region
                 </span>
                 .
               </h1>
-              <p className="mt-5 max-w-xl text-lg leading-relaxed text-paper/85 sm:text-xl">
+              <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink-700 sm:text-xl">
                 Find a licensed day care near you.
               </p>
 
-              <form action="/search" method="get" role="search" className="mt-6 flex max-w-xl flex-col gap-2.5 sm:flex-row">
+              <form action="/search" method="get" role="search" className="mt-8 flex w-full max-w-xl flex-col gap-2 sm:flex-row sm:items-stretch">
                 <label htmlFor="hero-search" className="sr-only">
                   Centre name, town or village
                 </label>
                 <div className="relative min-w-0 flex-1">
                   <Search
-                    className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[rgb(79_88_80)]"
+                    className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-600"
                     aria-hidden="true"
                   />
                   <input
@@ -156,12 +179,12 @@ export default function Landing() {
                     autoComplete="off"
                     placeholder="Centre name, town or village"
                     data-own-focus=""
-                    className="h-14 w-full rounded-lg border border-transparent bg-paper pl-12 pr-4 text-lg text-[rgb(23_27_24)] placeholder:text-[rgb(79_88_80)] focus:outline-none focus:ring-4 focus:ring-[rgb(var(--flag-gold)/0.55)]"
+                    className="h-14 w-full rounded-lg border border-line-strong bg-surface pl-12 pr-4 text-lg text-foreground shadow-xs placeholder:text-ink-600 hover:border-ink-400 focus:border-focus focus:outline-none focus:ring-4 focus:ring-focus/25"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="btn-accent h-14 shrink-0 rounded-lg px-7 text-lg font-semibold focus-visible:outline-paper"
+                  className="btn-accent h-14 w-full shrink-0 rounded-lg px-6 text-lg font-semibold sm:w-auto"
                 >
                   Find a day care
                 </button>
@@ -171,99 +194,88 @@ export default function Landing() {
             <Slideshow
               slides={HERO_SLIDES}
               label="Photographs of children and staff"
-              sizes="(min-width: 1400px) 620px, (min-width: 1024px) 44vw, (min-width: 640px) 576px, 92vw"
-              className="mx-auto w-full max-w-xl lg:max-w-none"
+              sizes="(min-width: 1500px) 760px, (min-width: 1024px) 50vw, 100vw"
+              className="w-full"
               frameClassName="aspect-[4/3] rounded-2xl"
             />
           </section>
 
           {/* The ten regions, as schematic tiles */}
-          <section aria-labelledby="regions-heading" className="border-t border-paper/15">
-            <div className="mx-auto w-full max-w-page px-4 pb-12 pt-8 sm:px-6 lg:px-8 lg:pb-14">
-              <div className="mb-4 flex items-center gap-1">
-                <h2
-                  id="regions-heading"
-                  className="font-sans text-lg font-semibold tracking-normal text-paper"
-                  style={{ fontVariationSettings: "normal" }}
-                >
-                  Choose your region
-                </h2>
-                <InfoTip label="About the regions" tone="inverse">
-                  Pick your region to see the licensed day care centres there. This is a list of Guyana&apos;s ten
-                  regions, not a map.
-                </InfoTip>
-              </div>
-              <ol className="grid grid-cols-2 gap-2.5 md:grid-cols-5">
+          <section aria-labelledby="regions-heading" className="border-t border-brand-100">
+            <div className="mx-auto w-full max-w-page px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+              <h2
+                id="regions-heading"
+                className="mb-4 font-sans text-lg font-semibold tracking-normal text-foreground"
+                style={{ fontVariationSettings: "normal" }}
+              >
+                Browse by region
+              </h2>
+              <ol className="grid grid-cols-2 gap-3 lg:grid-cols-5">
                 {REGIONS.map((region) => (
                   <li key={region.number} className="min-w-0">
                     <Link
                       href={`/search?region=${region.number}`}
-                      className="flex h-full min-h-[4.75rem] items-center gap-3 rounded-lg border border-paper/20 px-3 py-2.5 transition-colors hover:border-[rgb(var(--flag-gold))] hover:bg-paper/10 focus-visible:outline-paper"
+                      className={`group flex h-full min-h-[4.75rem] items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-xs transition-[border-color,box-shadow] duration-150 motion-reduce:transition-none ${CARD_HOVER_GREEN}`}
                     >
                       <span
                         aria-hidden="true"
-                        className="tabular w-9 shrink-0 text-center font-display text-[2rem] leading-none"
-                        style={{ color: "rgb(var(--flag-gold))", fontVariationSettings: '"wght" 500' }}
+                        className="tabular w-10 shrink-0 font-display text-[2rem] leading-none text-gold-600 transition-colors group-hover:text-gold-800 group-focus-visible:text-gold-800"
+                        style={{ fontVariationSettings: '"wght" 500' }}
                       >
                         {region.number}
                       </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-paper/75">
-                          Region {region.number}
-                        </span>
-                        <span className="mt-0.5 block text-[0.9375rem] font-semibold leading-snug text-paper">
-                          {region.name}
-                        </span>
+                      <span className="min-w-0 flex-1 text-[0.9375rem] font-semibold leading-snug text-foreground">
+                        <span className="sr-only">Region {region.number}: </span>
+                        {region.name}
                       </span>
                     </Link>
                   </li>
                 ))}
+
               </ol>
             </div>
           </section>
-          <div className="flag-rule" aria-hidden="true" />
         </div>
+        <WaveDivider from="--brand-50" to="--background" flip />
 
         {/* -------------------------------------------------------------- */}
         {/* Three things people come here to do                             */}
         {/* -------------------------------------------------------------- */}
         <section aria-labelledby="tasks-heading" className="mx-auto w-full max-w-page px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
           <h2 id="tasks-heading" className="text-display-sm">
-            What do you need to do?
+            How can we help you?
           </h2>
           <ul className="mt-7 grid grid-cols-1 gap-4 lg:grid-cols-3">
-            {TASKS.map(({ href, icon: Icon, title, info }) => (
+            {TASKS.map(({ href, icon: Icon, tint, hover, title }) => (
               <li
                 key={title}
-                className="card group relative flex min-h-[5.5rem] items-center gap-4 p-4 transition-[border-color,box-shadow] duration-200 focus-within:border-brand-400 hover:border-brand-400 hover:shadow-md sm:p-5"
+                className={`card group relative flex h-full min-h-[5.5rem] items-center gap-4 p-5 transition-[border-color,box-shadow] duration-150 hover:shadow-md motion-reduce:transition-none ${hover}`}
               >
                 <span
                   aria-hidden="true"
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-fg"
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-lg ${tint}`}
                 >
                   <Icon className="h-6 w-6" />
                 </span>
                 <h3 className="min-w-0 flex-1 text-lg leading-snug text-foreground">
-                  <Link href={href} className="rounded outline-offset-4 after:absolute after:inset-0 after:rounded-xl">
+                  <Link href={href} className="rounded outline-none after:absolute after:inset-0 after:rounded-xl">
                     {title}
                   </Link>
                 </h3>
-                <InfoTip label={`About: ${title}`} align="end" className="relative z-10">
-                  {info}
-                </InfoTip>
                 <ArrowRight
-                  className="h-5 w-5 shrink-0 text-brand-700 transition-transform duration-200 group-hover:translate-x-1"
+                  className="h-5 w-5 shrink-0 text-gold-600 transition-transform duration-150 group-focus-within:translate-x-1 group-hover:translate-x-1 motion-reduce:transition-none"
                   aria-hidden="true"
                 />
               </li>
             ))}
           </ul>
         </section>
+        <WaveDivider from="--background" to="--surface" />
 
         {/* -------------------------------------------------------------- */}
         {/* Entry points per audience                                       */}
         {/* -------------------------------------------------------------- */}
-        <section aria-labelledby="audience-heading" className="border-y border-line bg-surface">
+        <section aria-labelledby="audience-heading" className="bg-surface">
           <div className="mx-auto w-full max-w-page px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
             <h2 id="audience-heading" className="text-display-sm">
               Sign in
@@ -271,7 +283,7 @@ export default function Landing() {
             <p className="mt-2 text-lg text-muted">Choose who you are.</p>
             <ul className="mt-7 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
               {AUDIENCES.map((audience) => (
-                <li key={audience.title} className="flex flex-col">
+                <li key={audience.title} className={`flex flex-col border-t-4 pt-4 ${audience.rule}`}>
                   <Photo
                     photo={audience.photo}
                     sizes="(min-width: 1400px) 320px, (min-width: 1024px) 23vw, (min-width: 640px) 46vw, 92vw"
@@ -299,17 +311,18 @@ export default function Landing() {
             </ul>
           </div>
         </section>
+        <WaveDivider from="--surface" to="--gold-50" flip />
 
         {/* -------------------------------------------------------------- */}
         {/* From the Ministry                                               */}
         {/* -------------------------------------------------------------- */}
-        <section aria-labelledby="ministry-heading" className="mx-auto w-full max-w-page px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-          <div className="grid grid-cols-1 items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+        <section aria-labelledby="ministry-heading" className="bg-gold-50">
+          <div className="mx-auto grid w-full max-w-page px-4 py-12 sm:px-6 lg:px-8 lg:py-16 grid-cols-1 items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
             <div className="min-w-0">
               <h2 id="ministry-heading" className="text-display-sm">
                 From the Ministry
               </h2>
-              <div className="mt-5 border-l-4 border-gold-400 pl-4">
+              <div className="mt-5 border-l-4 border-gold-500 pl-4">
                 {minister.name && <p className="font-display text-2xl text-foreground">{minister.name}</p>}
                 <p className="text-lg font-medium text-ink-700">{minister.title}</p>
               </div>
@@ -335,11 +348,12 @@ export default function Landing() {
             </ul>
           </div>
         </section>
+        <WaveDivider from="--gold-50" to="--surface" />
 
         {/* -------------------------------------------------------------- */}
         {/* How licensing works                                             */}
         {/* -------------------------------------------------------------- */}
-        <section aria-labelledby="steps-heading" className="border-t border-line bg-surface">
+        <section aria-labelledby="steps-heading" className="bg-surface">
           <div className="mx-auto w-full max-w-page px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
             <h2 id="steps-heading" className="text-display-sm">
               How a centre gets its licence
@@ -349,7 +363,7 @@ export default function Landing() {
               {STEPS.map(({ title, info }, i) => (
                 <li key={title} className="flex min-h-[4.5rem] items-center gap-3 rounded-xl border border-line bg-background px-4 py-3">
                   <span
-                    className="tabular flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-fg"
+                    className="tabular flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-lg font-semibold text-brand-700 ring-1 ring-inset ring-brand-200"
                     aria-hidden="true"
                   >
                     {i + 1}
@@ -377,23 +391,24 @@ export default function Landing() {
       {/* ---------------------------------------------------------------- */}
       {/* Footer                                                            */}
       {/* ---------------------------------------------------------------- */}
-      <footer className="border-t border-line bg-background">
+      <footer className="bg-[rgb(var(--deep))] text-[rgb(var(--deep-fg))]">
+        <div className="flag-rule" aria-hidden="true" />
         <div className="mx-auto flex w-full max-w-page flex-col gap-5 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
-          <BrandMark variant="agency" size="sm" />
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 text-base text-ink-700">
-            <Link href="/search" className="inline-flex min-h-[3rem] items-center rounded underline-offset-4 hover:underline">
+          <BrandMark variant="agency" tone="inverse" size="sm" />
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 text-base text-paper/90">
+            <Link href="/search" className="inline-flex min-h-[3rem] items-center rounded underline-offset-4 hover:underline focus-visible:outline-paper">
               Find a day care
             </Link>
-            <Link href="/register" className="inline-flex min-h-[3rem] items-center rounded underline-offset-4 hover:underline">
+            <Link href="/register" className="inline-flex min-h-[3rem] items-center rounded underline-offset-4 hover:underline focus-visible:outline-paper">
               Create account
             </Link>
-            <Link href="/login" className="inline-flex min-h-[3rem] items-center rounded underline-offset-4 hover:underline">
+            <Link href="/login" className="inline-flex min-h-[3rem] items-center rounded underline-offset-4 hover:underline focus-visible:outline-paper">
               Sign in
             </Link>
           </nav>
         </div>
-        <div className="border-t border-line">
-          <p className="mx-auto w-full max-w-page px-4 py-4 text-sm text-muted sm:px-6 lg:px-8">
+        <div className="border-t border-paper/15">
+          <p className="mx-auto w-full max-w-page px-4 py-4 text-sm text-paper/75 sm:px-6 lg:px-8">
             {BRAND.ministry} <span aria-hidden="true">·</span> Demonstration: sample data.
           </p>
         </div>

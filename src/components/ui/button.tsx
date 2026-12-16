@@ -12,7 +12,7 @@ export const buttonVariants = cva(
         primary: "bg-primary text-primary-fg hover:bg-primary-hover shadow-[inset_0_1px_0_rgb(255_255_255/0.14),var(--shadow-xs)]",
         secondary: "border border-line-strong bg-surface text-foreground shadow-xs hover:bg-ink-50",
         ghost: "text-foreground hover:bg-ink-100",
-        gold: "bg-gold-400 text-[rgb(var(--on-gold))] hover:bg-gold-300 shadow-[inset_0_1px_0_rgb(255_255_255/0.35),var(--shadow-xs)]",
+        gold: "bg-gold-600 text-[rgb(var(--on-gold))] hover:bg-gold-700 shadow-[inset_0_1px_0_rgb(255_255_255/0.14),var(--shadow-xs)]",
         danger: "bg-danger-600 text-paper hover:bg-danger-700 shadow-[inset_0_1px_0_rgb(255_255_255/0.14),var(--shadow-xs)]",
         link: "min-h-0 px-0 py-0 text-brand-700 underline-offset-4 hover:underline",
         /** For controls placed on the green masthead / hero. */

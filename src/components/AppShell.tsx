@@ -113,7 +113,7 @@ const SAMPLE_NOTIFICATIONS: Record<string, ShellNotification[]> = {
 };
 
 const MASTHEAD_BTN =
-  "inline-flex h-12 shrink-0 items-center justify-center rounded-md text-paper/85 transition-colors hover:bg-paper/10 hover:text-paper focus-visible:outline-paper";
+  "inline-flex h-12 shrink-0 items-center justify-center rounded-md text-masthead-fg/90 transition-colors hover:bg-masthead-fg/[0.08] hover:text-masthead-fg";
 
 export function AppShell({ session, nav, brandLine, children, region, breadcrumbs, notifications }: AppShellProps) {
   const pathname = usePathname() ?? "";
@@ -201,7 +201,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
       {/* ------------------------------------------------------------------ */}
       {/* Masthead                                                            */}
       {/* ------------------------------------------------------------------ */}
-      <header className="sticky top-0 z-40 bg-masthead text-masthead-fg">
+      <header className="sticky top-0 z-40 bg-masthead text-masthead-fg shadow-sm">
         <div className="flex h-16 items-center gap-1.5 px-2 sm:gap-3 sm:px-4 lg:px-5">
           <button
             type="button"
@@ -216,14 +216,14 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
 
           <Link
             href="/"
-            className="flex min-h-[3rem] min-w-0 shrink items-center rounded-md pr-1 focus-visible:outline-paper"
+            className="flex min-h-[3rem] min-w-0 shrink items-center rounded-md pr-1"
             aria-label="Childcare Portal home"
           >
-            <BrandMark variant="product" tone="inverse" size="sm" className="xl:hidden" />
-            <BrandMark variant="agency" tone="inverse" size="sm" className="hidden xl:inline-flex" />
+            <BrandMark variant="product" size="sm" className="xl:hidden" />
+            <BrandMark variant="agency" size="sm" className="hidden xl:inline-flex" />
           </Link>
 
-          <span className="ml-1 hidden shrink-0 items-center rounded-full border border-paper/25 px-3 py-1 text-sm font-medium text-paper md:inline-flex">
+          <span className="ml-1 hidden shrink-0 items-center rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-sm font-medium text-brand-800 md:inline-flex">
             {brandLine}
           </span>
 
@@ -233,7 +233,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
             </label>
             <div className="relative">
               <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-[1.125rem] w-[1.125rem] -translate-y-1/2 text-paper/70"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-[1.125rem] w-[1.125rem] -translate-y-1/2 text-ink-500"
                 aria-hidden="true"
               />
               <input
@@ -244,20 +244,20 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
                 autoComplete="off"
                 placeholder="Search licensed centres"
                 data-own-focus=""
-                className="h-12 w-full rounded-md border border-paper/20 bg-paper/10 pl-11 pr-4 text-base text-paper transition-colors placeholder:text-paper/70 hover:bg-paper/15 focus:border-paper/70 focus:bg-paper/15 focus:outline-none focus:ring-2 focus:ring-paper/30"
+                className="h-12 w-full rounded-md border border-line-strong bg-sunken pl-11 pr-4 text-base text-foreground transition-colors placeholder:text-ink-500 hover:border-ink-400 focus:border-focus focus:bg-surface focus:outline-none focus:ring-2 focus:ring-focus/25"
               />
             </div>
           </form>
 
-          <div className="ml-auto flex shrink-0 items-center gap-0.5 md:ml-0">
+          <div className="ml-auto flex shrink-0 items-center gap-1 md:ml-0">
             {region && (
-              <span className="mr-1 hidden items-center gap-1.5 text-sm font-medium text-paper/85 lg:inline-flex">
+              <span className="mr-1 hidden items-center gap-1.5 text-sm font-medium text-muted lg:inline-flex">
                 <MapPin className="h-4 w-4" aria-hidden="true" />
                 {region}
               </span>
             )}
 
-            <ThemeToggle tone="inverse" className="hidden sm:inline-flex" />
+            <ThemeToggle className="hidden sm:inline-flex" />
 
             {/* Notifications (sample content) */}
             <DropdownMenu>
@@ -269,8 +269,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
                 {unread > 0 && (
                   <span
                     aria-hidden="true"
-                    className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full ring-2 ring-masthead"
-                    style={{ backgroundColor: "rgb(var(--flag-gold))" }}
+                    className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-gold-500 ring-2 ring-masthead"
                   />
                 )}
               </DropdownMenuTrigger>
@@ -322,7 +321,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
         {/* ---------------------------------------------------------------- */}
         <aside
           className={cn(
-            "sticky top-[calc(4rem+3px)] hidden h-[calc(100dvh-4rem-3px)] shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-200 ease-out lg:flex",
+            "sticky top-[calc(4rem+4px)] hidden h-[calc(100dvh-4rem-4px)] shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-200 ease-out lg:flex",
             collapsed ? "w-[6.25rem]" : "w-[17rem]"
           )}
         >
@@ -387,7 +386,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
                     active ? "text-brand-700" : "text-muted hover:text-foreground"
                   )}
                 >
-                  {active && <span aria-hidden="true" className="absolute inset-x-4 top-0 h-[3px] rounded-b-full bg-primary" />}
+                  {active && <span aria-hidden="true" className="absolute inset-x-4 top-0 h-[3px] rounded-b-full bg-gold-500" />}
                   <span aria-hidden="true" className="[&>svg]:h-[1.375rem] [&>svg]:w-[1.375rem]">
                     {item.icon}
                   </span>
@@ -514,7 +513,7 @@ function NavList({
                     )}
                   >
                     {active && (
-                      <span aria-hidden="true" className="absolute inset-y-2 -left-3 w-1 rounded-r-full bg-primary" />
+                      <span aria-hidden="true" className="absolute inset-y-2 -left-3 w-1 rounded-r-full bg-gold-500" />
                     )}
                     {item.icon && (
                       <span
@@ -560,14 +559,14 @@ function UserMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Account menu for ${name}, ${roleLabel}`}
-        className="ml-0.5 flex h-12 shrink-0 items-center gap-2.5 rounded-full py-1 pl-1.5 pr-1.5 text-left transition-colors hover:bg-paper/10 focus-visible:outline-paper sm:pr-2.5"
+        className="ml-0.5 flex h-12 shrink-0 items-center gap-2.5 rounded-full py-1 pl-1.5 pr-1.5 text-left transition-colors hover:bg-masthead-fg/[0.08] sm:pr-2.5"
       >
-        <Avatar name={name} className="bg-paper/15 text-paper ring-paper/25" />
+        <Avatar name={name} className="bg-brand-50 text-brand-800 ring-brand-200" />
         <span className="hidden min-w-0 flex-col leading-tight lg:flex">
-          <span className="max-w-[9rem] truncate text-[0.9375rem] font-semibold text-paper">{name}</span>
-          <span className="text-xs font-medium text-paper/75">{roleLabel}</span>
+          <span className="max-w-[9rem] truncate text-[0.9375rem] font-semibold text-foreground">{name}</span>
+          <span className="text-xs font-medium text-muted">{roleLabel}</span>
         </span>
-        <ChevronDown className="hidden h-4 w-4 text-paper/75 sm:block" aria-hidden="true" />
+        <ChevronDown className="hidden h-4 w-4 text-muted sm:block" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-72">
         <div className="px-3 py-2.5">

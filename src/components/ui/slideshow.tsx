@@ -2,24 +2,24 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { PhotoSource } from "./photo";
 
 const CONTROL =
-  "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-paper/90 transition-colors hover:bg-paper/15 hover:text-paper focus-visible:outline-paper";
+  "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-ink-700 transition-colors hover:bg-foreground/[0.06] hover:text-foreground";
 
 /**
  * Photograph slideshow: a slow crossfade that moves on every few seconds.
  *
- * - Pause / play button, plus previous, next and one dot per photograph.
+ * - Previous, next and one dot per photograph, centred under the frame.
  * - Pauses while the pointer is over it, while it has keyboard focus, and
- *   while the tab is hidden.
+ *   while the tab is hidden. Stops for good once the visitor picks a photo.
  * - Does not start by itself when the visitor prefers reduced motion.
  * - Every slide is stacked in one fixed-ratio frame, so nothing shifts.
  * - Only the first photograph loads eagerly.
  *
- * Controls sit on a dark field below the frame; no text is laid over photos.
+ * Controls sit on a light field below the frame; no text is laid over photos.
  */
 export function Slideshow({
   slides,
@@ -61,6 +61,8 @@ export function Slideshow({
   const go = React.useCallback(
     (next: number) => {
       const target = ((next % count) + count) % count;
+      // A visitor who picks a photograph takes over: auto-advance stops.
+      setPlaying(false);
       setIndex(target);
       setReached((value) => Math.max(value, target + 1));
     },
@@ -122,6 +124,7 @@ export function Slideshow({
                 fill
                 sizes={sizes}
                 priority={i === 0}
+                quality={90}
                 placeholder="blur"
                 className="object-cover"
                 style={{ objectPosition: slide.position ?? "50% 50%" }}
@@ -137,11 +140,11 @@ export function Slideshow({
 
       {/* Captions come only from client-supplied content. The line keeps its height so nothing shifts. */}
       {slides.some((slide) => slide.caption) && (
-        <p className="mt-2 min-h-[1.5rem] px-1 text-[0.9375rem] text-paper/85">{slides[index].caption}</p>
+        <p className="mt-2 min-h-[1.5rem] px-1 text-[0.9375rem] text-muted">{slides[index].caption}</p>
       )}
 
       {count > 1 && (
-        <div className="mt-2 flex items-center gap-1">
+        <div className="mt-2 flex items-center justify-center gap-1">
           <button type="button" className={CONTROL} onClick={() => go(index - 1)} aria-label="Previous photograph">
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -153,12 +156,12 @@ export function Slideshow({
                 onClick={() => go(i)}
                 aria-label={`Photograph ${i + 1} of ${count}`}
                 aria-current={i === index ? "true" : undefined}
-                className="group inline-flex h-12 w-7 items-center justify-center rounded focus-visible:outline-paper"
+                className="group inline-flex h-12 w-11 items-center justify-center rounded"
               >
                 <span
                   className={cn(
                     "h-2 rounded-full transition-[width,background-color] duration-300",
-                    i === index ? "w-5 bg-[rgb(var(--flag-gold))]" : "w-2 bg-paper/40 group-hover:bg-paper/70"
+                    i === index ? "w-5 bg-gold-500" : "w-2 bg-ink-400 group-hover:bg-ink-500"
                   )}
                 />
               </button>
@@ -166,17 +169,7 @@ export function Slideshow({
           </div>
           <button type="button" className={CONTROL} onClick={() => go(index + 1)} aria-label="Next photograph">
             <ChevronRight className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setPlaying((value) => !value)}
-            className="ml-auto inline-flex h-12 items-center gap-2 rounded-full px-4 text-[0.9375rem] font-medium text-paper/90 transition-colors hover:bg-paper/15 hover:text-paper focus-visible:outline-paper"
-          >
-            {playing ? <Pause className="h-4 w-4" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
-            {playing ? "Pause" : "Play"}
-            <span className="sr-only"> slideshow</span>
-          </button>
-        </div>
+          </button>        </div>
       )}
     </section>
   );

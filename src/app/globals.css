@@ -5,45 +5,47 @@
 /* ==========================================================================
    1. BRAND  --  the only block to edit when CPA / MHSSS supply official colours
    --------------------------------------------------------------------------
-   Interim palette derived from the Guyana flag (the Golden Arrowhead):
-   a deep green lead, gold, and red as a sparing accent. Values are RGB
-   triplets ("R G B") so Tailwind opacity modifiers keep working.
+   Palette sampled from the official CPA logo (public/brand/logo.png):
+     green   #036640  lead colour: primary actions, headings
+     orange  #EB3D01  warm accent: main call to action, highlights, active
+                      states. Fills that carry white text use #C93500 (5.3:1).
+   Gold survives only inside the thin flag rule. Values are RGB triplets
+   ("R G B") so Tailwind opacity modifiers keep working.
 
-   To re-brand: replace the --brand-* (lead colour) and --gold-* (secondary)
-   scales below, in both the light and the dark half of this block, then check
-   --primary / --masthead. Nothing else in the codebase hard-codes a colour.
+   The accent scale keeps its historical variable name (--gold-*), so every
+   `gold-*`, `accent-*`, `btn-accent` and `badge-gold` use picks it up.
    ========================================================================== */
 :root,
 .light {
-  /* Lead colour: deep green            hex reference */
-  --brand-50: 239 247 242;           /* #EFF7F2 */
-  --brand-100: 217 236 225;          /* #D9ECE1 */
-  --brand-200: 179 217 196;          /* #B3D9C4 */
-  --brand-300: 130 191 159;          /* #82BF9F */
-  --brand-400: 76 159 121;           /* #4C9F79 */
-  --brand-500: 38 130 91;            /* #26825B */
-  --brand-600: 23 107 73;            /* #176B49 */
-  --brand-700: 16 87 60;             /* #10573C  primary actions */
-  --brand-800: 13 70 49;             /* #0D4631 */
-  --brand-900: 11 57 41;             /* #0B3929  masthead, headings */
-  --brand-950: 6 34 25;              /* #062219 */
+  /* Lead colour: CPA green             hex reference */
+  --brand-50: 238 246 241;           /* #EEF6F1  section band */
+  --brand-100: 213 235 223;          /* #D5EBDF */
+  --brand-200: 171 214 191;          /* #ABD6BF */
+  --brand-300: 120 187 152;          /* #78BB98 */
+  --brand-400: 63 154 110;           /* #3F9A6E */
+  --brand-500: 19 128 79;            /* #13804F */
+  --brand-600: 5 114 73;             /* #057249 */
+  --brand-700: 3 102 64;             /* #036640  CPA green, primary actions */
+  --brand-800: 3 85 54;              /* #035536 */
+  --brand-900: 4 69 44;              /* #04452C  headings, footer */
+  --brand-950: 2 42 27;              /* #022A1B */
 
-  /* Secondary: gold */
-  --gold-50: 254 249 231;            /* #FEF9E7 */
-  --gold-100: 252 239 192;           /* #FCEFC0 */
-  --gold-200: 249 224 140;           /* #F9E08C */
-  --gold-300: 245 204 82;            /* #F5CC52 */
-  --gold-400: 237 182 31;            /* #EDB61F  signature gold */
-  --gold-500: 207 150 13;            /* #CF960D */
-  --gold-600: 168 117 8;             /* #A87508 */
-  --gold-700: 133 90 11;             /* #855A0B  gold text on white (AA) */
-  --gold-800: 107 72 16;             /* #6B4810 */
-  --gold-900: 85 58 18;              /* #553A12 */
-  --gold-950: 49 32 6;               /* #312006 */
-  --on-gold: 43 29 4;                /* text placed on a gold fill */
+  /* Accent: CPA orange (variable name kept as --gold-*) */
+  --gold-50: 254 243 238;            /* #FEF3EE  warm band */
+  --gold-100: 252 226 213;           /* #FCE2D5 */
+  --gold-200: 249 195 168;           /* #F9C3A8 */
+  --gold-300: 244 151 112;           /* #F49770 */
+  --gold-400: 239 106 54;            /* #EF6A36 */
+  --gold-500: 235 61 1;              /* #EB3D01  logo orange: rules, dots, borders */
+  --gold-600: 201 53 0;              /* #C93500  CTA fill (white text 5.3:1) */
+  --gold-700: 164 44 2;              /* #A42C02  CTA hover, orange text */
+  --gold-800: 132 38 9;              /* #842609 */
+  --gold-900: 107 33 12;             /* #6B210C */
+  --gold-950: 61 17 5;               /* #3D1105 */
+  --on-gold: 255 255 255;            /* text placed on an accent fill */
 
   /* Flag accents: used only in the thin tri-colour rule */
-  --flag-green: 38 130 91;           /* #26825B */
+  --flag-green: 3 102 64;            /* #036640 */
   --flag-gold: 237 182 31;           /* #EDB61F */
   --flag-red: 196 30 58;             /* #C41E3A */
 
@@ -52,9 +54,11 @@
   --primary-hover: var(--brand-800);
   --primary-fg: 255 255 255;
   --ring: var(--brand-600);
-  --masthead: var(--brand-900);
-  --masthead-fg: 255 255 255;
-  --masthead-line: 30 84 62;
+  --masthead: 255 255 255;           /* white masthead: logos sit on it plate-free */
+  --masthead-fg: var(--brand-900);
+  --masthead-line: var(--line);
+  --deep: var(--brand-900);          /* the one dark green surface: footer */
+  --deep-fg: 255 255 255;
 }
 
 .dark {
@@ -63,32 +67,34 @@
   --brand-200: 27 62 47;
   --brand-300: 36 84 62;
   --brand-400: 52 120 88;
-  --brand-500: 38 130 91;
-  --brand-600: 30 122 84;
-  --brand-700: 27 115 79;
-  --brand-800: 33 132 91;
-  --brand-900: 29 122 84;
-  --brand-950: 10 31 23;
+  --brand-500: 22 128 82;
+  --brand-600: 18 120 78;
+  --brand-700: 16 112 72;
+  --brand-800: 24 130 86;
+  --brand-900: 20 118 78;
+  --brand-950: 8 30 22;
 
-  --gold-50: 40 32 10;
-  --gold-100: 56 45 12;
-  --gold-200: 84 66 14;
-  --gold-300: 122 94 16;
-  --gold-400: 237 182 31;
-  --gold-500: 237 182 31;
-  --gold-600: 207 150 13;
-  --gold-700: 168 117 8;
-  --gold-800: 133 90 11;
-  --gold-900: 107 72 16;
-  --gold-950: 30 22 6;
+  --gold-50: 44 22 14;
+  --gold-100: 60 28 16;
+  --gold-200: 90 38 18;
+  --gold-300: 128 50 20;
+  --gold-400: 239 106 54;
+  --gold-500: 235 61 1;
+  --gold-600: 201 53 0;
+  --gold-700: 164 44 2;
+  --gold-800: 132 38 9;
+  --gold-900: 107 33 12;
+  --gold-950: 34 14 8;
 
-  --primary: 29 122 84;              /* #1D7A54 */
-  --primary-hover: 33 132 91;
+  --primary: 22 122 80;              /* #167A50 */
+  --primary-hover: 26 134 88;
   --primary-fg: 255 255 255;
   --ring: 110 185 148;
-  --masthead: 8 26 19;               /* #081A13 */
-  --masthead-fg: 255 255 255;
-  --masthead-line: 24 50 39;
+  --masthead: 15 22 19;              /* #0F1613 */
+  --masthead-fg: 232 236 232;
+  --masthead-line: 38 46 42;
+  --deep: 8 26 19;                   /* #081A13 */
+  --deep-fg: 255 255 255;
 }
 
 /* ==========================================================================
@@ -160,10 +166,10 @@
   --info-950: 15 38 54;
 
   /* Surfaces and text */
-  --background: 246 247 245;
+  --background: 250 249 246;          /* warm off-white #FAF9F6 */
   --surface: 255 255 255;
   --raised: 255 255 255;
-  --sunken: 240 242 238;
+  --sunken: 243 241 236;
   --foreground: 23 27 24;
   --muted-fg: 92 102 93;
   --line: 222 226 220;
@@ -180,8 +186,8 @@
   /* Text variants: identical to fills in the light theme */
   --ink-t-50: var(--ink-50); --ink-t-100: var(--ink-100); --ink-t-200: var(--ink-200); --ink-t-300: var(--ink-300); --ink-t-400: var(--ink-400); --ink-t-500: var(--ink-500); --ink-t-600: var(--ink-600); --ink-t-700: var(--ink-700); --ink-t-800: var(--ink-800); --ink-t-900: var(--ink-900); --ink-t-950: var(--ink-950);
   --brand-t-50: var(--brand-50); --brand-t-100: var(--brand-100); --brand-t-200: var(--brand-200); --brand-t-300: var(--brand-300); --brand-t-400: var(--brand-400); --brand-t-500: var(--brand-500); --brand-t-600: var(--brand-600); --brand-t-700: var(--brand-700); --brand-t-800: var(--brand-800); --brand-t-900: var(--brand-900); --brand-t-950: var(--brand-950);
-  /* gold-500 as text is darkened to pass AA on white (legacy `text-accent-500`) */
-  --gold-t-50: var(--gold-50); --gold-t-100: var(--gold-100); --gold-t-200: var(--gold-200); --gold-t-300: var(--gold-300); --gold-t-400: var(--gold-400); --gold-t-500: 143 98 7; --gold-t-600: 133 90 11; --gold-t-700: var(--gold-700); --gold-t-800: var(--gold-800); --gold-t-900: var(--gold-900); --gold-t-950: var(--gold-950);
+  /* accent-400/500 as text use the 600 shade so they pass AA on white (legacy `text-accent-500`) */
+  --gold-t-50: var(--gold-50); --gold-t-100: var(--gold-100); --gold-t-200: var(--gold-200); --gold-t-300: var(--gold-300); --gold-t-400: var(--gold-600); --gold-t-500: var(--gold-600); --gold-t-600: var(--gold-600); --gold-t-700: var(--gold-700); --gold-t-800: var(--gold-800); --gold-t-900: var(--gold-900); --gold-t-950: var(--gold-950);
   --success-t-50: var(--success-50); --success-t-100: var(--success-100); --success-t-200: var(--success-200); --success-t-300: var(--success-300); --success-t-400: var(--success-400); --success-t-500: var(--success-500); --success-t-600: var(--success-600); --success-t-700: var(--success-700); --success-t-800: var(--success-800); --success-t-900: var(--success-900); --success-t-950: var(--success-950);
   --warning-t-50: var(--warning-50); --warning-t-100: var(--warning-100); --warning-t-200: var(--warning-200); --warning-t-300: var(--warning-300); --warning-t-400: var(--warning-400); --warning-t-500: var(--warning-500); --warning-t-600: var(--warning-600); --warning-t-700: var(--warning-700); --warning-t-800: var(--warning-800); --warning-t-900: var(--warning-900); --warning-t-950: var(--warning-950);
   --danger-t-50: var(--danger-50); --danger-t-100: var(--danger-100); --danger-t-200: var(--danger-200); --danger-t-300: var(--danger-300); --danger-t-400: var(--danger-400); --danger-t-500: var(--danger-500); --danger-t-600: var(--danger-600); --danger-t-700: var(--danger-700); --danger-t-800: var(--danger-800); --danger-t-900: var(--danger-900); --danger-t-950: var(--danger-950);
@@ -270,7 +276,7 @@
   /* Text variants: dark shades flip to light ones */
   --ink-t-50: 30 36 32; --ink-t-100: 40 48 43; --ink-t-200: 60 70 64; --ink-t-300: 90 100 93; --ink-t-400: 124 134 125; --ink-t-500: 150 159 151; --ink-t-600: 176 184 177; --ink-t-700: 200 206 200; --ink-t-800: 222 227 222; --ink-t-900: 238 241 238; --ink-t-950: 247 249 247;
   --brand-t-50: 239 247 242; --brand-t-100: 217 236 225; --brand-t-200: 179 217 196; --brand-t-300: 130 191 159; --brand-t-400: 110 185 148; --brand-t-500: 110 185 148; --brand-t-600: 118 196 158; --brand-t-700: 130 204 168; --brand-t-800: 179 222 199; --brand-t-900: 232 240 235; --brand-t-950: 244 249 246;
-  --gold-t-50: 254 249 231; --gold-t-100: 252 239 192; --gold-t-200: 249 224 140; --gold-t-300: 245 204 82; --gold-t-400: 237 182 31; --gold-t-500: 240 190 60; --gold-t-600: 242 198 78; --gold-t-700: 245 204 82; --gold-t-800: 249 224 140; --gold-t-900: 252 239 192; --gold-t-950: 254 249 231;
+  --gold-t-50: 254 243 238; --gold-t-100: 252 226 213; --gold-t-200: 249 195 168; --gold-t-300: 255 160 120; --gold-t-400: 255 140 95; --gold-t-500: 255 140 95; --gold-t-600: 255 150 110; --gold-t-700: 249 170 135; --gold-t-800: 249 195 168; --gold-t-900: 252 226 213; --gold-t-950: 254 243 238;
   --success-t-50: 236 248 241; --success-t-100: 211 239 223; --success-t-200: 169 223 193; --success-t-300: 116 199 156; --success-t-400: 86 185 135; --success-t-500: 86 185 135; --success-t-600: 100 192 146; --success-t-700: 116 199 156; --success-t-800: 169 223 193; --success-t-900: 211 239 223; --success-t-950: 236 248 241;
   --warning-t-50: 255 248 235; --warning-t-100: 254 236 199; --warning-t-200: 253 217 138; --warning-t-300: 251 192 77; --warning-t-400: 245 165 36; --warning-t-500: 245 165 36; --warning-t-600: 248 180 60; --warning-t-700: 251 192 77; --warning-t-800: 253 217 138; --warning-t-900: 254 236 199; --warning-t-950: 255 248 235;
   --danger-t-50: 253 242 243; --danger-t-100: 251 225 228; --danger-t-200: 246 196 202; --danger-t-300: 238 152 162; --danger-t-400: 232 120 135; --danger-t-500: 232 120 135; --danger-t-600: 236 136 148; --danger-t-700: 240 150 160; --danger-t-800: 246 196 202; --danger-t-900: 251 225 228; --danger-t-950: 253 242 243;
@@ -381,8 +387,8 @@
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), var(--shadow-xs);
   }
   .btn-accent {
-    @apply btn bg-gold-400 text-[rgb(var(--on-gold))] hover:bg-gold-300;
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), var(--shadow-xs);
+    @apply btn bg-gold-600 text-[rgb(var(--on-gold))] hover:bg-gold-700;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), var(--shadow-xs);
   }
   .btn-ghost {
     @apply btn bg-transparent text-foreground hover:bg-ink-100;
@@ -479,16 +485,14 @@
    5. UTILITIES
    ========================================================================== */
 @layer utilities {
-  /* Thin tri-colour rule taken from the flag: the one decorative signature. */
+  /* Flag rule: green, gold and red in three equal thirds, no gaps. */
   .flag-rule {
-    height: 3px;
+    height: 4px;
     background: linear-gradient(
       90deg,
-      rgb(var(--flag-green)) 0 58%,
-      rgb(255 255 255) 58% 59%,
-      rgb(var(--flag-gold)) 59% 83%,
-      rgb(10 12 11) 83% 84%,
-      rgb(var(--flag-red)) 84% 100%
+      rgb(var(--flag-green)) 0 33.333%,
+      rgb(var(--flag-gold)) 33.333% 66.667%,
+      rgb(var(--flag-red)) 66.667% 100%
     );
   }
   .tabular {
