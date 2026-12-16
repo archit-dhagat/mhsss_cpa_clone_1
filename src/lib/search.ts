@@ -3,12 +3,12 @@
 // beyond the facility id used for the detail link).
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
-import { findRegion, isLicenceType, licenceTypeLabel, type LicenceType } from "./guyana";
+import { isLicenceType, licenceTypeLabel, parseRegion, type LicenceType } from "./guyana";
 
 export interface CentreSearchParams {
   /** Free text: centre name, village / town. */
   q?: string;
-  /** Region id ("R4") or number ("4"). */
+  /** Region id ("R4"), number ("4"), "Region 4" or region name. */
   region?: string;
   /** DAY_CARE | NIGHT_CARE | HOME_BASED */
   type?: string;
@@ -42,8 +42,8 @@ export interface CentreSearchResult {
 /** Licensed (active licence, active facility) centres, filterable by region and name. */
 export async function searchLicensedCentres(params: CentreSearchParams = {}): Promise<CentreSearchResult[]> {
   const q = params.q?.trim();
-  const region =
-    params.region && (findRegion(params.region) ?? findRegion(Number(params.region.replace(/^R/i, ""))));
+  const region = params.region ? parseRegion(params.region) : undefined;
+  if (params.region && !region) return []; // unknown region: no results, not all regions
 
   const where: Prisma.FacilityWhereInput = {
     status: "ACTIVE",

@@ -75,8 +75,9 @@ export async function createSession(payload: SessionPayload): Promise<void> {
 export async function getSession(): Promise<SessionPayload | null> {
   const c = cookies().get(COOKIE);
   if (!c) return null;
+  const secret = getSecret(); // outside try: a missing prod secret must fail loudly
   try {
-    const { payload } = await jwtVerify(c.value, getSecret(), { algorithms: ["HS256"] });
+    const { payload } = await jwtVerify(c.value, secret, { algorithms: ["HS256"] });
     if (!isRole(payload.role) || typeof payload.userId !== "string") return null;
     const regionIds = Array.isArray(payload.regionIds)
       ? payload.regionIds.filter((r): r is string => typeof r === "string")

@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { ChevronRight, BarChart3, FileBarChart } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { getSession } from "@/lib/session";
+import { adverseActionScope, applicationScope, facilityScope, licenceScope } from "@/lib/scope";
 import { GenericBadge } from "@/components/StatusBadge";
 import { fmtMoney } from "@/lib/format";
 
 export default async function ReportsHome() {
+  const session = (await getSession())!;
   const [
     totalApps,
     totalLicenses,
@@ -18,17 +21,17 @@ export default async function ReportsHome() {
     aaOpen,
     aaClosed,
   ] = await Promise.all([
-    prisma.application.count(),
-    prisma.license.count({ where: { status: "ACTIVE" } }),
-    prisma.facility.count({ where: { status: "ACTIVE" } }),
-    prisma.application.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW", "DOCS_REQUESTED"] } } }),
+    prisma.application.count({ where: applicationScope(session) }),
+    prisma.license.count({ where: { ...licenceScope(session), status: "ACTIVE" } }),
+    prisma.facility.count({ where: { ...facilityScope(session), status: "ACTIVE" } }),
+    prisma.application.count({ where: { ...applicationScope(session), status: { in: ["SUBMITTED", "UNDER_REVIEW", "DOCS_REQUESTED"] } } }),
     prisma.capsApplication.count(),
     prisma.capsApplication.count({ where: { status: "APPROVED" } }),
     prisma.capsPayment.aggregate({ _sum: { amount: true } }),
     prisma.backgroundCheck.count(),
     prisma.backgroundCheck.count({ where: { outcome: "UNSATISFACTORY" } }),
-    prisma.adverseAction.count({ where: { resolvedAt: null } }),
-    prisma.adverseAction.count({ where: { resolvedAt: { not: null } } }),
+    prisma.adverseAction.count({ where: { ...adverseActionScope(session), resolvedAt: null } }),
+    prisma.adverseAction.count({ where: { ...adverseActionScope(session), resolvedAt: { not: null } } }),
   ]);
 
   return (
