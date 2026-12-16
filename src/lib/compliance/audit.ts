@@ -1,17 +1,13 @@
 /**
- * Audit-log writer — every privileged action passes through here.
+ * Audit-log writer: every privileged action passes through here.
  *
- * The audit table is append-only and tamper-evident: each row stores
- * a SHA-256 chain hash over (previousHash + canonicalRow) so an
- * external SIEM can detect deletions or backdated inserts.
+ * The audit table is append-only and tamper-evident: each row stores a
+ * SHA-256 chain hash over (previousHash + canonicalRow), so deletions or
+ * backdated inserts can be detected (verifyAuditChain).
  *
- * Maps to:
- *   - NIST 800-53 AU-2 (event logging) / AU-3 (content) / AU-9 (protection)
- *     / AU-10 (non-repudiation) / AU-11 (record retention)
- *   - SOC 2 CC7.2, CC7.3
- *   - SOX 404 GITC (general IT controls)
- *   - PCI DSS 10.x
- *   - FedRAMP Moderate AU family
+ * `frameworks` is a free-form tag list kept in the hash for backward
+ * compatibility; new callers pass control-area codes (e.g. "AUDIT").
+ * Never change what hashRow() covers: older rows would stop verifying.
  */
 
 import crypto from "crypto";

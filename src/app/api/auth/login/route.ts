@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
       classification: "PII",
       actorEmail: parsed.data.email,
       ...net,
-      frameworks: ["NIST_AU-2", "SOC2_CC7.2", "PCI_DSS_10.2.4"],
+      frameworks: ["AUDIT", "ACCESS"],
     });
     return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
   }
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     actorRole: user.role,
     classification: "PII",
     ...net,
-    frameworks: ["NIST_AU-2", "SOC2_CC7.2", "PCI_DSS_10.2.5"],
+    frameworks: ["AUDIT", "ACCESS"],
   });
   const redirectTo =
     user.role === "INSPECTOR"

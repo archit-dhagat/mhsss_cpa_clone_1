@@ -4,11 +4,8 @@ import { requireRole } from "@/lib/session";
 import { fmtMoney } from "@/lib/format";
 import { audit, networkContext } from "@/lib/compliance/audit";
 
-// PCI SCOPE NOTE:
-//   This endpoint receives ONLY a vault-issued token from the
-//   browser; the raw PAN/CVV never reaches our servers.  Production
-//   substitutes the placeholder chargeToken() call (lib/compliance/
-//   pci.ts) with a vault HTTPS call from a PCI-attested worker.
+// Mock payment: no card data is collected. A real integration would take
+// only a token from the payment provider (see lib/compliance/pci.ts).
 // Provider pays the licence fee on their own application (mock payment).
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const g = await requireRole(["APPLICANT"]);
@@ -43,7 +40,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     },
   });
 
-  // PCI DSS Req 10 — every payment event in the audit log.
+  // Every payment event goes to the audit log.
   await audit({
     action: "WRITE",
     resourceType: "License",
@@ -51,13 +48,13 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     actorId: session.userId,
     actorEmail: session.email,
     actorRole: session.role,
-    classification: "PCI",
+    classification: "CONFIDENTIAL",
     severity: "INFO",
     before: { feePaidAt: null },
     after: { feePaidAt: now.toISOString(), feeAmount: app.license.feeAmount },
-    context: { applicationId: app.id, note: "mock vault charge — token-based, no PAN" },
+    context: { applicationId: app.id, note: "mock payment, no card data" },
     ...networkContext(req),
-    frameworks: ["PCI_DSS_10", "SOX_404_ITGC", "NIST_AU-2"],
+    frameworks: ["AUDIT"],
   });
 
   return NextResponse.json({ ok: true });

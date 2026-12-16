@@ -47,7 +47,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       classification: "INTERNAL",
       after: { licenseNumber: result.licenseNumber, provisional: result.provisional },
       ...networkContext(req),
-      frameworks: ["NIST_AU-2", "SOC2_CC7.2"],
+      frameworks: ["AUDIT"],
     });
     return NextResponse.json({ ok: true, ...result });
   } catch (e) {

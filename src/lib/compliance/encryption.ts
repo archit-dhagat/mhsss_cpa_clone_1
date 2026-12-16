@@ -1,22 +1,14 @@
 /**
- * Encryption-at-rest helpers — PLACEHOLDER.
+ * Encryption-at-rest helpers: PLACEHOLDER ONLY.
  *
- * Production replaces these with envelope-encryption calls against a
- * FedRAMP-authorized KMS:
- *   - AWS GovCloud (US):  KMS + key alias  arn:aws-us-gov:kms:...
- *   - Azure Government:    Key Vault Managed HSM
- *   - GCP Assured Workloads: Cloud KMS + Cloud HSM
+ * The current implementation is a base64 round-trip. It lets call sites
+ * compile and run, but it provides NO cryptographic protection and is
+ * loud about that via the `__PLACEHOLDER` prefix. The admin console
+ * reports field-level encryption as "Planned" (control DP-03) and the
+ * seed registers no encryption keys, so the UI never claims otherwise.
  *
- * The current implementation is a base64 round-trip — it lets the
- * rest of the codebase compile and exercises the call sites, but it
- * provides ZERO cryptographic protection and is intentionally loud
- * about that fact via the `__PLACEHOLDER` prefix.
- *
- * Maps to:
- *   - NIST 800-53 SC-12 / SC-13 / SC-28
- *   - PCI DSS 3.5 / 3.6
- *   - SOC 2 CC6.7
- *   - FedRAMP Moderate baseline (encryption-at-rest gates the ATO)
+ * Production replaces the bodies with envelope encryption against a
+ * managed key service chosen with the hosting provider.
  */
 
 import { safeLog } from "@/lib/compliance/pii";
@@ -24,15 +16,15 @@ import { safeLog } from "@/lib/compliance/pii";
 const PLACEHOLDER_PREFIX = "__PLACEHOLDER_ENC_v1::";
 
 /**
- * Envelope-encrypt a string value using a KMS-resident key.
+ * Envelope-encrypt a string value (placeholder: base64 only).
  *
  * Production signature is identical; only the body changes.  Callers
  * MUST persist the returned string verbatim — it is not a plaintext
  * even though, in the demo, it visibly contains the input.
  */
-export async function encryptAtRest(plaintext: string, keyAlias = process.env.KMS_KEY_ALIAS_PII ?? "aegis-pii-prod-2026"): Promise<string> {
+export async function encryptAtRest(plaintext: string, keyAlias = process.env.KMS_KEY_ALIAS_PII ?? "cpa-pii"): Promise<string> {
   if (process.env.KMS_PROVIDER) {
-    // TODO(production): call AWS KMS / Azure Key Vault / GCP KMS here.
+    // TODO(production): call the managed key service here.
     // Use envelope encryption: KMS-encrypted DEK + AES-GCM ciphertext.
     safeLog("warn", "KMS_PROVIDER set but client not implemented", { keyAlias });
   }

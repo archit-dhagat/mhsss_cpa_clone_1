@@ -18,8 +18,7 @@
 
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { CONTROL_CATALOG } from "../src/lib/compliance/controls";
-import { DATA_MAP } from "../src/lib/compliance/classification";
+import { seedCompliance } from "./seed-compliance"; // Phase 7a
 import { CONFIG_DEFAULTS, LICENCE_TYPE_CODE, RATIO_DEFAULTS, REGIONS, findRegion, type LicenceType } from "../src/lib/guyana";
 import { requiredDocs } from "../src/lib/documents";
 import { calcLicenseFee, fmtMoney, formatLicenceNumber } from "../src/lib/format";
@@ -778,231 +777,14 @@ async function main() {
   console.log("  ✓ Subsidy parents (5 more, 16 users in all)");
   // ══ end Phase 5 subsidy cases ══
 
-  const monthAgo = (n: number) => {
-    const d = new Date();
-    d.setMonth(d.getMonth() - n);
-    d.setDate(1);
-    return d;
-  };
-  await prisma.capsPayment.createMany({
-    data: [
-      { facilityId: sunrise.id, periodStart: monthAgo(2), periodEnd: monthAgo(1), totalChildren: 4, totalDaysAttended: 42, amount: 200000, status: "PAID", paidAt: dateAgo(28) },
-      { facilityId: sunrise.id, periodStart: monthAgo(1), periodEnd: monthAgo(0), totalChildren: 5, totalDaysAttended: 48, amount: 250000, status: "PAID", paidAt: dateAgo(2) },
-      { facilityId: sunrise.id, periodStart: monthAgo(0), periodEnd: daysFromNow(15), totalChildren: 5, totalDaysAttended: 9, amount: 250000, status: "PENDING", paidAt: null },
-      { facilityId: acorn.id, periodStart: monthAgo(2), periodEnd: monthAgo(1), totalChildren: 3, totalDaysAttended: 60, amount: 150000, status: "PAID", paidAt: dateAgo(28) },
-      { facilityId: acorn.id, periodStart: monthAgo(1), periodEnd: monthAgo(0), totalChildren: 3, totalDaysAttended: 62, amount: 150000, status: "PAID", paidAt: dateAgo(2) },
-      { facilityId: acorn.id, periodStart: monthAgo(0), periodEnd: daysFromNow(15), totalChildren: 3, totalDaysAttended: 10, amount: 150000, status: "PENDING", paidAt: null },
-    ],
-  });
-  console.log("  ✓ Subsidy cases (8) and provider payments");
+  // Phase 7a: old CapsPayment demo rows removed with the legacy CAPS models.
+  console.log("  ✓ Subsidy cases (8)");
 
   void inspector2;
-  // ════════════════════════════════════════════════════════════════════
-  //   COMPLIANCE SCAFFOLDING — seed the placeholders so the auditor
-  //   dashboards have something to render.  None of this represents a
-  //   real ATO; it represents the placeholders an ATO would fill.
-  // ════════════════════════════════════════════════════════════════════
-
-  await prisma.complianceControl.createMany({
-    data: CONTROL_CATALOG.map((c) => ({
-      framework: c.framework,
-      controlCode: c.controlCode,
-      family: c.family,
-      title: c.title,
-      description: c.description,
-      implementationStatus: c.implementationStatus,
-      inheritedFrom: c.inheritedFrom,
-      notes: c.notes,
-    })),
-  });
-
-  await prisma.dataClassification.createMany({
-    data: DATA_MAP.map((f) => ({
-      table: f.table,
-      field: f.field,
-      category: f.category,
-      legalBasis: f.legalBasis,
-      retentionDays: f.retentionDays,
-      encryptionMode: f.encryptionMode,
-      maskingRule: f.maskingRule,
-      notes: f.notes,
-      reviewedAt: dateAgo(30),
-      reviewedBy: "admin@demo.gov",
-    })),
-  });
-
-  await prisma.retentionPolicy.createMany({
-    data: [
-      { resourceType: "AuditLog", retentionDays: 1095, disposition: "ARCHIVE", legalCitation: "FedRAMP Mod AU-11", approvedBy: "Aegis Admin", approvedAt: dateAgo(60) },
-      { resourceType: "Document", retentionDays: 2555, disposition: "ARCHIVE", legalCitation: "GA OCGA Title 49-5", approvedBy: "Aegis Admin", approvedAt: dateAgo(60) },
-      { resourceType: "BackgroundCheck", retentionDays: 1825, disposition: "ANONYMIZE", legalCitation: "CJIS Security Policy 5.4", approvedBy: "Aegis Admin", approvedAt: dateAgo(60) },
-      { resourceType: "CapsApplication", retentionDays: 2555, disposition: "ANONYMIZE", legalCitation: "Subsidy record retention", approvedBy: "Aegis Admin", approvedAt: dateAgo(60) },
-      { resourceType: "PaymentToken", retentionDays: 2555, disposition: "DELETE", legalCitation: "SOX 7yr / PCI tokens", approvedBy: "Aegis Admin", approvedAt: dateAgo(60) },
-    ],
-  });
-
-  await prisma.encryptionKey.createMany({
-    data: [
-      { alias: "aegis-pii-prod-2026", keyMaterialRef: "arn:aws-us-gov:kms:us-gov-west-1:000000000000:alias/aegis-pii", algorithm: "AES_256_GCM", purpose: "PII", state: "ACTIVE", createdAt: dateAgo(120), rotatedAt: dateAgo(30), nextRotationAt: daysFromNow(60) },
-      { alias: "aegis-pci-prod-2026", keyMaterialRef: "arn:aws-us-gov:kms:us-gov-west-1:000000000000:alias/aegis-pci", algorithm: "AES_256_GCM", purpose: "PCI", state: "ACTIVE", createdAt: dateAgo(120), rotatedAt: dateAgo(45), nextRotationAt: daysFromNow(45) },
-      { alias: "aegis-phi-prod-2026", keyMaterialRef: "arn:aws-us-gov:kms:us-gov-west-1:000000000000:alias/aegis-phi", algorithm: "AES_256_GCM", purpose: "PHI", state: "ACTIVE", createdAt: dateAgo(120), rotatedAt: dateAgo(60), nextRotationAt: daysFromNow(30) },
-      { alias: "aegis-database-2025", keyMaterialRef: "arn:aws-us-gov:kms:us-gov-west-1:000000000000:alias/aegis-db", algorithm: "AES_256_GCM", purpose: "DATABASE", state: "ACTIVE", createdAt: dateAgo(400), rotatedAt: dateAgo(95), nextRotationAt: daysFromNow(-5) }, // overdue rotation — demo signal
-    ],
-  });
-
-  await prisma.poam.createMany({
-    data: [
-      {
-        poamNumber: "POAM-2026-0001",
-        title: "MFA not enforced for INSPECTOR role",
-        weaknessDescription: "Inspector accounts authenticate via password-only; NIST IA-2(1) requires MFA for non-public-facing accounts on Moderate baseline.",
-        controlCode: "IA-2",
-        severity: "HIGH",
-        status: "IN_PROGRESS",
-        pointOfContact: "patricia.williams@decal.example",
-        identifiedAt: dateAgo(45),
-        targetCloseAt: daysFromNow(30),
-      },
-      {
-        poamNumber: "POAM-2026-0002",
-        title: "Audit log retention not yet sinking to immutable storage",
-        weaknessDescription: "AuditLog rows live only in app DB; FedRAMP Mod AU-9/AU-11 require WORM/Object-Lock backup with 3-yr retention.",
-        controlCode: "AU-9",
-        severity: "MODERATE",
-        status: "OPEN",
-        pointOfContact: "admin@demo.gov",
-        identifiedAt: dateAgo(20),
-        targetCloseAt: daysFromNow(60),
-      },
-      {
-        poamNumber: "POAM-2026-0003",
-        title: "Encryption stub in lib/compliance/encryption.ts",
-        weaknessDescription: "encryptAtRest() / decryptAtRest() are base64 placeholders; SC-12/SC-13 require KMS-backed envelope encryption before any PII processing.",
-        controlCode: "SC-13",
-        severity: "CRITICAL",
-        status: "IN_PROGRESS",
-        pointOfContact: "admin@demo.gov",
-        identifiedAt: dateAgo(60),
-        targetCloseAt: daysFromNow(15),
-      },
-      {
-        poamNumber: "POAM-2026-0004",
-        title: "Quarterly access reviews not yet evidenced",
-        weaknessDescription: "AC-2(j) / SOX 404 require documented quarterly user-access certifications; no AccessReview rows on file.",
-        controlCode: "AC-2",
-        severity: "MODERATE",
-        status: "OPEN",
-        pointOfContact: "admin@demo.gov",
-        identifiedAt: dateAgo(10),
-        targetCloseAt: daysFromNow(45),
-      },
-      {
-        poamNumber: "POAM-2026-0005",
-        title: "Database key rotation overdue",
-        weaknessDescription: "aegis-database-2025 KMS alias is past nextRotationAt by 5 days.",
-        controlCode: "SC-12",
-        severity: "HIGH",
-        status: "DELAYED",
-        pointOfContact: "admin@demo.gov",
-        identifiedAt: dateAgo(2),
-        targetCloseAt: daysFromNow(7),
-      },
-    ],
-  });
-
-  await prisma.vendorAssessment.createMany({
-    data: [
-      { vendorName: "IDEMIA", service: "Livescan fingerprinting + CHRC", dataSharedCategories: "CJI,PII", attestationType: "SOC2_T2", attestationOn: dateAgo(120), attestationExpiresOn: daysFromNow(245), baaSigned: false, dpaSigned: true, riskRating: "HIGH" },
-      { vendorName: "AWS GovCloud (US)", service: "Compute, storage, KMS", dataSharedCategories: "PII,PCI,PHI,CJI", attestationType: "FEDRAMP_MODERATE", attestationOn: dateAgo(200), attestationExpiresOn: daysFromNow(165), baaSigned: true, dpaSigned: true, riskRating: "LOW" },
-      { vendorName: "Stripe Gov (placeholder)", service: "PCI tokenization vault", dataSharedCategories: "PCI", attestationType: "PCI_DSS_AOC", attestationOn: dateAgo(90), attestationExpiresOn: daysFromNow(275), baaSigned: false, dpaSigned: true, riskRating: "MODERATE", notes: "Vault iframe — PAN never reaches our servers." },
-      { vendorName: "SendGrid", service: "Transactional email", dataSharedCategories: "PII", attestationType: "SOC2_T2", attestationOn: dateAgo(60), attestationExpiresOn: daysFromNow(305), baaSigned: false, dpaSigned: true, riskRating: "MODERATE" },
-      { vendorName: "Twilio", service: "SMS + voice notifications", dataSharedCategories: "PII", attestationType: "SOC2_T2", attestationOn: dateAgo(150), attestationExpiresOn: daysFromNow(215), baaSigned: false, dpaSigned: true, riskRating: "MODERATE" },
-    ],
-  });
-
-  await prisma.securityIncident.createMany({
-    data: [
-      {
-        caseNumber: "IR-2026-0001",
-        detectedAt: dateAgo(28),
-        reportedAt: dateAgo(28),
-        closedAt: dateAgo(20),
-        severity: "CAT_4",
-        category: "PHISHING",
-        status: "CLOSED",
-        affectedSystems: "regulator email",
-        affectedRecordsCount: 0,
-        classification: "INTERNAL",
-        reportedToCisa: false,
-        reportedToState: false,
-        rootCause: "Spear-phish attempt against regulator; reported by user, no creds entered.",
-        lessonsLearned: "Rolled out updated phish-awareness module; added DMARC-strict on decal.example.",
-      },
-      {
-        caseNumber: "IR-2026-0002",
-        detectedAt: dateAgo(3),
-        severity: "CAT_3",
-        category: "UNAUTH_ACCESS",
-        status: "CONTAINED",
-        affectedSystems: "Aegis applicant portal",
-        affectedRecordsCount: 0,
-        classification: "PII",
-        reportedToCisa: false,
-        reportedToState: false,
-        containmentNotes: "Brute-force login attempts from a single IP; throttled at edge, account lockout policy verified.",
-      },
-    ],
-  });
-
-  await prisma.changeRequest.createMany({
-    data: [
-      {
-        ticketNumber: "CHG-2026-0042",
-        title: "Update CCLC licence fee tier (101-200) to $225",
-        category: "CONFIG",
-        scopeFinancial: true,
-        scopePci: false,
-        scopePii: false,
-        requestedBy: "patricia.williams@decal.example",
-        approvedBy: "admin@demo.gov",
-        approvedAt: dateAgo(45),
-        deployedBy: "ops@decal.example",
-        deployedAt: dateAgo(44),
-        rollbackPlan: "Revert StateConfig entry CCLC_FEE_TIER_101_200 to $200.",
-        status: "DEPLOYED",
-      },
-      {
-        ticketNumber: "CHG-2026-0061",
-        title: "Add Stripe Gov tokenization vault to license-fee flow",
-        category: "FEATURE",
-        scopeFinancial: true,
-        scopePci: true,
-        scopePii: true,
-        requestedBy: "admin@decal.example",
-        status: "REVIEW",
-      },
-      {
-        ticketNumber: "CHG-2026-0064",
-        title: "Rotate KMS alias aegis-database-2025",
-        category: "CONFIG",
-        scopeFinancial: false,
-        scopePci: false,
-        scopePii: true,
-        requestedBy: "admin@demo.gov",
-        status: "DRAFT",
-      },
-    ],
-  });
-
-  await prisma.accessReview.createMany({
-    data: [
-      { periodLabel: "2026-Q1", subjectUserId: applicant.id, systemScope: "Aegis Applicant Portal", roleAtReview: "APPLICANT", reviewerEmail: "admin@demo.gov", decision: "RETAIN", decidedAt: dateAgo(40) },
-      { periodLabel: "2026-Q1", subjectUserId: regulator.id, systemScope: "Aegis Regulator Console", roleAtReview: "REGULATOR", reviewerEmail: "admin@demo.gov", decision: "RETAIN", decidedAt: dateAgo(40) },
-      { periodLabel: "2026-Q1", subjectUserId: inspector.id, systemScope: "Aegis Inspector Portal", roleAtReview: "INSPECTOR", reviewerEmail: "admin@demo.gov", decision: "RETAIN", decidedAt: dateAgo(40) },
-    ],
-  });
-
-  console.log("  ✓ Compliance scaffolding (controls, data map, POA&M, vendors, keys, incidents, change requests)");
+  // ══ Phase 7a: security and audit console content (clear-first, re-runnable) ══
+  await seedCompliance(prisma, { applicantId: applicant.id, regulatorId: regulator.id, inspectorId: inspector.id });
+  console.log("  ✓ Security and audit: controls, data map, actions, suppliers, incidents, changes, access reviews");
+  // ══ end Phase 7a ══
 
   console.log("\nDemo accounts (password demo1234):");
   console.log("  applicant@demo.gov  Savitri Ramdeen   provider, Region 4");
@@ -1027,9 +809,6 @@ async function wipe() {
   await prisma.license.deleteMany();
   await prisma.document.deleteMany();
   await prisma.application.deleteMany();
-  await prisma.capsAttendance.deleteMany();
-  await prisma.capsPayment.deleteMany();
-  await prisma.capsScholarship.deleteMany();
   await prisma.capsChild.deleteMany();
   await prisma.capsApplication.deleteMany();
   await prisma.adverseActionFinding.deleteMany();

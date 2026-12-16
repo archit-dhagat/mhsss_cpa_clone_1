@@ -107,7 +107,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     after: { status: to },
     context: { note: note ?? null },
     ...networkContext(req),
-    frameworks: ["NIST_AU-2", "SOC2_CC7.2", "SOX_404_ITGC"],
+    frameworks: ["AUDIT"],
   });
 
   return NextResponse.json({ ok: true });

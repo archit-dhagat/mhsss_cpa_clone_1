@@ -1,21 +1,13 @@
 /**
- * Data Classification Map — single source of truth for sensitivity tags.
+ * Data classification map: the single source of truth for sensitivity
+ * tags. Every (table, field) that holds personal or confidential data
+ * belongs here. The audit helper, the masking helper and the
+ * /admin/compliance/data-map page all read from this map, and the seed
+ * mirrors it into the DataClassification table.
  *
- * Every (table, field) tuple that touches confidential, PII, PCI, or
- * PHI data MUST appear here.  The audit helper, masking helper, and
- * /admin/compliance/data-map page all read from this map.
- *
- * Implementation note: the DataClassification *table* is the
- * persisted audit-of-record version of this map.  The seed script
- * mirrors the constants below into the table so an auditor exporting
- * the data inventory always sees the same view we use at runtime.
- *
- * Maps to:
- *   - NIST 800-53 RA-2 (security categorization)
- *   - NIST 800-53 PM-5 (information inventory)
- *   - SOC 2 CC1.3 / CC2.1
- *   - FedRAMP Moderate baseline
- *   - GA PIPA / CCPA / CPRA inventory requirements
+ * Retention periods are illustrative (7 years for licensing and subsidy
+ * records, 5 years for clearance results) until the agency's records
+ * schedule is confirmed.
  */
 
 export type Classification =
@@ -23,23 +15,20 @@ export type Classification =
   | "INTERNAL"
   | "CONFIDENTIAL"
   | "PII"
+  // Legacy tags still accepted by audit() callers; not used in the map.
   | "PCI"
   | "PHI"
-  | "FTI"   // Federal Tax Information
-  | "CJI";  // Criminal Justice Information (CJIS-controlled)
+  | "FTI"
+  | "CJI";
 
-export type LegalBasis =
-  | "CONSENT"
-  | "CONTRACT"
-  | "LEGAL_OBLIGATION"
-  | "LEGITIMATE_INTEREST";
+export type LegalBasis = "CONSENT" | "CONTRACT" | "LEGAL_OBLIGATION" | "LEGITIMATE_INTEREST";
 
-export type EncryptionMode =
-  | "NONE"
-  | "AT_REST_DB"      // SQLite/PG TDE — adequate for INTERNAL
-  | "KMS"             // envelope encryption via KMS — required for PII/PHI
-  | "TOKENIZED"       // value replaced with token (PCI flow)
-  | "EXTERNAL_VAULT"; // value never enters our DB (CJI fingerprint payloads)
+/**
+ * Kept for the DataClassification.encryptionMode column. The demo has no
+ * field-level encryption (see encryption.ts), so the map records NONE and
+ * the UI does not show this column.
+ */
+export type EncryptionMode = "NONE" | "AT_REST_DB" | "KMS" | "TOKENIZED" | "EXTERNAL_VAULT";
 
 export interface FieldClassification {
   table: string;
@@ -53,48 +42,76 @@ export interface FieldClassification {
   notes?: string;
 }
 
+const SEVEN_YEARS = 2555; // illustrative
+const FIVE_YEARS = 1825; // illustrative
+
 export const DATA_MAP: FieldClassification[] = [
   // ─── User accounts ──────────────────────────────────────────────
-  { table: "User", field: "email", category: "PII", legalBasis: "CONTRACT", retentionDays: 2555, encryptionMode: "KMS", maskingRule: "domain" },
-  { table: "User", field: "name", category: "PII", legalBasis: "CONTRACT", retentionDays: 2555, encryptionMode: "KMS", maskingRule: "first1+lastN" },
-  { table: "User", field: "passwordHash", category: "CONFIDENTIAL", legalBasis: "CONTRACT", retentionDays: null, encryptionMode: "KMS", maskingRule: "redact", notes: "bcrypt; never log raw" },
+  { table: "User", field: "email", category: "PII", legalBasis: "CONTRACT", retentionDays: SEVEN_YEARS, encryptionMode: "NONE", maskingRule: "domain" },
+  { table: "User", field: "name", category: "PII", legalBasis: "CONTRACT", retentionDays: SEVEN_YEARS, encryptionMode: "NONE", maskingRule: "first1+lastN" },
+  { table: "User", field: "passwordHash", category: "CONFIDENTIAL", legalBasis: "CONTRACT", retentionDays: null, encryptionMode: "NONE", maskingRule: "redact", notes: "One-way hash; never logged." },
 
-  // ─── Applicants & facilities (PII) ──────────────────────────────
-  { table: "Application", field: "contactEmail", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2555, encryptionMode: "KMS", maskingRule: "domain" },
-  { table: "Application", field: "contactPhone", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2555, encryptionMode: "KMS", maskingRule: "first1+lastN" },
-  { table: "Application", field: "addressLine1", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2555, encryptionMode: "KMS", maskingRule: "first1+lastN" },
-  { table: "Facility", field: "phone", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2555, encryptionMode: "KMS", maskingRule: "first1+lastN" },
-  { table: "Facility", field: "email", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2555, encryptionMode: "KMS", maskingRule: "domain" },
+  // ─── Licence applications and centres ───────────────────────────
+  { table: "Application", field: "contactEmail", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: SEVEN_YEARS, encryptionMode: "NONE", maskingRule: "domain" },
+  { table: "Application", field: "contactPhone", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: SEVEN_YEARS, encryptionMode: "NONE", maskingRule: "first1+lastN" },
+  { table: "Application", field: "addressLine1", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: SEVEN_YEARS, encryptionMode: "NONE", maskingRule: "first1+lastN" },
+  { table: "Facility", field: "phone", category: "PUBLIC", legalBasis: "LEGAL_OBLIGATION", retentionDays: SEVEN_YEARS, encryptionMode: "NONE", maskingRule: "none", notes: "Shown in the public directory." },
+  { table: "Facility", field: "email", category: "PUBLIC", legalBasis: "LEGAL_OBLIGATION", retentionDays: SEVEN_YEARS, encryptionMode: "NONE", maskingRule: "none", notes: "Shown in the public directory." },
 
-  // ─── Background checks (CJI per CJIS Security Policy) ───────────
-  { table: "BackgroundCheck", field: "ueid", category: "CJI", legalBasis: "LEGAL_OBLIGATION", retentionDays: 1825, encryptionMode: "EXTERNAL_VAULT", maskingRule: "redact", notes: "FBI-controlled identifier; CJIS scope" },
-  { table: "BackgroundCheck", field: "reasonText", category: "CJI", legalBasis: "LEGAL_OBLIGATION", retentionDays: 1825, encryptionMode: "KMS", maskingRule: "redact", notes: "Adjudication detail — CJIS scope" },
-  { table: "BackgroundCheck", field: "outcome", category: "CONFIDENTIAL", legalBasis: "LEGAL_OBLIGATION", retentionDays: 1825, encryptionMode: "AT_REST_DB", maskingRule: "none" },
+  // ─── Staff police clearances ────────────────────────────────────
+  { table: "BackgroundCheck", field: "ueid", category: "CONFIDENTIAL", legalBasis: "LEGAL_OBLIGATION", retentionDays: FIVE_YEARS, encryptionMode: "NONE", maskingRule: "redact", notes: "Clearance reference." },
+  { table: "BackgroundCheck", field: "reasonText", category: "CONFIDENTIAL", legalBasis: "LEGAL_OBLIGATION", retentionDays: FIVE_YEARS, encryptionMode: "NONE", maskingRule: "redact", notes: "Clearance detail; officers only." },
+  { table: "BackgroundCheck", field: "outcome", category: "CONFIDENTIAL", legalBasis: "LEGAL_OBLIGATION", retentionDays: FIVE_YEARS, encryptionMode: "NONE", maskingRule: "none" },
 
-  // ─── CAPS subsidy household data (PII + FTI when verified via IRS) ─
-  { table: "CapsApplication", field: "monthlyIncome", category: "FTI", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2555, encryptionMode: "KMS", maskingRule: "redact", notes: "If sourced from IRS via state DOL match, FTI applies (Pub 1075)" },
-  { table: "CapsApplication", field: "householdSize", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2555, encryptionMode: "KMS", maskingRule: "none" },
-  { table: "CapsChild", field: "firstName", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2555, encryptionMode: "KMS", maskingRule: "first1+lastN", notes: "Minor's PII — heightened protection" },
-  { table: "CapsChild", field: "lastName", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2555, encryptionMode: "KMS", maskingRule: "first1+lastN" },
-  { table: "CapsChild", field: "dateOfBirth", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: 2555, encryptionMode: "KMS", maskingRule: "redact" },
+  // ─── Childcare subsidy ──────────────────────────────────────────
+  { table: "CapsApplication", field: "parentPhone", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: SEVEN_YEARS, encryptionMode: "NONE", maskingRule: "first1+lastN" },
+  { table: "CapsApplication", field: "employerName", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: SEVEN_YEARS, encryptionMode: "NONE", maskingRule: "redact" },
+  { table: "CapsChild", field: "firstName", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: SEVEN_YEARS, encryptionMode: "NONE", maskingRule: "first1+lastN", notes: "A child's data." },
+  { table: "CapsChild", field: "lastName", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: SEVEN_YEARS, encryptionMode: "NONE", maskingRule: "first1+lastN", notes: "A child's data." },
+  { table: "CapsChild", field: "dateOfBirth", category: "PII", legalBasis: "LEGAL_OBLIGATION", retentionDays: SEVEN_YEARS, encryptionMode: "NONE", maskingRule: "redact", notes: "A child's data." },
 
-  // ─── Documents (variable — assume CONFIDENTIAL at minimum) ──────
-  { table: "Document", field: "fileName", category: "INTERNAL", legalBasis: "CONTRACT", retentionDays: 2555, encryptionMode: "AT_REST_DB", maskingRule: "none" },
+  // ─── Documents ──────────────────────────────────────────────────
+  { table: "Document", field: "fileName", category: "INTERNAL", legalBasis: "LEGAL_OBLIGATION", retentionDays: SEVEN_YEARS, encryptionMode: "NONE", maskingRule: "none" },
 
-  // ─── Payments (PCI scope — token only; PAN never reaches DB) ────
-  { table: "PaymentToken", field: "token", category: "PCI", legalBasis: "CONTRACT", retentionDays: 2555, encryptionMode: "TOKENIZED", maskingRule: "redact" },
-  { table: "PaymentToken", field: "last4", category: "PCI", legalBasis: "CONTRACT", retentionDays: 2555, encryptionMode: "AT_REST_DB", maskingRule: "redact", notes: "Last 4 of PAN is the only PAN-derived value allowed at rest" },
+  // ─── Payment references (placeholder code; card payments are not live) ─
+  { table: "PaymentToken", field: "token", category: "CONFIDENTIAL", legalBasis: "CONTRACT", retentionDays: SEVEN_YEARS, encryptionMode: "NONE", maskingRule: "redact", notes: "Not used in the demo." },
+  { table: "PaymentToken", field: "last4", category: "CONFIDENTIAL", legalBasis: "CONTRACT", retentionDays: SEVEN_YEARS, encryptionMode: "NONE", maskingRule: "redact", notes: "Not used in the demo." },
 ];
+
+export const CLASSIFICATION_LABEL: Record<Classification, string> = {
+  PUBLIC: "Public",
+  INTERNAL: "Internal",
+  CONFIDENTIAL: "Confidential",
+  PII: "Personal",
+  PCI: "Payment",
+  PHI: "Health",
+  FTI: "Financial",
+  CJI: "Police record",
+};
 
 export const CLASSIFICATION_TONE: Record<Classification, "neutral" | "info" | "warn" | "danger"> = {
   PUBLIC: "neutral",
   INTERNAL: "info",
-  CONFIDENTIAL: "warn",
+  CONFIDENTIAL: "danger",
   PII: "warn",
   PCI: "danger",
   PHI: "danger",
   FTI: "danger",
   CJI: "danger",
+};
+
+export const LEGAL_BASIS_LABEL: Record<LegalBasis, string> = {
+  CONSENT: "Consent",
+  CONTRACT: "Account use",
+  LEGAL_OBLIGATION: "Required by law",
+  LEGITIMATE_INTEREST: "Agency need",
+};
+
+export const MASKING_LABEL: Record<string, string> = {
+  "first1+lastN": "Partly masked",
+  domain: "Partly masked",
+  redact: "Hidden",
+  none: "Not masked",
 };
 
 export function classify(table: string, field: string): FieldClassification | undefined {
