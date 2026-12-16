@@ -1,17 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/session";
+import { findRegion, normaliseLicenceType, parseRegion } from "@/lib/guyana";
 
 const Schema = z.object({
-  licenseType: z.enum(["CCLC", "FCCLH"]),
+  // DAY_CARE | NIGHT_CARE | HOME_BASED (legacy CCLC / FCCLH are mapped)
+  licenseType: z.string().min(1),
   centerName: z.string().min(1),
   addressLine1: z.string().min(1),
   addressLine2: z.string().optional().default(""),
   city: z.string().min(1),
-  state: z.string().min(1),
-  zip: z.string().min(1),
-  county: z.string().min(1),
+  // Region: explicit id ("R4"), or parsed from the legacy county/state text.
+  regionId: z.string().optional(),
+  state: z.string().optional().default(""),
+  zip: z.string().optional().default(""),
+  county: z.string().optional().default(""),
   ownershipType: z.string().optional(),
   proposedCapacity: z.number().int().positive(),
   proposedAges: z.string().optional().default(""),
@@ -22,33 +26,51 @@ const Schema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const g = await requireRole(["APPLICANT", "ADMIN"]);
+  if (!g.ok) return g.response;
+  const session = g.session;
 
   const body = await req.json().catch(() => null);
   const parsed = Schema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid input", issues: parsed.error.format() }, { status: 400 });
   }
+  const d = parsed.data;
+
+  const licenseType = normaliseLicenceType(d.licenseType);
+  if (!licenseType) {
+    return NextResponse.json({ error: "Unknown licence type" }, { status: 400 });
+  }
+
+  // Region: explicit → typed in county/state box → provider's home region.
+  const region =
+    findRegion(d.regionId) ?? parseRegion(d.county) ?? parseRegion(d.state) ?? findRegion(session.regionId);
+  if (!region) {
+    return NextResponse.json(
+      { error: "Region is required (Region 1–10)" },
+      { status: 400 }
+    );
+  }
 
   const a = await prisma.application.create({
     data: {
       applicantId: session.userId,
-      licenseType: parsed.data.licenseType,
-      centerName: parsed.data.centerName,
-      addressLine1: parsed.data.addressLine1,
-      addressLine2: parsed.data.addressLine2 || null,
-      city: parsed.data.city,
-      state: parsed.data.state,
-      zip: parsed.data.zip,
-      county: parsed.data.county,
-      ownershipType: parsed.data.ownershipType,
-      proposedCapacity: parsed.data.proposedCapacity,
-      proposedAges: parsed.data.proposedAges,
-      hoursOfOperation: parsed.data.hoursOfOperation,
-      daysOfOperation: parsed.data.daysOfOperation,
-      contactPhone: parsed.data.contactPhone,
-      contactEmail: parsed.data.contactEmail,
+      licenseType,
+      centerName: d.centerName,
+      addressLine1: d.addressLine1,
+      addressLine2: d.addressLine2 || null,
+      city: d.city,
+      regionId: region.id,
+      state: `Region ${region.number}`,
+      zip: d.zip,
+      county: region.name,
+      ownershipType: d.ownershipType,
+      proposedCapacity: d.proposedCapacity,
+      proposedAges: d.proposedAges,
+      hoursOfOperation: d.hoursOfOperation,
+      daysOfOperation: d.daysOfOperation,
+      contactPhone: d.contactPhone,
+      contactEmail: d.contactEmail,
       status: "DRAFT",
       events: {
         create: {

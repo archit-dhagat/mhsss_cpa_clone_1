@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/session";
 import { calcWeeklyRate, centreOfExcellenceUpliftPct } from "@/lib/reference";
 
 const Schema = z.object({
@@ -10,11 +10,9 @@ const Schema = z.object({
 });
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
-  if (session.role === "APPLICANT" || session.role === "PARENT") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  // CPA officer or admin. (Subsidy cases are not region-scoped yet — Phase 5.)
+  const g = await requireRole(["REGULATOR", "ADMIN"]);
+  if (!g.ok) return g.response;
 
   const body = await req.json().catch(() => null);
   const parsed = Schema.safeParse(body);
@@ -56,7 +54,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       const certifiedUntil = (extraData.certifiedUntil as Date) ?? new Date();
       for (const child of c.children) {
         // TODO(phase-5): temporary uplift rule (centre of excellence → 42%, else 0) until the subsidy rewrite.
-        const weeklyRate = calcWeeklyRate(child.ageGroup, acceptingFacility.licenseType as "CCLC" | "FCCLH", acceptingFacility.centreOfExcellence);
+        const weeklyRate = calcWeeklyRate(child.ageGroup, acceptingFacility.licenseType, acceptingFacility.centreOfExcellence);
         const qrUplift = centreOfExcellenceUpliftPct(acceptingFacility.centreOfExcellence);
         await prisma.capsScholarship.create({
           data: {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/session";
+import { fmtMoney } from "@/lib/format";
 import { audit, networkContext } from "@/lib/compliance/audit";
 
 // PCI SCOPE NOTE:
@@ -8,15 +9,20 @@ import { audit, networkContext } from "@/lib/compliance/audit";
 //   browser; the raw PAN/CVV never reaches our servers.  Production
 //   substitutes the placeholder chargeToken() call (lib/compliance/
 //   pci.ts) with a vault HTTPS call from a PCI-attested worker.
+// Provider pays the licence fee on their own application (mock payment).
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const g = await requireRole(["APPLICANT"]);
+  if (!g.ok) return g.response;
+  const session = g.session;
 
   const app = await prisma.application.findFirst({
     where: { id: params.id, applicantId: session.userId },
     include: { license: true },
   });
   if (!app || !app.license) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (app.license.feePaidAt) {
+    return NextResponse.json({ error: "Fee already paid" }, { status: 400 });
+  }
 
   const now = new Date();
   await prisma.license.update({
@@ -31,7 +37,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         create: {
           eventType: "NOTE",
           actorId: session.userId,
-          note: `License fee paid ($${app.license.feeAmount.toFixed(2)}) — mock payment processor`,
+          note: `Licence fee paid (${fmtMoney(app.license.feeAmount)}) — mock payment processor`,
         },
       },
     },

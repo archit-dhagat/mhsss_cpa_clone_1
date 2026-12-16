@@ -11,15 +11,31 @@ export async function verifyPassword(plain: string, hash: string): Promise<boole
 }
 
 export async function loginByEmail(email: string, password: string) {
-  const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+  const user = await prisma.user.findUnique({
+    where: { email: email.toLowerCase() },
+    include: { coverageRegions: { select: { id: true } } },
+  });
   if (!user) return null;
   const ok = await verifyPassword(password, user.passwordHash);
   if (!ok) return null;
+  const role = user.role as Role;
+  // Staff see the regions they cover; fall back to their home region.
+  const covered = user.coverageRegions.map((r) => r.id);
+  const regionIds =
+    role === "REGULATOR" || role === "INSPECTOR"
+      ? covered.length > 0
+        ? covered
+        : user.regionId
+        ? [user.regionId]
+        : []
+      : [];
   await createSession({
     userId: user.id,
     email: user.email,
     name: user.name,
-    role: user.role as Role,
+    role,
+    regionId: user.regionId,
+    regionIds,
   });
   return user;
 }
@@ -50,6 +66,8 @@ export async function registerUser(
     email: user.email,
     name: user.name,
     role,
+    regionId: null,
+    regionIds: [],
   });
   return user;
 }

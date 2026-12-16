@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { destroySession } from "@/lib/session";
 
+// PUBLIC route (allow-list exception): clearing a session needs no role.
+
 // Build a redirect URL that respects the reverse proxy in front of us
 // (Azure Container Apps, Cloudflare, etc.).  Without trusting
 // x-forwarded-*, req.url reports the internal `http://localhost:3000`

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/session";
+import { requireRole } from "@/lib/session";
 
 const Schema = z.object({
   firstName: z.string().min(1).max(40),
@@ -12,8 +12,9 @@ const Schema = z.object({
 });
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
+  const g = await requireRole(["PARENT", "ADMIN"]);
+  if (!g.ok) return g.response;
+  const session = g.session;
 
   const body = await req.json().catch(() => null);
   const parsed = Schema.safeParse(body);
@@ -23,9 +24,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   // Verify the case belongs to this user (admins can add for anyone)
   const caps = await prisma.capsApplication.findUnique({ where: { id: params.id } });
-  if (!caps) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (session.role !== "ADMIN" && caps.applicantId !== session.userId) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  if (!caps || (session.role !== "ADMIN" && caps.applicantId !== session.userId)) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
   // Closed cases can't be modified; submitted is fine (reviewer will see)
