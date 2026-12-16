@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 const SECTIONS = [
+  ["rules", "Design rules"],
   ["palette", "Palette"],
   ["type", "Typography"],
   ["actions", "Buttons"],
@@ -18,6 +19,7 @@ const SECTIONS = [
   ["data", "Data display"],
   ["overlays", "Overlays"],
   ["navigation", "Navigation"],
+  ["photos", "Photographs"],
   ["feedback", "Feedback"],
   ["brand", "Brand"],
 ] as const;
@@ -26,8 +28,8 @@ const SECTIONS = [
 export default function DesignSystemPage() {
   return (
     <div className="min-h-dvh bg-background">
-      <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-page items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface">
+        <div className="mx-auto flex h-16 w-full max-w-page items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Link href="/" className="flex min-w-0 items-center rounded-md" aria-label="Childcare Portal home">
             <BrandMark variant="product" size="sm" />
           </Link>
@@ -41,12 +43,12 @@ export default function DesignSystemPage() {
 
       <div className="mx-auto w-full max-w-page px-4 py-8 sm:px-6 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10 lg:px-8 lg:py-12">
         <nav aria-label="Sections" className="hidden lg:block">
-          <ul className="sticky top-24 space-y-0.5 text-sm">
+          <ul className="sticky top-24 space-y-0.5 text-base">
             {SECTIONS.map(([id, label]) => (
               <li key={id}>
                 <a
                   href={`#${id}`}
-                  className="block rounded-md px-2.5 py-1.5 text-muted transition-colors hover:bg-ink-100 hover:text-foreground"
+                  className="flex min-h-[2.75rem] items-center rounded-md px-3 text-ink-700 transition-colors hover:bg-ink-100 hover:text-foreground"
                 >
                   {label}
                 </a>
@@ -55,13 +57,8 @@ export default function DesignSystemPage() {
           </ul>
         </nav>
         <main id="main-content" className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700">Internal reference</p>
-          <h1 className="mt-2 text-display-sm">Childcare Portal design system</h1>
-          <p className="mt-3 max-w-2xl text-[0.9375rem] leading-relaxed text-muted">
-            Tokens and components used across the portal. Colours are CSS variables declared once in{" "}
-            <code className="rounded bg-ink-100 px-1 py-0.5 font-mono text-[0.8125rem] text-ink-700">globals.css</code>;
-            the interim palette is drawn from the Guyana flag and will be replaced with the official CPA colours.
-          </p>
+          <h1 className="text-display-sm">Design system</h1>
+          <p className="mt-2 max-w-2xl text-lg text-muted">Internal reference for everyone building the portal.</p>
           <Gallery />
         </main>
       </div>

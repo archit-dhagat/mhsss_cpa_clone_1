@@ -12,7 +12,7 @@ export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: 
   if (items.length === 0) return null;
   return (
     <nav aria-label="Breadcrumb" className={cn("min-w-0", className)}>
-      <ol className="flex min-w-0 items-center gap-1 text-[0.8125rem] text-muted">
+      <ol className="flex min-w-0 items-center gap-1 text-[0.9375rem] text-muted">
         {items.map((item, i) => {
           const last = i === items.length - 1;
           return (
@@ -21,14 +21,14 @@ export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: 
               {item.href && !last ? (
                 <Link
                   href={item.href}
-                  className="rounded px-1 py-0.5 transition-colors hover:bg-ink-100 hover:text-foreground"
+                  className="rounded px-1.5 py-2 underline-offset-4 transition-colors hover:text-foreground hover:underline"
                 >
                   {item.label}
                 </Link>
               ) : (
                 <span
                   aria-current={last ? "page" : undefined}
-                  className={cn("truncate px-1 py-0.5", last && "font-medium text-foreground")}
+                  className={cn("truncate px-1.5 py-2", last && "font-medium text-foreground")}
                 >
                   {item.label}
                 </span>

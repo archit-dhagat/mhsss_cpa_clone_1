@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as LabelPrimitive from "@radix-ui/react-label";
 import { cn } from "@/lib/cn";
+import { InfoTip } from "./InfoTip";
 
 export const Label = React.forwardRef<
   React.ElementRef<typeof LabelPrimitive.Root>,
@@ -11,30 +12,34 @@ export const Label = React.forwardRef<
   <LabelPrimitive.Root
     ref={ref}
     className={cn(
-      "mb-1.5 flex items-baseline gap-2 text-sm font-medium text-foreground peer-disabled:opacity-60",
+      "mb-1.5 flex items-baseline gap-2 text-base font-medium text-foreground peer-disabled:opacity-60",
       className
     )}
     {...props}
   >
     {children}
-    {optional && <span className="text-xs font-normal text-muted">Optional</span>}
+    {optional && <span className="text-sm font-normal text-muted">Optional</span>}
   </LabelPrimitive.Root>
 ));
 Label.displayName = "Label";
 
-/** Label + control + hint / error, wired for assistive tech. */
+/**
+ * Label + control + error, wired for assistive tech. Extra explanation goes
+ * in `info`, which shows an "i" button beside the label instead of helper text.
+ */
 export function Field({
   label,
   htmlFor,
-  hint,
+  info,
   error,
   optional,
   className,
   children,
 }: {
-  label: React.ReactNode;
+  label: string;
   htmlFor: string;
-  hint?: React.ReactNode;
+  /** Shown in a popover from the "i" button beside the label. */
+  info?: React.ReactNode;
   error?: React.ReactNode;
   optional?: boolean;
   className?: string;
@@ -42,19 +47,19 @@ export function Field({
 }) {
   return (
     <div className={className}>
-      <Label htmlFor={htmlFor} optional={optional}>
-        {label}
-      </Label>
+      <div className="flex items-center gap-1">
+        <Label htmlFor={htmlFor} optional={optional} className={info ? "mb-0" : undefined}>
+          {label}
+        </Label>
+        {info && <InfoTip label={`About: ${label}`}>{info}</InfoTip>}
+      </div>
+      {info && <div className="h-1.5" />}
       {children}
-      {error ? (
-        <p id={`${htmlFor}-error`} role="alert" className="mt-1.5 text-[0.8125rem] text-danger-700">
+      {error && (
+        <p id={`${htmlFor}-error`} role="alert" className="mt-1.5 text-[0.9375rem] font-medium text-danger-700">
           {error}
         </p>
-      ) : hint ? (
-        <p id={`${htmlFor}-hint`} className="mt-1.5 text-[0.8125rem] text-muted">
-          {hint}
-        </p>
-      ) : null}
+      )}
     </div>
   );
 }

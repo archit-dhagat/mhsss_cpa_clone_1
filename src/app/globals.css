@@ -282,6 +282,8 @@
    ========================================================================== */
 @layer base {
   html {
+    /* 17px base (scales with the visitor's own browser setting). */
+    font-size: 106.25%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -303,7 +305,7 @@
     @apply font-display tracking-tight text-navy-900;
     /* One confident weight for every display heading, whatever weight
        utility the page applied. */
-    font-variation-settings: "wght" 560, "SOFT" 30;
+    font-variation-settings: "wght" 560;
     font-synthesis: none;
     text-wrap: balance;
   }
@@ -369,7 +371,7 @@
    ========================================================================== */
 @layer components {
   .btn {
-    @apply inline-flex min-h-[2.5rem] select-none items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex min-h-[3rem] select-none items-center justify-center gap-2 whitespace-nowrap rounded-md px-5 py-2.5 text-base font-medium transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-50;
   }
   .btn:focus-visible {
     box-shadow: 0 0 0 2px rgb(var(--background)), 0 0 0 4px rgb(var(--ring));
@@ -394,7 +396,7 @@
   }
 
   .input {
-    @apply block min-h-[2.5rem] w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-base text-foreground shadow-xs transition-[border-color,box-shadow] duration-150 placeholder:text-ink-500 hover:border-ink-400 disabled:cursor-not-allowed disabled:bg-sunken disabled:opacity-70 sm:text-sm;
+    @apply block min-h-[3rem] w-full rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-base text-foreground shadow-xs transition-[border-color,box-shadow] duration-150 placeholder:text-ink-500 hover:border-ink-400 disabled:cursor-not-allowed disabled:bg-sunken disabled:opacity-70;
   }
   .input:focus,
   .input:focus-visible {
@@ -410,7 +412,7 @@
   }
   select.input {
     appearance: none;
-    padding-right: 2.25rem;
+    padding-right: 2.5rem;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237c867d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 0.65rem center;
     background-repeat: no-repeat;
@@ -420,7 +422,7 @@
     line-height: 1.5;
   }
   .label {
-    @apply mb-1.5 block text-sm font-medium text-foreground;
+    @apply mb-1.5 block text-base font-medium text-foreground;
   }
 
   .card {
@@ -443,13 +445,13 @@
   }
 
   .table {
-    @apply w-full border-separate border-spacing-0 text-sm;
+    @apply w-full border-separate border-spacing-0 text-[0.9375rem];
   }
   .table thead th {
-    @apply whitespace-nowrap border-b border-line bg-ink-50 px-4 py-2.5 text-left text-2xs font-semibold uppercase tracking-[0.06em] text-muted;
+    @apply whitespace-nowrap border-b border-line bg-ink-50 px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.06em] text-muted;
   }
   .table tbody td {
-    @apply border-b border-line px-4 py-3 text-ink-700;
+    @apply border-b border-line px-4 py-3.5 text-ink-700;
   }
   .table tbody tr:last-child td {
     border-bottom-width: 0;
@@ -462,7 +464,7 @@
   }
 
   .badge {
-    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-medium ring-1 ring-inset;
   }
   .badge-neutral { @apply badge bg-ink-100 text-ink-700 ring-ink-200; }
   .badge-info    { @apply badge bg-info-50 text-info-700 ring-info-200; }
@@ -492,7 +494,7 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
-  /* 44px minimum hit area on touch devices without changing the visual size */
+  /* 48px minimum hit area without changing the visual size */
   :where(.tap-target) {
     position: relative;
   }
@@ -501,8 +503,8 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    width: max(100%, 44px);
-    height: max(100%, 44px);
+    width: max(100%, 48px);
+    height: max(100%, 48px);
     transform: translate(-50%, -50%);
   }
   .pb-safe {
@@ -510,9 +512,3 @@
   }
 }
 
-@media (pointer: coarse) {
-  .btn,
-  .input {
-    min-height: 2.75rem;
-  }
-}

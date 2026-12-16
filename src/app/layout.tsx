@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { Fraunces, IBM_Plex_Sans } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { getBrandAssets } from "@/components/brand/assets";
 import { BRAND } from "@/components/brand/brand";
@@ -8,23 +8,17 @@ import "./globals.css";
 // Display: Fraunces (soft, humane serif) for h1 / h2 and the wordmark.
 const display = Fraunces({
   subsets: ["latin"],
-  axes: ["opsz", "SOFT"],
+  axes: ["opsz"],
   variable: "--font-display",
   display: "swap",
 });
 
-// Text and UI: IBM Plex Sans. Reference numbers: IBM Plex Mono.
+// Text and UI: IBM Plex Sans. Reference numbers use the device's own monospace
+// face, which saves a font download on slow connections.
 const sans = IBM_Plex_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
-  display: "swap",
-});
-
-const mono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-mono",
   display: "swap",
 });
 
@@ -53,7 +47,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-GY" className={`${display.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="en-GY" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
       <body>
         <Providers brand={brand}>{children}</Providers>
       </body>

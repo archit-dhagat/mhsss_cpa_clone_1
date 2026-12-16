@@ -14,7 +14,7 @@ export const badgeVariants = cva("badge", {
       gold: "bg-gold-50 text-gold-700 ring-gold-200",
     },
     size: {
-      sm: "px-1.5 py-0 text-2xs",
+      sm: "px-2 py-0 text-xs",
       md: "",
     },
   },

@@ -38,10 +38,10 @@ export const SheetContent = React.forwardRef<
       {children}
       {!hideClose && (
         <SheetPrimitive.Close
-          className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-md text-muted transition-colors hover:bg-ink-100 hover:text-foreground"
+          className="absolute right-2 top-2 inline-flex h-12 w-12 items-center justify-center rounded-md text-muted transition-colors hover:bg-ink-100 hover:text-foreground"
           aria-label="Close"
         >
-          <X className="h-4 w-4" aria-hidden="true" />
+          <X className="h-5 w-5" aria-hidden="true" />
         </SheetPrimitive.Close>
       )}
     </SheetPrimitive.Content>
@@ -73,6 +73,6 @@ export const SheetDescription = React.forwardRef<
   React.ElementRef<typeof SheetPrimitive.Description>,
   React.ComponentPropsWithoutRef<typeof SheetPrimitive.Description>
 >(({ className, ...props }, ref) => (
-  <SheetPrimitive.Description ref={ref} className={cn("text-sm text-muted", className)} {...props} />
+  <SheetPrimitive.Description ref={ref} className={cn("text-base text-muted", className)} {...props} />
 ));
 SheetDescription.displayName = "SheetDescription";

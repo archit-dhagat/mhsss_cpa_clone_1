@@ -63,7 +63,7 @@ export function BrandMark({ variant = "agency", tone = "default", size = "md", c
             "truncate font-display font-semibold tracking-tight",
             inverse ? "text-paper" : "text-brand-900"
           )}
-          style={{ fontVariationSettings: '"wght" 600, "SOFT" 30' }}
+          style={{ fontVariationSettings: '"wght" 600' }}
         >
           {artwork && variant === "agency" ? BRAND.product : title}
         </span>

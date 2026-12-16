@@ -1,17 +1,19 @@
 import * as React from "react";
 import { Inbox } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { InfoTip } from "./InfoTip";
 
 export function EmptyState({
   icon,
   title,
-  description,
+  info,
   action,
   className,
 }: {
   icon?: React.ReactNode;
   title: string;
-  description?: React.ReactNode;
+  /** Explanation shown from an "i" button beside the title. */
+  info?: React.ReactNode;
   action?: React.ReactNode;
   className?: string;
 }) {
@@ -28,8 +30,10 @@ export function EmptyState({
       >
         {icon ?? <Inbox />}
       </div>
-      <p className="text-[0.9375rem] font-semibold text-foreground">{title}</p>
-      {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}
+      <p className="flex items-center gap-1 text-lg font-semibold text-foreground">
+        {title}
+        {info && <InfoTip label={`About: ${title}`} align="center">{info}</InfoTip>}
+      </p>
       {action && <div className="mt-5">{action}</div>}
     </div>
   );

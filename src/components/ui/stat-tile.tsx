@@ -2,6 +2,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { InfoTip } from "./InfoTip";
 
 type Tone = "neutral" | "info" | "warn" | "success" | "danger" | "brand";
 
@@ -17,7 +18,7 @@ const ACCENT: Record<Tone, string> = {
 export function StatTile({
   label,
   value,
-  hint,
+  info,
   delta,
   icon,
   tone = "neutral",
@@ -26,7 +27,8 @@ export function StatTile({
 }: {
   label: string;
   value: React.ReactNode;
-  hint?: React.ReactNode;
+  /** Explanation shown from an "i" button beside the label. Not available on linked tiles. */
+  info?: React.ReactNode;
   /** Signed change, e.g. `{ value: "+12%", direction: "up", good: true }`. */
   delta?: { value: string; direction: "up" | "down"; good?: boolean };
   icon?: React.ReactNode;
@@ -38,16 +40,19 @@ export function StatTile({
     <>
       <span aria-hidden="true" className={cn("absolute inset-y-3 left-0 w-[3px] rounded-r-full", ACCENT[tone])} />
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[0.8125rem] font-medium text-muted">{label}</p>
+        <p className="flex items-center gap-1 text-[0.9375rem] font-medium text-muted">
+          {label}
+          {info && !href && <InfoTip label={`About: ${label}`}>{info}</InfoTip>}
+        </p>
         {icon && (
           <span aria-hidden="true" className="text-ink-400 [&>svg]:h-4 [&>svg]:w-4">
             {icon}
           </span>
         )}
       </div>
-      <p className="tabular mt-2 text-[1.75rem] font-semibold leading-none tracking-tight text-foreground">{value}</p>
-      {(delta || hint) && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+      <p className="tabular mt-2 text-[2rem] font-semibold leading-none tracking-tight text-foreground">{value}</p>
+      {delta && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
           {delta && (
             <span
               className={cn(
@@ -63,7 +68,6 @@ export function StatTile({
               {delta.value}
             </span>
           )}
-          {hint && <span>{hint}</span>}
         </div>
       )}
     </>

@@ -57,7 +57,7 @@ export const SelectLabel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SelectPrimitive.Label
     ref={ref}
-    className={cn("px-2.5 pb-1 pt-2 text-2xs font-semibold uppercase tracking-[0.06em] text-muted", className)}
+    className={cn("px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-[0.06em] text-muted", className)}
     {...props}
   />
 ));
@@ -71,7 +71,7 @@ export const SelectItem = React.forwardRef<
     ref={ref}
     data-own-focus=""
     className={cn(
-      "relative flex min-h-[2.25rem] cursor-default select-none items-center rounded-md py-1.5 pl-2.5 pr-8 text-sm outline-none data-[disabled]:pointer-events-none data-[highlighted]:bg-ink-100 data-[disabled]:opacity-50",
+      "relative flex min-h-[3rem] cursor-default select-none items-center rounded-md py-2 pl-3 pr-9 text-base outline-none data-[disabled]:pointer-events-none data-[highlighted]:bg-ink-100 data-[disabled]:opacity-50",
       className
     )}
     {...props}

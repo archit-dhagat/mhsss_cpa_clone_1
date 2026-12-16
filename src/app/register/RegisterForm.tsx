@@ -5,10 +5,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, Building2, Check, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 
 type RoleChoice = "APPLICANT" | "PARENT";
+
+const MIN_PASSWORD = 8;
 
 export function RegisterForm() {
   const router = useRouter();
@@ -23,16 +26,23 @@ export function RegisterForm() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | undefined>();
+  const [passwordError, setPasswordError] = useState<string | undefined>();
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
     setErr(undefined);
+    if (password.length < MIN_PASSWORD) {
+      setPasswordError(`Use at least ${MIN_PASSWORD} characters.`);
+      return;
+    }
+    setPasswordError(undefined);
+    setBusy(true);
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, role }),
+        // Forgiving: stray spaces and capital letters in the email do not matter.
+        body: JSON.stringify({ name: name.trim(), email: email.trim().toLowerCase(), password, role }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -53,32 +63,38 @@ export function RegisterForm() {
       {err && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-md border border-danger-200 bg-danger-50 px-3 py-2.5 text-sm text-danger-700"
+          className="flex items-start gap-3 rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-base text-danger-700"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
           <span>{err}</span>
         </div>
       )}
 
-      <fieldset>
-        <legend className="mb-1.5 text-sm font-medium text-foreground">I am registering as a</legend>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div role="group" aria-labelledby="register-role-label">
+        <div className="mb-1.5 flex items-center gap-1">
+          <span id="register-role-label" className="text-base font-medium text-foreground">
+            I am a
+          </span>
+          <InfoTip label="About the two account types">
+            Choose Provider if you run, or plan to open, a day care centre. Choose Parent if you want to apply for
+            the childcare subsidy.
+          </InfoTip>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
           <RoleTile
             selected={role === "APPLICANT"}
             onClick={() => setRole("APPLICANT")}
-            icon={<Building2 className="h-4 w-4" />}
+            icon={<Building2 className="h-5 w-5" />}
             title="Provider"
-            subtitle="I run, or plan to open, a day care centre"
           />
           <RoleTile
             selected={role === "PARENT"}
             onClick={() => setRole("PARENT")}
-            icon={<Users className="h-4 w-4" />}
+            icon={<Users className="h-5 w-5" />}
             title="Parent"
-            subtitle="I want to apply for the childcare subsidy"
           />
         </div>
-      </fieldset>
+      </div>
 
       <Field label="Full name" htmlFor="register-name">
         <Input
@@ -99,27 +115,36 @@ export function RegisterForm() {
           name="email"
           required
           autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
           inputMode="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@example.com"
         />
       </Field>
-      <Field label="Password" htmlFor="register-password" hint="At least 8 characters.">
+      <Field
+        label="Password"
+        htmlFor="register-password"
+        info={`Use at least ${MIN_PASSWORD} characters. A short sentence you can remember works well.`}
+        error={passwordError}
+      >
         <Input
           id="register-password"
           type="password"
           name="password"
           required
-          minLength={8}
           autoComplete="new-password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          aria-describedby="register-password-hint"
+          onChange={(e) => {
+            setPassword(e.target.value);
+            if (passwordError && e.target.value.length >= MIN_PASSWORD) setPasswordError(undefined);
+          }}
+          aria-invalid={passwordError ? true : undefined}
+          aria-describedby={passwordError ? "register-password-error" : undefined}
         />
       </Field>
       <Button type="submit" size="lg" loading={busy} className="w-full">
-        {busy ? "Creating account" : `Create ${role === "PARENT" ? "parent" : "provider"} account`}
+        Create account
       </Button>
     </form>
   );
@@ -130,13 +155,11 @@ function RoleTile({
   onClick,
   icon,
   title,
-  subtitle,
 }: {
   selected: boolean;
   onClick: () => void;
   icon: React.ReactNode;
   title: string;
-  subtitle: string;
 }) {
   return (
     <button
@@ -144,24 +167,15 @@ function RoleTile({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "relative rounded-lg border bg-surface p-3 text-left shadow-xs transition-[border-color,box-shadow,background-color] duration-150",
+        "flex min-h-[3.25rem] items-center gap-2.5 rounded-lg border bg-surface px-3.5 text-left text-base font-semibold text-foreground shadow-xs transition-[border-color,background-color] duration-150",
         selected ? "border-primary bg-brand-50 ring-1 ring-primary" : "border-line-strong hover:border-ink-400"
       )}
     >
-      <span className="flex items-center gap-2">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "flex h-7 w-7 items-center justify-center rounded-md ring-1 ring-inset",
-            selected ? "bg-primary text-primary-fg ring-primary" : "bg-ink-100 text-ink-600 ring-ink-200"
-          )}
-        >
-          {icon}
-        </span>
-        <span className="text-sm font-semibold text-foreground">{title}</span>
-        {selected && <Check className="ml-auto h-4 w-4 text-brand-700" aria-hidden="true" />}
+      <span aria-hidden="true" className={selected ? "text-brand-700" : "text-ink-500"}>
+        {icon}
       </span>
-      <span className="mt-2 block text-xs leading-snug text-muted">{subtitle}</span>
+      {title}
+      {selected && <Check className="ml-auto h-5 w-5 text-brand-700" aria-hidden="true" />}
     </button>
   );
 }

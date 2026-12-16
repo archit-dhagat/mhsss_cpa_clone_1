@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { AuthShell } from "@/components/AuthShell";
+import { PHOTOS } from "@/components/landing/photos";
 import { RegisterForm } from "./RegisterForm";
 
 export const metadata: Metadata = { title: "Create an account" };
@@ -22,25 +23,20 @@ export default async function RegisterPage() {
   }
 
   return (
-    <AuthShell
-      heading="Create your account."
-      lead="Whether you run a day care centre or need help with the cost of childcare, start here."
-      points={[
-        "Providers: apply for a licence, upload documents and follow each step",
-        "Parents: apply for the working-parent childcare subsidy",
-        "Everyone: see the status of your application at any time",
-      ]}
-    >
+    <AuthShell photo={PHOTOS.seatedTogether} heading="Safe, licensed childcare in every region.">
       <h1 className="text-display-sm">Create an account</h1>
-      <p className="mt-2 text-[0.9375rem] text-muted">
-        Already have one?{" "}
-        <Link href="/login" className="font-medium text-brand-700 underline-offset-4 hover:underline">
+      <div className="mt-6">
+        <RegisterForm />
+      </div>
+      <p className="mt-4 text-base text-ink-700">
+        Have an account?{" "}
+        <Link
+          href="/login"
+          className="inline-flex min-h-[3rem] items-center font-semibold text-brand-700 underline underline-offset-4 hover:no-underline"
+        >
           Sign in
         </Link>
       </p>
-      <div className="mt-7">
-        <RegisterForm />
-      </div>
     </AuthShell>
   );
 }

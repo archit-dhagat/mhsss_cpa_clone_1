@@ -46,11 +46,11 @@ export function StageTracker({
       {/* Compact: phones */}
       <div className="md:hidden">
         <div className="flex items-baseline justify-between gap-3">
-          <p className={cn("text-sm font-semibold", failed ? "text-danger-700" : "text-foreground")}>
+          <p className={cn("text-base font-semibold", failed ? "text-danger-700" : "text-foreground")}>
             {failed ? failedLabel ?? "Closed" : stages[index]?.label}
           </p>
           {!failed && (
-            <p className="tabular shrink-0 text-xs text-muted">
+            <p className="tabular shrink-0 text-sm text-muted">
               Step {index + 1} of {total}
             </p>
           )}
@@ -69,7 +69,7 @@ export function StageTracker({
             );
           })}
         </div>
-        {!failed && !complete && <p className="mt-2 text-xs text-muted">Next: {stages[index + 1].label}</p>}
+        {!failed && !complete && <p className="mt-2 text-sm text-muted">Next: {stages[index + 1].label}</p>}
       </div>
 
       {/* Full: tablets and up */}
@@ -94,7 +94,7 @@ export function StageTracker({
               )}
               <span
                 className={cn(
-                  "tabular relative z-10 flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold transition-colors",
+                  "tabular relative z-10 flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold transition-colors",
                   st === "done" && "bg-primary text-primary-fg",
                   st === "current" &&
                     "bg-surface text-brand-800 shadow-[0_0_0_2px_rgb(var(--primary)),0_0_0_6px_rgb(var(--brand-100))]",
@@ -105,7 +105,7 @@ export function StageTracker({
               </span>
               <span
                 className={cn(
-                  "mt-2.5 text-xs leading-tight",
+                  "mt-2.5 text-sm leading-tight",
                   st === "current"
                     ? "font-semibold text-foreground"
                     : st === "done"

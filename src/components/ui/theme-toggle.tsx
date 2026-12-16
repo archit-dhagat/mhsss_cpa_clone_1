@@ -32,16 +32,16 @@ export function ThemeToggle({ tone = "default", className }: { tone?: "default" 
       <DropdownMenuTrigger
         aria-label="Colour theme"
         className={cn(
-          "tap-target inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md transition-colors",
+          "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-md transition-colors",
           tone === "inverse"
             ? "text-paper/80 hover:bg-paper/10 hover:text-paper focus-visible:outline-paper"
             : "text-muted hover:bg-ink-100 hover:text-foreground",
           className
         )}
       >
-        <Icon className="h-[1.125rem] w-[1.125rem]" aria-hidden="true" />
+        <Icon className="h-5 w-5" aria-hidden="true" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-48">
+      <DropdownMenuContent className="w-56">
         <DropdownMenuLabel>Colour theme</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={mounted ? theme : undefined} onValueChange={setTheme}>
           {THEME_OPTIONS.map(({ value, label, icon: OptionIcon }) => (

@@ -17,18 +17,19 @@ import {
   Trash2,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { HERO_SLIDES, PHOTOS } from "@/components/landing/photos";
+import { REGIONS } from "@/components/landing/regions";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -43,11 +44,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Input } from "@/components/ui/input";
 import { Field, Label } from "@/components/ui/label";
+import { Photo } from "@/components/ui/photo";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "@/components/ui/sheet";
+import { Sheet, SheetBody, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Slideshow } from "@/components/ui/slideshow";
 import { StageTracker } from "@/components/ui/stage-tracker";
 import { StatTile } from "@/components/ui/stat-tile";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -56,7 +60,40 @@ import { Textarea } from "@/components/ui/textarea";
 import { Timeline } from "@/components/ui/timeline";
 import { toast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
-import { REGIONS } from "@/components/landing/regions";
+
+/* -------------------------------------------------------------------------- */
+/* Rules for later phases                                                      */
+/* -------------------------------------------------------------------------- */
+
+const RULES: { title: string; points: string[] }[] = [
+  {
+    title: "Look like a public service",
+    points: [
+      "Solid colour fields, real photographs, calm motion.",
+      "No chat assistants, sparkle icons, glowing gradients, glass effects or blobs.",
+      "Show security where it matters: a padlock at sign-in, a short privacy note. No fear-based wording.",
+    ],
+  },
+  {
+    title: "Easy for every citizen",
+    points: [
+      "Plain English. Short words, short sentences.",
+      "One clear main action on each screen.",
+      "Text at least 17px. Buttons and links at least 48px tall.",
+      "Navigation always shows an icon and a label.",
+      "Forgiving forms: say what went wrong and how to fix it.",
+      "Works on cheap phones and slow connections: optimised images, little JavaScript.",
+    ],
+  },
+  {
+    title: "Very little text",
+    points: [
+      "No descriptions on cards, buttons, fields or tiles.",
+      "A short line is allowed only under a section heading.",
+      "Anything more goes behind the “i” button (InfoTip).",
+    ],
+  },
+];
 
 /* -------------------------------------------------------------------------- */
 /* Sample data (fictional)                                                     */
@@ -126,45 +163,79 @@ const SURFACES = [
 export function Gallery() {
   return (
     <div className="mt-10 space-y-16">
-      <Section id="palette" title="Palette" note="The same tokens, resolved in the light and the dark theme.">
+      <Section id="rules" title="Design rules" note="Follow these on every screen.">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {RULES.map((rule) => (
+            <Card key={rule.title}>
+              <CardHeader>
+                <CardTitle>{rule.title}</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-3">
+                <ul className="list-disc space-y-2 pl-5 text-base text-ink-700 marker:text-brand-500">
+                  {rule.points.map((point) => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+        <Card className="mt-4">
+          <CardHeader>
+            <CardTitle>InfoTip: the “i” button</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-x-10 gap-y-4 pt-3">
+            <p className="flex items-center gap-1 text-lg font-semibold">
+              Childcare subsidy
+              <InfoTip label="About the childcare subsidy">
+                Working parents can apply for help with the cost of day care at a licensed centre.
+              </InfoTip>
+            </p>
+            <div className="flex items-center gap-1 rounded-lg bg-masthead px-4 py-2 text-lg font-semibold text-paper">
+              Choose your region
+              <InfoTip label="About the regions" tone="inverse">
+                Opens on click or tap, never on hover alone. Press Esc to close.
+              </InfoTip>
+            </div>
+            <Field label="Password" htmlFor="rules-password" info="Use at least 8 characters." className="w-full max-w-xs">
+              <Input id="rules-password" type="password" />
+            </Field>
+          </CardContent>
+        </Card>
+      </Section>
+
+      <Section id="palette" title="Palette" note="The same tokens in the light and the dark theme.">
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <ThemeSpecimen theme="light" />
           <ThemeSpecimen theme="dark" />
         </div>
       </Section>
 
-      <Section id="type" title="Typography" note="Fraunces for display headings, IBM Plex Sans for text and controls, IBM Plex Mono for reference numbers.">
+      <Section id="type" title="Typography" note="Fraunces for headings. IBM Plex Sans for everything else.">
         <Card>
           <CardContent className="space-y-6">
-            <div>
-              <Caption>Display · Fraunces</Caption>
-              <p className="font-display text-display text-brand-900" style={{ fontVariationSettings: '"wght" 520, "SOFT" 40' }}>
-                Licensed childcare, in every region.
-              </p>
-            </div>
-            <div className="grid gap-6 md:grid-cols-2">
+            <p className="font-display text-display text-brand-900" style={{ fontVariationSettings: '"wght" 540' }}>
+              Safe, licensed childcare.
+            </p>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <div className="space-y-3">
-                <Caption>Headings</Caption>
                 <h1 className="text-3xl">Heading one</h1>
                 <h2 className="text-2xl">Heading two</h2>
-                <h3 className="text-lg">Heading three</h3>
-                <h4 className="text-base">Heading four</h4>
+                <h3 className="text-xl">Heading three</h3>
+                <h4 className="text-lg">Heading four</h4>
               </div>
               <div className="space-y-3">
-                <Caption>Text · IBM Plex Sans</Caption>
-                <p className="text-base leading-relaxed">
-                  Body text. A licence shows that a day care centre met the standards when it was last inspected.
-                </p>
-                <p className="text-sm text-muted">Secondary text, used for hints and supporting detail.</p>
-                <p className="font-mono text-sm text-ink-700">CPA-LIC-2026-000418</p>
-                <p className="tabular text-2xl font-semibold">1,284</p>
+                <p className="text-base leading-relaxed">Body text is 17 pixels. Find a licensed day care near you.</p>
+                <p className="text-sm text-muted">Small text, 15 pixels.</p>
+                <p className="font-mono text-base text-ink-700">CPA-LIC-2026-000418</p>
+                <p className="tabular text-3xl font-semibold">1,284</p>
               </div>
             </div>
           </CardContent>
         </Card>
       </Section>
 
-      <Section id="actions" title="Buttons">
+      <Section id="actions" title="Buttons" note="One primary button on a screen.">
         <Card>
           <CardContent className="space-y-6">
             <Row label="Variants">
@@ -205,7 +276,7 @@ export function Gallery() {
         </Card>
       </Section>
 
-      <Section id="forms" title="Forms">
+      <Section id="forms" title="Forms" note="Labels above fields. Help behind the “i” button. Errors say how to fix it.">
         <Card>
           <CardContent>
             <FormDemo />
@@ -213,14 +284,13 @@ export function Gallery() {
         </Card>
       </Section>
 
-      <Section id="status" title="Badges and status">
+      <Section id="status" title="Badges and status" note="The label carries the meaning. Colour supports it.">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Badge tones</CardTitle>
-              <CardDescription>Meaning is always in the label. Colour and the dot reinforce it.</CardDescription>
+              <CardTitle>Badges</CardTitle>
             </CardHeader>
-            <CardContent className="flex flex-wrap gap-2">
+            <CardContent className="flex flex-wrap gap-2 pt-3">
               <Badge tone="neutral" dot>Draft</Badge>
               <Badge tone="info" dot>Under review</Badge>
               <Badge tone="warn" dot>Documents requested</Badge>
@@ -234,9 +304,8 @@ export function Gallery() {
           <Card>
             <CardHeader>
               <CardTitle>Avatars</CardTitle>
-              <CardDescription>Initials on a tint; an image when one exists.</CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-wrap items-center gap-3">
+            <CardContent className="flex flex-wrap items-center gap-3 pt-3">
               <Avatar name="Sample Provider" size="sm" />
               <Avatar name="Sample Officer" />
               <Avatar name="Sample Inspector" size="lg" />
@@ -247,7 +316,6 @@ export function Gallery() {
         <Card className="mt-4">
           <CardHeader>
             <CardTitle>Stage tracker</CardTitle>
-            <CardDescription>Application status: done, current, upcoming. Collapses to a bar on phones.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-10">
             <StageTracker stages={STAGES} currentIndex={2} />
@@ -259,10 +327,10 @@ export function Gallery() {
 
       <Section id="data" title="Data display">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatTile label="New applications" value="12" tone="info" icon={<Inbox />} hint="awaiting first review" />
-          <StatTile label="Inspections this week" value="7" tone="brand" icon={<CalendarCheck />} delta={{ value: "+2", direction: "up", good: true }} hint="vs last week" />
+          <StatTile label="New applications" value="12" tone="info" icon={<Inbox />} info="Applications waiting for a first review." />
+          <StatTile label="Inspections this week" value="7" tone="brand" icon={<CalendarCheck />} delta={{ value: "+2", direction: "up", good: true }} />
           <StatTile label="Documents requested" value="5" tone="warn" icon={<FileText />} />
-          <StatTile label="Licensed centres" value="128" tone="success" icon={<Building2 />} href="#data" hint="open the register" />
+          <StatTile label="Licensed centres" value="128" tone="success" icon={<Building2 />} href="#data" />
         </div>
 
         <div className="mt-4">
@@ -279,13 +347,12 @@ export function Gallery() {
           <Card className="overflow-hidden">
             <CardHeader className="pb-4">
               <CardTitle>Table</CardTitle>
-              <CardDescription>Static rows from a server component.</CardDescription>
             </CardHeader>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Region</TableHead>
-                  <TableHead>Principal town</TableHead>
+                  <TableHead>Main town</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -303,13 +370,12 @@ export function Gallery() {
           <Card>
             <CardHeader>
               <CardTitle>Timeline</CardTitle>
-              <CardDescription>Case activity, newest first.</CardDescription>
             </CardHeader>
             <CardContent>
               <Timeline
                 items={[
                   { id: "t1", title: "Licence issued", time: "12 Dec, 10:14", tone: "success", icon: <ScrollText />, actor: "by a CPA officer" },
-                  { id: "t2", title: "Inspection completed", time: "9 Dec, 15:40", tone: "info", icon: <ClipboardCheck />, description: "All standards met. No follow-up needed." },
+                  { id: "t2", title: "Inspection completed", time: "9 Dec, 15:40", tone: "info", icon: <ClipboardCheck />, description: "All standards met." },
                   { id: "t3", title: "Document uploaded", time: "2 Dec, 09:05", tone: "info", icon: <FileUp /> },
                   { id: "t4", title: "Application submitted", time: "28 Nov, 11:22", tone: "brand" },
                 ]}
@@ -322,11 +388,8 @@ export function Gallery() {
           <Card>
             <CardHeader>
               <CardTitle>Card</CardTitle>
-              <CardDescription>Header, content and footer.</CardDescription>
             </CardHeader>
-            <CardContent className="text-sm text-ink-700">
-              Cards group one subject. They are not nested inside other cards.
-            </CardContent>
+            <CardContent className="pt-3 text-base text-ink-700">One subject per card. Cards are not nested.</CardContent>
             <CardFooter>
               <Button size="sm">Save</Button>
               <Button size="sm" variant="ghost">
@@ -337,9 +400,8 @@ export function Gallery() {
           <Card>
             <CardHeader>
               <CardTitle>Skeleton</CardTitle>
-              <CardDescription>Holds the layout while content loads.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3">
+            <CardContent className="space-y-3 pt-3">
               <div className="flex items-center gap-3">
                 <Skeleton className="h-9 w-9 rounded-full" />
                 <div className="flex-1 space-y-2">
@@ -362,22 +424,21 @@ export function Gallery() {
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
-                  <DialogTitle>Request more documents?</DialogTitle>
-                  <DialogDescription>
-                    The provider is told what is missing and the application waits until they reply.
-                  </DialogDescription>
+                  <DialogTitle>Ask for more documents?</DialogTitle>
                 </DialogHeader>
-                <Field label="Message to the provider" htmlFor="dialog-note">
-                  <Textarea id="dialog-note" placeholder="Say exactly which document is needed and why." />
+                <Field
+                  label="Message to the provider"
+                  htmlFor="dialog-note"
+                  info="Say which document is needed and why. The application waits until the provider replies."
+                >
+                  <Textarea id="dialog-note" />
                 </Field>
                 <DialogFooter>
                   <DialogClose asChild>
                     <Button variant="ghost">Cancel</Button>
                   </DialogClose>
                   <DialogClose asChild>
-                    <Button onClick={() => toast.success("Request sent", { description: "The provider has been notified." })}>
-                      Send request
-                    </Button>
+                    <Button onClick={() => toast.success("Request sent")}>Send request</Button>
                   </DialogClose>
                 </DialogFooter>
               </DialogContent>
@@ -392,7 +453,7 @@ export function Gallery() {
                   <SheetTitle>Sunrise Early Learners</SheetTitle>
                   <SheetDescription>Region 4 · Demerara-Mahaica</SheetDescription>
                 </SheetHeader>
-                <SheetBody className="space-y-4 text-sm">
+                <SheetBody className="space-y-4 text-base">
                   <div className="flex items-center justify-between">
                     <span className="text-muted">Status</span>
                     <Badge tone="success" dot>Licence issued</Badge>
@@ -403,7 +464,7 @@ export function Gallery() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-muted">Reference</span>
-                    <span className="font-mono text-xs">CPA-LIC-2026-000418</span>
+                    <span className="font-mono text-sm">CPA-LIC-2026-000418</span>
                   </div>
                 </SheetBody>
                 <SheetFooter>
@@ -435,8 +496,8 @@ export function Gallery() {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Tooltip label="Tooltips name icon-only controls">
-              <Button variant="secondary">Hover or focus me</Button>
+            <Tooltip label="Names an icon-only control">
+              <Button variant="secondary">Tooltip</Button>
             </Tooltip>
           </CardContent>
         </Card>
@@ -466,17 +527,17 @@ export function Gallery() {
                   <TabsTrigger value="inspections">Inspections</TabsTrigger>
                   <TabsTrigger value="history">History</TabsTrigger>
                 </TabsList>
-                <TabsContent value="overview" className="text-sm text-ink-700">
-                  Centre details, capacity and the people responsible.
+                <TabsContent value="overview" className="text-base text-ink-700">
+                  Overview panel
                 </TabsContent>
-                <TabsContent value="documents" className="text-sm text-ink-700">
-                  Two documents are waiting for review.
+                <TabsContent value="documents" className="text-base text-ink-700">
+                  Documents panel
                 </TabsContent>
-                <TabsContent value="inspections" className="text-sm text-ink-700">
-                  Visits and their findings.
+                <TabsContent value="inspections" className="text-base text-ink-700">
+                  Inspections panel
                 </TabsContent>
-                <TabsContent value="history" className="text-sm text-ink-700">
-                  Every change to this application.
+                <TabsContent value="history" className="text-base text-ink-700">
+                  History panel
                 </TabsContent>
               </Tabs>
             </div>
@@ -484,29 +545,48 @@ export function Gallery() {
         </Card>
       </Section>
 
+      <Section id="photos" title="Photographs" note="Real photographs, with alt text that says what is in the picture.">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="rounded-xl bg-masthead p-4 sm:p-5">
+            <Slideshow
+              slides={HERO_SLIDES}
+              label="Slideshow example"
+              sizes="(min-width: 1024px) 40vw, 92vw"
+              frameClassName="aspect-[4/3] rounded-xl"
+            />
+          </div>
+          <div className="grid grid-cols-2 content-start gap-4">
+            <Photo photo={PHOTOS.reading} sizes="(min-width: 1024px) 20vw, 45vw" className="aspect-[4/3] w-full" />
+            <Photo photo={PHOTOS.classroomTable} sizes="(min-width: 1024px) 20vw, 45vw" className="aspect-[4/3] w-full" />
+          </div>
+        </div>
+      </Section>
+
       <Section id="feedback" title="Feedback">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
               <CardTitle>Toast</CardTitle>
-              <CardDescription>Brief confirmation that does not interrupt.</CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-wrap gap-3">
-              <Button variant="secondary" onClick={() => toast.success("Application saved", { description: "You can come back to it at any time." })}>
+            <CardContent className="flex flex-wrap gap-3 pt-3">
+              <Button variant="secondary" onClick={() => toast.success("Application saved")}>
                 Success
               </Button>
-              <Button variant="secondary" onClick={() => toast.error("Upload failed", { description: "The file is larger than 10 MB. Choose a smaller file." })}>
+              <Button variant="secondary" onClick={() => toast.error("Upload failed. Choose a file under 10 MB.")}>
                 Error
               </Button>
-              <Button variant="secondary" onClick={() => toast("Inspection moved", { description: "New date: Thursday at 10:00.", action: { label: "Undo", onClick: () => toast("Change undone") } })}>
-                With action
+              <Button
+                variant="secondary"
+                onClick={() => toast("Inspection moved to Thursday", { action: { label: "Undo", onClick: () => toast("Change undone") } })}
+              >
+                With undo
               </Button>
             </CardContent>
           </Card>
           <EmptyState
             icon={<Inbox />}
             title="No applications yet"
-            description="When you start an application it appears here, with its status and next step."
+            info="When you start an application it appears here with its status."
             action={
               <Button>
                 <Plus /> Start an application
@@ -516,7 +596,7 @@ export function Gallery() {
         </div>
       </Section>
 
-      <Section id="brand" title="Brand" note="Text wordmark until the official artwork is placed in public/brand/.">
+      <Section id="brand" title="Brand" note="Text wordmark until the official artwork is added.">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card>
             <CardContent className="space-y-6">
@@ -548,7 +628,7 @@ function Section({ id, title, note, children }: { id: string; title: string; not
         <h2 id={`${id}-heading`} className="text-2xl">
           {title}
         </h2>
-        {note && <p className="mt-1 text-sm text-muted">{note}</p>}
+        {note && <p className="mt-1 text-base text-muted">{note}</p>}
       </div>
       {children}
     </section>
@@ -556,7 +636,7 @@ function Section({ id, title, note, children }: { id: string; title: string; not
 }
 
 function Caption({ children }: { children: React.ReactNode }) {
-  return <p className="mb-2 text-2xs font-semibold uppercase tracking-[0.08em] text-muted">{children}</p>;
+  return <p className="mb-2 text-xs font-semibold uppercase tracking-[0.08em] text-muted">{children}</p>;
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -572,17 +652,12 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 function ThemeSpecimen({ theme }: { theme: "light" | "dark" }) {
   return (
     <div className={`${theme} min-w-0 rounded-xl border border-line bg-background p-4 sm:p-5`}>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-foreground">{theme === "light" ? "Light theme" : "Dark theme"}</p>
-        <Badge tone="brand" size="sm">
-          {theme}
-        </Badge>
-      </div>
+      <p className="mb-4 text-base font-semibold text-foreground">{theme === "light" ? "Light" : "Dark"}</p>
 
       <div className="space-y-2.5">
         {FAMILIES.map(([family, label]) => (
           <div key={family} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
-            <span className="truncate text-xs text-muted">{label}</span>
+            <span className="truncate text-sm text-muted">{label}</span>
             <div className="flex overflow-hidden rounded-md ring-1 ring-inset ring-line">
               {SHADES.map((shade) => (
                 <Swatch key={shade} variable={`--${family}-${shade}`} label={`${family}-${shade}`} />
@@ -626,11 +701,11 @@ function ThemeSpecimen({ theme }: { theme: "light" | "dark" }) {
         </div>
         <div className="mt-3">
           <Label htmlFor={`specimen-${theme}`}>Centre name</Label>
-          <Input id={`specimen-${theme}`} placeholder="Sunrise Early Learners" />
+          <Input id={`specimen-${theme}`} />
         </div>
-        <p className="mt-3 text-sm text-foreground">
-          Foreground text. <span className="text-muted">Muted text.</span>{" "}
-          <span className="font-medium text-brand-700">Brand link.</span>
+        <p className="mt-3 text-base text-foreground">
+          Text. <span className="text-muted">Muted text.</span>{" "}
+          <span className="font-medium text-brand-700">Link.</span>
         </p>
       </div>
     </div>
@@ -673,8 +748,8 @@ function SurfaceSwatch({ variable, label }: { variable: string; label: string })
         className="block h-9 rounded-md ring-1 ring-inset ring-line-strong"
         style={{ backgroundColor: `rgb(var(${variable}))` }}
       />
-      <p className="mt-1 truncate text-2xs font-medium text-foreground">{label}</p>
-      <p className="font-mono text-[0.625rem] text-muted">{hex || " "}</p>
+      <p className="mt-1 truncate text-xs font-medium text-foreground">{label}</p>
+      <p className="font-mono text-[0.6875rem] text-muted">{hex || " "}</p>
     </div>
   );
 }
@@ -683,8 +758,8 @@ function FormDemo() {
   const [agree, setAgree] = React.useState<boolean | "indeterminate">(true);
   return (
     <form className="grid grid-cols-1 gap-5 md:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
-      <Field label="Centre name" htmlFor="demo-name" hint="As it appears on your business registration.">
-        <Input id="demo-name" placeholder="Sunrise Early Learners" aria-describedby="demo-name-hint" />
+      <Field label="Centre name" htmlFor="demo-name" info="Write it as it appears on your business registration.">
+        <Input id="demo-name" />
       </Field>
       <Field label="Contact email" htmlFor="demo-email" error="Enter an email address, like name@example.com.">
         <Input id="demo-email" type="email" defaultValue="sunrise@" aria-invalid="true" aria-describedby="demo-email-error" />
@@ -704,30 +779,24 @@ function FormDemo() {
           </SelectContent>
         </Select>
       </div>
-      <Field label="Licence type" htmlFor="demo-native" hint="A native select, styled by the .input class.">
+      <Field label="Licence type" htmlFor="demo-native">
         <select id="demo-native" className="input" defaultValue="centre">
           <option value="centre">Day care centre</option>
           <option value="home">Home-based day care</option>
         </select>
       </Field>
-      <Field label="Anything else we should know?" htmlFor="demo-notes" optional className="md:col-span-2">
-        <Textarea id="demo-notes" rows={3} placeholder="Opening hours, age groups, special services." />
+      <Field label="Anything else?" htmlFor="demo-notes" optional className="md:col-span-2">
+        <Textarea id="demo-notes" rows={3} />
       </Field>
-      <div className="flex items-start gap-3 md:col-span-2">
-        <Checkbox id="demo-agree" checked={agree} onCheckedChange={setAgree} className="mt-0.5" />
+      <div className="flex min-h-[3rem] items-center gap-3 md:col-span-2">
+        <Checkbox id="demo-agree" checked={agree} onCheckedChange={setAgree} />
         <Label htmlFor="demo-agree" className="mb-0 font-normal">
-          I confirm the details above are correct.
-        </Label>
-      </div>
-      <div className="flex items-start gap-3 md:col-span-2">
-        <Checkbox id="demo-disabled" disabled className="mt-0.5" />
-        <Label htmlFor="demo-disabled" className="mb-0 font-normal text-muted">
-          Disabled option
+          These details are correct.
         </Label>
       </div>
       <div className="md:col-span-2">
         <Field label="Disabled field" htmlFor="demo-disabled-input">
-          <Input id="demo-disabled-input" disabled defaultValue="Read only for this role" />
+          <Input id="demo-disabled-input" disabled defaultValue="Read only" />
         </Field>
       </div>
     </form>

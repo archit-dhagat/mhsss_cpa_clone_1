@@ -32,7 +32,7 @@ export const DropdownMenuContent = React.forwardRef<
 DropdownMenuContent.displayName = "DropdownMenuContent";
 
 const itemClass =
-  "relative flex min-h-[2.25rem] cursor-default select-none items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm outline-none transition-colors data-[disabled]:pointer-events-none data-[highlighted]:bg-ink-100 data-[disabled]:opacity-50 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>svg]:text-muted";
+  "relative flex min-h-[3rem] cursor-default select-none items-center gap-3 rounded-md px-3 py-2 text-base outline-none transition-colors data-[disabled]:pointer-events-none data-[highlighted]:bg-ink-100 data-[disabled]:opacity-50 [&>svg]:h-[1.125rem] [&>svg]:w-[1.125rem] [&>svg]:shrink-0 [&>svg]:text-muted";
 
 export const DropdownMenuItem = React.forwardRef<
   React.ElementRef<typeof Menu.Item>,
@@ -53,7 +53,7 @@ export const DropdownMenuRadioItem = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <Menu.RadioItem ref={ref} data-own-focus="" className={cn(itemClass, "pr-8", className)} {...props}>
     {children}
-    <span className="absolute right-2.5 flex h-4 w-4 items-center justify-center">
+    <span className="absolute right-3 flex h-4 w-4 items-center justify-center">
       <Menu.ItemIndicator>
         <Check className="h-4 w-4 text-brand-700" aria-hidden="true" />
       </Menu.ItemIndicator>
@@ -68,7 +68,7 @@ export const DropdownMenuLabel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <Menu.Label
     ref={ref}
-    className={cn("px-2.5 pb-1 pt-2 text-2xs font-semibold uppercase tracking-[0.06em] text-muted", className)}
+    className={cn("px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-[0.06em] text-muted", className)}
     {...props}
   />
 ));

@@ -41,15 +41,15 @@ export function Timeline({ items, className }: { items: TimelineEntry[]; classNa
             </span>
             <div className="min-w-0 flex-1 pt-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                <p className="text-sm font-medium text-foreground">{item.title}</p>
-                {item.time && <p className="tabular text-xs text-muted">{item.time}</p>}
+                <p className="min-w-0 text-base font-medium text-foreground [overflow-wrap:anywhere]">{item.title}</p>
+                {item.time && <p className="tabular text-sm text-muted">{item.time}</p>}
               </div>
               {item.description && (
-                <div className="mt-1.5 rounded-md border border-line bg-ink-50 px-3 py-2 text-sm text-ink-700">
+                <div className="mt-1.5 rounded-md border border-line bg-ink-50 px-3 py-2 text-[0.9375rem] text-ink-700 [overflow-wrap:anywhere]">
                   {item.description}
                 </div>
               )}
-              {item.actor && <p className="mt-1 text-xs text-muted">{item.actor}</p>}
+              {item.actor && <p className="mt-1 text-sm text-muted">{item.actor}</p>}
             </div>
           </li>
         );

@@ -27,7 +27,6 @@ export interface DataTableProps<T> {
   caption?: string;
   initialSort?: { key: keyof T & string; dir: "asc" | "desc" };
   emptyTitle?: string;
-  emptyDescription?: string;
   toolbar?: React.ReactNode;
   className?: string;
 }
@@ -51,8 +50,7 @@ export function DataTable<T extends Record<string, unknown>>({
   filterPlaceholder = "Filter",
   caption,
   initialSort,
-  emptyTitle = "Nothing matches",
-  emptyDescription = "Try a different search term.",
+  emptyTitle = "No matches",
   toolbar,
   className,
 }: DataTableProps<T>) {
@@ -110,7 +108,7 @@ export function DataTable<T extends Record<string, unknown>>({
             </div>
           )}
           <div className="ml-auto flex items-center gap-3">
-            <span className="tabular text-xs text-muted" aria-live="polite">
+            <span className="tabular text-sm text-muted" aria-live="polite">
               {visible.length} of {rows.length}
             </span>
             {toolbar}
@@ -119,7 +117,7 @@ export function DataTable<T extends Record<string, unknown>>({
       )}
 
       {visible.length === 0 ? (
-        <EmptyState title={emptyTitle} description={emptyDescription} className="rounded-none border-0" />
+        <EmptyState title={emptyTitle} className="rounded-none border-0" />
       ) : (
         <div className="overflow-x-auto">
           <table className="table">
@@ -141,7 +139,7 @@ export function DataTable<T extends Record<string, unknown>>({
                           type="button"
                           onClick={() => toggleSort(c.key)}
                           className={cn(
-                            "-mx-1.5 inline-flex items-center gap-1 rounded px-1.5 py-1 font-semibold uppercase tracking-[0.06em] transition-colors hover:text-foreground",
+                            "-mx-1.5 inline-flex min-h-[2.5rem] items-center gap-1 rounded px-1.5 py-1 font-semibold uppercase tracking-[0.06em] transition-colors hover:text-foreground",
                             active && "text-foreground"
                           )}
                         >
