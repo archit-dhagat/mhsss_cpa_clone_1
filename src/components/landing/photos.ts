@@ -92,6 +92,6 @@ export const HERO_SLIDES: PhotoSource[] = [
   { ...PHOTOS.celebration, position: "68% 35%" },
   { ...PHOTOS.officeOfThePresident, position: "50% 40%", caption: presidentSlideCaption() },
   { ...PHOTOS.seatedTogether, position: "75% 50%" },
-  { ...PHOTOS.boyWithPainting, position: "50% 20%" },
+  { ...PHOTOS.classroomTable, position: "50% 60%" },
   { ...PHOTOS.staffWalking, position: "100% 50%" },
 ];

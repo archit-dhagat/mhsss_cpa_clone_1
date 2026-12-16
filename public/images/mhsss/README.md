@@ -9,10 +9,10 @@ repository in `mhsss_photos/` and are never edited; cropping is done in CSS
 | `children-in-red-at-celebration.jpg`          | `1.jpeg`               | 1280 x 854  | Landing hero slideshow, slide 1                               |
 | `speaker-and-seated-audience-office-of-the-president.jpg` | `president_and_minister_1.jpg` | 678 x 453 | Landing hero slideshow, slide 2          |
 | `young-children-seated-together.jpg`          | `2.jpeg`               | 1024 x 683  | Landing hero slideshow, slide 3; sign-in and create-account side panel |
-| `boy-holding-his-painting.jpg`                | `6.jpg`                | 1278 x 1200 | Landing hero slideshow, slide 4                               |
+| `boy-holding-his-painting.jpg`                | `6.jpg`                | 1278 x 1200 | Not used (removed from hero at client request)               |
 | `staff-walking-in-blue-polo-shirts.jpg`       | `10.jpg`               | 1600 x 1067 | Landing hero slideshow, slide 5; "Sign in": CPA staff         |
 | `children-in-costume-early-childhood-event.jpg` | `12.jpg`             | 713 x 430   | Landing, "Sign in": Public                                    |
-| `children-at-classroom-table-with-adults.jpg` | `5.jpg`                | 547 x 365   | Landing, "Sign in": Providers                                 |
+| `children-at-classroom-table-with-adults.jpg` | `5.jpg`                | 547 x 365   | Landing hero slideshow, slide 4; "Sign in": Providers         |
 | `woman-and-girl-reading-picture-book.jpg`     | `images.jpg`           | 640 x 479   | Landing, "Sign in": Parents                                   |
 | `minister-with-children-outdoors.jpg`         | `minister_image_3.jpg` | 679 x 451   | Landing, "From the Ministry", lead photograph                 |
 | `minister-greeting-families.jpg`              | `minister_image.jpg`   | 678 x 453   | Landing, "From the Ministry"                                  |

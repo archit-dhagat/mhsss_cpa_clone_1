@@ -38,6 +38,7 @@ export function Photo({
         fill
         sizes={sizes}
         priority={priority}
+        quality={90}
         placeholder="blur"
         className="object-cover"
         style={{ objectPosition: position ?? photo.position ?? "50% 50%" }}
