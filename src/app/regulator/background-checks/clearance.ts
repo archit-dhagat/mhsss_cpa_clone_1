@@ -46,3 +46,12 @@ export const PERSON_TYPE: Record<string, string> = {
   EMPLOYEE: "Staff member",
   RESIDENT_17PLUS: "Household member",
 };
+
+/** Readable event note: hides raw determination codes stored by the legacy seed. */
+export function clearanceNote(note: string | null): string | null {
+  if (!note) return note;
+  return note
+    .replace(/^\w+ determination — SATISFACTORY$/, "Cleared by the police")
+    .replace(/^Unsatisfactory determination · /, "")
+    .replace(/Applicant may appeal to the CPA\./, "The person may appeal to the CPA.");
+}

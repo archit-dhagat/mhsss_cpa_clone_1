@@ -39,7 +39,10 @@ export interface CaseActionsProps {
 }
 
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 const nextWeekAt10 = () => {
   const d = new Date();
   d.setDate(d.getDate() + 7);
@@ -99,7 +102,20 @@ export function CaseActions(p: CaseActionsProps) {
       break;
     case "DOCS_REQUESTED":
       heading = "Waiting for the provider";
-      danger.push(<Refuse key="refuse" onConfirm={(n) => transition("REFUSED", n)} />);
+      // The status machine has no DOCS_REQUESTED -> REFUSED step: resume review first.
+      secondary.push(
+        <ConfirmAction
+          key="resume"
+          testId="act-resume-review"
+          label="Resume review"
+          icon={<PlayCircle aria-hidden="true" />}
+          variant="secondary"
+          title="Resume review?"
+          description="Use this when the provider has sent what was asked for."
+          successMessage="Review resumed"
+          onConfirm={() => transition("UNDER_REVIEW", "Resumed review")}
+        />
+      );
       break;
     case "EXTERNAL_CHECKS":
       heading = allPassed ? "All checks passed" : "External checks";

@@ -7,7 +7,7 @@ import { humanStatus } from "@/lib/statuses";
 import { Badge } from "@/components/ui/badge";
 import { StageTracker } from "@/components/ui/stage-tracker";
 import { Timeline } from "@/components/Timeline";
-import { CLEARANCE_LABEL, CLEARANCE_TONE, PERSON_TYPE, clearanceStage } from "../clearance";
+import { CLEARANCE_LABEL, CLEARANCE_TONE, PERSON_TYPE, clearanceStage, clearanceNote } from "../clearance";
 
 export const dynamic = "force-dynamic";
 
@@ -68,7 +68,7 @@ export default async function PoliceClearanceDetail({ params }: { params: { id: 
             events={c.events.map((e) => ({
               id: e.id,
               eventType: e.eventType,
-              note: e.note,
+              note: clearanceNote(e.note),
               createdAt: e.createdAt,
             }))}
           />

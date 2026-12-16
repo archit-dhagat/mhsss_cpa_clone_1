@@ -15,7 +15,7 @@ export default async function ReportsPage() {
     prisma.facility.count({ where: { ...facilityScope(session), status: "ACTIVE" } }),
     prisma.license.count({ where: { ...licenceScope(session), status: "ACTIVE" } }),
     prisma.application.count({
-      where: { ...applicationScope(session), status: { notIn: ["DRAFT", "LICENSED", "REFUSED", "REVOKED", "WITHDRAWN"] } },
+      where: { ...applicationScope(session), status: { notIn: ["DRAFT", "LICENSED", "PROVISIONAL", "REFUSED", "REVOKED", "WITHDRAWN"] } },
     }),
     prisma.backgroundCheck.count({ where: { outcome: "UNSATISFACTORY" } }),
     prisma.adverseAction.count({ where: { ...adverseActionScope(session), resolvedAt: null } }),

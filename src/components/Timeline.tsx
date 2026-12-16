@@ -82,6 +82,14 @@ function describe(e: TimelineEvent): React.ReactNode {
       return "Licence issued";
     case "EXTERNAL_CHECK":
       return "External check recorded";
+    case "APPLICATION_SUBMITTED":
+      return "Requested";
+    case "BIOMETRICS_CAPTURED":
+      return "Fingerprints taken";
+    case "DETERMINATION_ISSUED":
+      return "Result issued";
+    case "UNSATISFACTORY_ISSUED":
+      return "Not cleared";
     default:
       return humanStatus(e.eventType);
   }
