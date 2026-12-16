@@ -23,7 +23,7 @@ import { DATA_MAP } from "../src/lib/compliance/classification";
 import { CONFIG_DEFAULTS, LICENCE_TYPE_CODE, RATIO_DEFAULTS, REGIONS, findRegion, type LicenceType } from "../src/lib/guyana";
 import { requiredDocs } from "../src/lib/documents";
 import { calcLicenseFee, fmtMoney, formatLicenceNumber } from "../src/lib/format";
-import { calcWeeklyRate } from "../src/lib/reference";
+import { ageGroupFor, computeAward } from "../src/lib/subsidy";
 import type { AppStatus } from "../src/lib/statuses";
 
 const prisma = new PrismaClient();
@@ -514,61 +514,160 @@ async function main() {
   }
   console.log("  ✓ Enforcement cases (3)");
 
-  // ── Working-parent subsidy (Phase 5 rewrite pending; amounts in GYD) ──
-  const zaraRate = calcWeeklyRate("TODDLER", sunrise.licenseType, sunrise.centreOfExcellence);
-  const theoRate = calcWeeklyRate("PRESCHOOL", sunrise.licenseType, sunrise.centreOfExcellence);
-  const candaceApp = await prisma.capsApplication.create({
-    data: {
-      applicantId: parent.id,
-      caseNumber: "CPA-SUB-2026-001234",
-      status: "APPROVED",
-      householdSize: 3,
-      monthlyIncome: 180000,
-      smiPercent: 0,
-      activityType: "EMPLOYMENT",
-      activityHoursPerWeek: 40,
-      priorityGroup: null,
-      county: findRegion("R3")!.name,
-      citizenshipVerified: true,
-      immunizationVerified: true,
-      submittedAt: dateAgo(40),
-      decidedAt: dateAgo(33),
-      certifiedUntil: addMonths(dateAgo(33), CONFIG_DEFAULTS.SUBSIDY.PERIOD_MONTHS),
-      familyFeeMonthly: 0,
-      reviewerNotes: "Eligible — working parent; employment letter verified (illustrative rules).",
-      children: {
-        create: [
-          { firstName: "Zara", lastName: "Lewis", dateOfBirth: yearsAgo(2.5), ageGroup: "TODDLER" },
-          { firstName: "Theo", lastName: "Lewis", dateOfBirth: yearsAgo(4.5), ageGroup: "PRESCHOOL" },
-        ],
-      },
-    },
-  });
-  await prisma.capsScholarship.createMany({
-    data: [
-      { applicationId: candaceApp.id, childId: "child-zara", childName: "Zara Lewis", facilityId: sunrise.id, scheduleType: "FULL_TIME", weeklyRate: zaraRate, qrUpliftPct: 0, effectiveAt: dateAgo(30), endsAt: addMonths(dateAgo(30), 3), status: "ACTIVE" },
-      { applicationId: candaceApp.id, childId: "child-theo", childName: "Theo Lewis", facilityId: sunrise.id, scheduleType: "FULL_TIME", weeklyRate: theoRate, qrUpliftPct: 0, effectiveAt: dateAgo(30), endsAt: addMonths(dateAgo(30), 3), status: "ACTIVE" },
-    ],
-  });
+  // ══ Phase 5: working-parent childcare subsidy (G$ per child for 3 months) ══
+  // Cases sit at the centre each family chose; the case's region is the
+  // centre's region, so the Region 4 officer sees the Sunrise cases.
+  const bartica = facilityByKey.bartica;
+  const subParent = (email: string, name: string, regionId: string) => user(email, name, "PARENT", regionId);
+  const alicia = await subParent("alicia.thomas@example.com", "Alicia Thomas", "R4");
+  const devon = await subParent("devon.charles@example.com", "Devon Charles", "R4");
+  const natasha = await subParent("natasha.ali@example.com", "Natasha Ali", "R5");
+  const joel = await subParent("joel.williams@example.com", "Joel Williams", "R7");
+  const priya = await subParent("priya.ramsaroop@example.com", "Priya Ramsaroop", "R1");
 
-  await prisma.capsApplication.create({
-    data: {
-      applicantId: parent2.id,
-      caseNumber: "CPA-SUB-2026-001801",
-      status: "SUBMITTED",
-      householdSize: 4,
-      monthlyIncome: 220000,
-      smiPercent: 0,
-      activityType: "EMPLOYMENT",
-      activityHoursPerWeek: 40,
-      priorityGroup: null,
-      county: findRegion("R4")!.name,
-      citizenshipVerified: true,
-      immunizationVerified: false,
-      submittedAt: dateAgo(2),
-      children: { create: [{ firstName: "Hana", lastName: "Singh", dateOfBirth: yearsAgo(1.5), ageGroup: "TODDLER" }] },
-    },
+  type SeedChild = { firstName: string; lastName: string; dob: Date; noBirthCert?: boolean };
+  const subsidyCase = async (o: {
+    parentId: string;
+    caseNumber: string;
+    status: "SUBMITTED" | "UNDER_REVIEW" | "APPROVED" | "DECLINED" | "ENDED";
+    centre: { id: string };
+    centreRegion: string;
+    phone: string;
+    employer: string;
+    job: string;
+    hours: number;
+    children: SeedChild[];
+    submittedAgo: number;
+    reviewAgo?: number;
+    decidedAgo?: number;
+    decidedBy?: string;
+    periodStartAgo?: number;
+    declineReason?: string;
+    noProofOfWork?: boolean;
+  }) => {
+    const submittedAt = dateAgo(o.submittedAgo);
+    const award =
+      o.periodStartAgo != null
+        ? computeAward(o.children.length, dateAgo(o.periodStartAgo), CONFIG_DEFAULTS.SUBSIDY.AMOUNT_PER_CHILD_GYD, CONFIG_DEFAULTS.SUBSIDY.PERIOD_MONTHS)
+        : null;
+    const app = await prisma.capsApplication.create({
+      data: {
+        applicantId: o.parentId,
+        caseNumber: o.caseNumber,
+        status: o.status,
+        householdSize: 1 + o.children.length,
+        activityType: "EMPLOYMENT",
+        activityHoursPerWeek: o.hours,
+        county: findRegion(o.centreRegion)!.name,
+        submittedAt,
+        parentPhone: o.phone,
+        employerName: o.employer,
+        jobTitle: o.job,
+        chosenFacilityId: o.centre.id,
+        reviewStartedAt: o.reviewAgo != null ? dateAgo(o.reviewAgo) : null,
+        decidedAt: o.decidedAgo != null ? dateAgo(o.decidedAgo) : null,
+        decidedById: o.decidedBy ?? null,
+        declineReason: o.declineReason ?? null,
+        awardPerChildGyd: award?.perChild ?? null,
+        awardTotalGyd: award?.total ?? null,
+        periodStart: award?.start ?? null,
+        periodEnd: award?.end ?? null,
+        certifiedUntil: award?.end ?? null,
+        endedAt: o.status === "ENDED" ? award?.end ?? null : null,
+        documents: {
+          create: [
+            { kind: "PARENT_ID", fileName: "national-id-card.jpg" },
+            ...(o.noProofOfWork ? [] : [{ kind: "PROOF_OF_WORK", fileName: "job-letter.pdf" }]),
+          ],
+        },
+      },
+    });
+    for (const ch of o.children) {
+      const child = await prisma.capsChild.create({
+        data: {
+          applicationId: app.id,
+          firstName: ch.firstName,
+          lastName: ch.lastName,
+          dateOfBirth: ch.dob,
+          ageGroup: ageGroupFor(ch.dob, submittedAt),
+        },
+      });
+      if (!ch.noBirthCert) {
+        await prisma.capsDocument.create({
+          data: {
+            applicationId: app.id,
+            kind: "BIRTH_CERTIFICATE",
+            childId: child.id,
+            fileName: `birth-certificate-${ch.firstName.toLowerCase()}.jpg`,
+          },
+        });
+      }
+    }
+    return app;
+  };
+
+  const lewisKids: SeedChild[] = [
+    { firstName: "Zara", lastName: "Lewis", dob: yearsAgo(2.5) },
+    { firstName: "Theo", lastName: "Lewis", dob: yearsAgo(4.5) },
+  ];
+  // Candace Lewis (parent@demo.gov, Region 3) chose Sunrise (Region 4).
+  // First award has ended; the current one ends in about 10 days (renewal due).
+  await subsidyCase({
+    parentId: parent.id, caseNumber: "CPA-SUB-2026-000412", status: "ENDED", centre: sunrise, centreRegion: "R4",
+    phone: "+592 600 1234", employer: "Demerara Distillers", job: "Packing supervisor", hours: 40,
+    children: lewisKids, submittedAgo: 200, reviewAgo: 196, decidedAgo: 192, decidedBy: regulator.id, periodStartAgo: 192,
   });
+  await subsidyCase({
+    parentId: parent.id, caseNumber: "CPA-SUB-2026-001234", status: "APPROVED", centre: sunrise, centreRegion: "R4",
+    phone: "+592 600 1234", employer: "Demerara Distillers", job: "Packing supervisor", hours: 40,
+    children: lewisKids, submittedAgo: 88, reviewAgo: 86, decidedAgo: 82, decidedBy: regulator.id, periodStartAgo: 82,
+  });
+  // Region 4 queue (Sunrise)
+  await subsidyCase({
+    parentId: parent2.id, caseNumber: "CPA-SUB-2026-001801", status: "SUBMITTED", centre: sunrise, centreRegion: "R4",
+    phone: "+592 611 4402", employer: "Guyana Power and Light", job: "Meter reader", hours: 40,
+    children: [{ firstName: "Hana", lastName: "Singh", dob: yearsAgo(1.5) }], submittedAgo: 2,
+  });
+  await subsidyCase({
+    parentId: alicia.id, caseNumber: "CPA-SUB-2026-001777", status: "UNDER_REVIEW", centre: sunrise, centreRegion: "R4",
+    phone: "+592 622 9081", employer: "Bourda Market Stall 14", job: "Vendor (self-employed)", hours: 48,
+    children: [
+      { firstName: "Malik", lastName: "Thomas", dob: yearsAgo(3) },
+      { firstName: "Amaya", lastName: "Thomas", dob: yearsAgo(1), noBirthCert: true },
+    ],
+    submittedAgo: 6, reviewAgo: 4,
+  });
+  await subsidyCase({
+    parentId: devon.id, caseNumber: "CPA-SUB-2026-001650", status: "DECLINED", centre: sunrise, centreRegion: "R4",
+    phone: "+592 633 7710", employer: "Not given", job: "Not given", hours: 10,
+    children: [{ firstName: "Kyle", lastName: "Charles", dob: yearsAgo(7) }],
+    submittedAgo: 20, reviewAgo: 18, decidedAgo: 15, decidedBy: regulator.id, noProofOfWork: true,
+    declineReason: "No proof of work, and the child is over the age limit.",
+  });
+  // Other regions (not visible to the Region 4 officer)
+  await subsidyCase({
+    parentId: natasha.id, caseNumber: "CPA-SUB-2026-001815", status: "SUBMITTED", centre: acorn, centreRegion: "R5",
+    phone: "+592 644 2201", employer: "Mahaica Rice Mill", job: "Bookkeeper", hours: 40,
+    children: [{ firstName: "Zayn", lastName: "Ali", dob: yearsAgo(2) }], submittedAgo: 1,
+  });
+  await subsidyCase({
+    parentId: joel.id, caseNumber: "CPA-SUB-2026-001702", status: "DECLINED", centre: bartica, centreRegion: "R7",
+    phone: "+592 655 3390", employer: "Bartica Boat Works", job: "Mechanic", hours: 45,
+    children: [{ firstName: "Leah", lastName: "Williams", dob: yearsAgo(4) }],
+    submittedAgo: 25, reviewAgo: 22, decidedAgo: 21, decidedBy: officer2.id, noProofOfWork: true,
+    declineReason: "Job letter not provided.",
+  });
+  await subsidyCase({
+    parentId: priya.id, caseNumber: "CPA-SUB-2026-001520", status: "APPROVED", centre: hillside, centreRegion: "R1",
+    phone: "+592 666 1145", employer: "Mabaruma Regional Hospital", job: "Nurse", hours: 40,
+    children: [
+      { firstName: "Arjun", lastName: "Ramsaroop", dob: yearsAgo(5) },
+      { firstName: "Divya", lastName: "Ramsaroop", dob: yearsAgo(3) },
+      { firstName: "Ravi", lastName: "Ramsaroop", dob: yearsAgo(1) },
+    ],
+    submittedAgo: 40, reviewAgo: 38, decidedAgo: 35, decidedBy: officer2.id, periodStartAgo: 35,
+  });
+  // ══ end Phase 5 subsidy cases ══
 
   const monthAgo = (n: number) => {
     const d = new Date();
@@ -586,7 +685,7 @@ async function main() {
       { facilityId: acorn.id, periodStart: monthAgo(0), periodEnd: daysFromNow(15), totalChildren: 3, totalDaysAttended: 10, amount: 150000, status: "PENDING", paidAt: null },
     ],
   });
-  console.log("  ✓ Subsidy data");
+  console.log("  ✓ Subsidy cases (8) and provider payments");
 
   void inspector2;
   // ════════════════════════════════════════════════════════════════════

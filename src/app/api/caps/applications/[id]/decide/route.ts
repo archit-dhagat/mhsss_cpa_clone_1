@@ -2,77 +2,119 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/session";
-import { calcWeeklyRate, centreOfExcellenceUpliftPct } from "@/lib/reference";
+import {
+  canTransition,
+  computeAward,
+  effectiveStatus,
+  normaliseSubsidyStatus,
+  SUBSIDY_ACTION_TARGET,
+  SUBSIDY_STATUS_LABEL,
+} from "@/lib/subsidy";
+import { canDecideCase, findLicensedCentre, getSubsidyTerms } from "@/lib/subsidy-server";
 
-const Schema = z.object({
-  decision: z.enum(["UNDER_REVIEW", "APPROVED", "DENIED", "DOCS_REQUESTED"]),
-  reviewerNotes: z.string().optional(),
-});
+const Schema = z
+  .object({
+    action: z.enum(["START_REVIEW", "APPROVE", "DECLINE", "END"]),
+    reason: z.string().trim().max(1000).optional(),
+  })
+  .refine((v) => v.action !== "DECLINE" || (v.reason && v.reason.length >= 3), {
+    message: "A reason is required to decline",
+    path: ["reason"],
+  });
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  // CPA officer or admin. (Subsidy cases are not region-scoped yet — Phase 5.)
+  // CPA officers (in the centre's region) and admins only.
   const g = await requireRole(["REGULATOR", "ADMIN"]);
   if (!g.ok) return g.response;
+  const session = g.session;
 
   const body = await req.json().catch(() => null);
   const parsed = Schema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+  if (!parsed.success) {
+    const reasonMissing = parsed.error.issues.some((i) => i.path[0] === "reason");
+    return NextResponse.json({ error: reasonMissing ? "Give a reason." : "Invalid input" }, { status: 400 });
+  }
+  const { action, reason } = parsed.data;
 
   const c = await prisma.capsApplication.findUnique({
     where: { id: params.id },
-    include: { children: true },
+    include: { chosenFacility: { select: { id: true, regionId: true } }, _count: { select: { children: true } } },
   });
   if (!c) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!canDecideCase(session, c.chosenFacility?.regionId)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
-  const decision = parsed.data.decision;
+  const from = normaliseSubsidyStatus(c.status);
+  const to = SUBSIDY_ACTION_TARGET[action];
+  if (!canTransition(from, to)) {
+    return NextResponse.json(
+      { error: `Cannot move a case from ${SUBSIDY_STATUS_LABEL[from]} to ${SUBSIDY_STATUS_LABEL[to]}.` },
+      { status: 409 }
+    );
+  }
+
   const now = new Date();
+  const data: Record<string, unknown> = { status: to };
 
-  let extraData: Record<string, any> = {};
-  if (decision === "APPROVED") {
-    const certifiedUntil = new Date(now);
-    certifiedUntil.setFullYear(certifiedUntil.getFullYear() + 1);
-    extraData.decidedAt = now;
-    extraData.certifiedUntil = certifiedUntil;
+  if (action === "START_REVIEW") {
+    data.reviewStartedAt = now;
   }
-  if (decision === "DENIED") extraData.decidedAt = now;
 
-  await prisma.capsApplication.update({
-    where: { id: c.id },
-    data: {
-      status: decision,
-      reviewerNotes: parsed.data.reviewerNotes ?? c.reviewerNotes,
-      ...extraData,
-    },
-  });
-
-  // Auto-issue placeholder scholarships on approval (use the first CAPS-accepting facility)
-  if (decision === "APPROVED" && c.children.length > 0) {
-    const acceptingFacility = await prisma.facility.findFirst({
-      where: { acceptsCaps: true },
-    });
-    if (acceptingFacility) {
-      const certifiedUntil = (extraData.certifiedUntil as Date) ?? new Date();
-      for (const child of c.children) {
-        // TODO(phase-5): temporary uplift rule (centre of excellence → 42%, else 0) until the subsidy rewrite.
-        const weeklyRate = calcWeeklyRate(child.ageGroup, acceptingFacility.licenseType, acceptingFacility.centreOfExcellence);
-        const qrUplift = centreOfExcellenceUpliftPct(acceptingFacility.centreOfExcellence);
-        await prisma.capsScholarship.create({
-          data: {
-            applicationId: c.id,
-            childId: child.id,
-            childName: `${child.firstName} ${child.lastName}`,
-            facilityId: acceptingFacility.id,
-            scheduleType: "FULL_TIME",
-            weeklyRate,
-            qrUpliftPct: qrUplift,
-            effectiveAt: now,
-            endsAt: certifiedUntil,
-            status: "ACTIVE",
-          },
-        });
-      }
+  if (action === "APPROVE") {
+    if (!c.chosenFacility || !(await findLicensedCentre(c.chosenFacility.id))) {
+      return NextResponse.json({ error: "The chosen centre no longer holds an active licence." }, { status: 409 });
     }
+    if (c._count.children < 1) {
+      return NextResponse.json({ error: "No children on this case." }, { status: 409 });
+    }
+    // No two awards running at once for the same family.
+    const others = await prisma.capsApplication.findMany({
+      where: { applicantId: c.applicantId, status: "APPROVED", id: { not: c.id } },
+      select: { status: true, periodEnd: true },
+    });
+    const running = others.filter((o) => effectiveStatus(o, now) === "APPROVED");
+    // A renewal starts the day after the current award ends.
+    const latestEnd = running.reduce<Date | null>(
+      (acc, o) => (o.periodEnd && (!acc || o.periodEnd > acc) ? o.periodEnd : acc),
+      null
+    );
+    const start = latestEnd && latestEnd > now ? new Date(latestEnd.getTime() + 86400000) : now;
+    const terms = await getSubsidyTerms();
+    const award = computeAward(c._count.children, start, terms.perChild, terms.months);
+    Object.assign(data, {
+      decidedAt: now,
+      decidedById: session.userId,
+      reviewStartedAt: c.reviewStartedAt ?? now,
+      awardPerChildGyd: award.perChild,
+      awardTotalGyd: award.total,
+      periodStart: award.start,
+      periodEnd: award.end,
+      certifiedUntil: award.end,
+      reviewerNotes: reason || c.reviewerNotes,
+    });
   }
 
-  return NextResponse.json({ ok: true });
+  if (action === "DECLINE") {
+    Object.assign(data, {
+      decidedAt: now,
+      decidedById: session.userId,
+      reviewStartedAt: c.reviewStartedAt ?? now,
+      declineReason: reason,
+    });
+  }
+
+  if (action === "END") {
+    Object.assign(data, { endedAt: now, reviewerNotes: reason || c.reviewerNotes });
+    if (c.periodEnd && c.periodEnd > now) data.periodEnd = now;
+  }
+
+  // Compare-and-set on the status we validated, so a double click or a
+  // second officer cannot apply the same decision twice.
+  const res = await prisma.capsApplication.updateMany({ where: { id: c.id, status: c.status }, data });
+  if (res.count !== 1) {
+    return NextResponse.json({ error: "This case was changed by someone else. Reload and try again." }, { status: 409 });
+  }
+
+  return NextResponse.json({ ok: true, status: to });
 }
