@@ -113,7 +113,7 @@ export default async function AdoptionCaseList({
       ) : (
         <>
           {/* Phones: stacked cards */}
-          <ul className="space-y-3 md:hidden">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:hidden">
             {cases.map((c) => (
               <li key={c.id}>
                 <Link href={`/regulator/adoption/${c.id}`} className="card block p-4 transition-colors hover:border-primary">
@@ -137,7 +137,7 @@ export default async function AdoptionCaseList({
           </ul>
 
           {/* Tablets and up: table */}
-          <div className="card hidden md:block">
+          <div className="card relative hidden xl:block">
             <table className="table">
               <caption className="sr-only">Cases: {stage.label}</caption>
               <thead>

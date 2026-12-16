@@ -71,7 +71,7 @@ export default async function ReferralsList({ searchParams }: { searchParams: { 
         <EmptyState icon={<Send />} title="No referrals" />
       ) : (
         <>
-          <ul className="space-y-3 md:hidden">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:hidden">
             {rows.map((r) => (
               <li key={r.id}>
                 <Link href={`/regulator/referrals/${r.id}`} className="card block p-4 transition-colors hover:border-primary">
@@ -90,14 +90,13 @@ export default async function ReferralsList({ searchParams }: { searchParams: { 
               </li>
             ))}
           </ul>
-          <div className="card hidden md:block">
+          <div className="card relative hidden xl:block">
             <table className="table">
               <caption className="sr-only">Referrals</caption>
               <thead>
                 <tr>
                   <th scope="col">Reference</th>
                   <th scope="col">Child</th>
-                  <th scope="col">Care</th>
                   <th scope="col">Reason</th>
                   <th scope="col">Centre</th>
                   <th scope="col">Status</th>
@@ -109,8 +108,10 @@ export default async function ReferralsList({ searchParams }: { searchParams: { 
                 {rows.map((r) => (
                   <tr key={r.id}>
                     <td className="whitespace-nowrap font-mono text-sm">{r.reference}</td>
-                    <td className="font-medium text-foreground">{maskName(r.childFirstName, r.childSurname)}</td>
-                    <td className="whitespace-nowrap">{CARE_TYPE_LABEL[r.careType]}</td>
+                    <td className="whitespace-nowrap">
+                      <span className="block font-medium text-foreground">{maskName(r.childFirstName, r.childSurname)}</span>
+                      <span className="block text-sm text-muted">{CARE_TYPE_LABEL[r.careType]}</span>
+                    </td>
                     <td>{REFERRAL_REASON_LABEL[r.reasonCategory]}</td>
                     <td>{centres.find((c) => c.id === r.facilityId)?.name ?? "—"}</td>
                     <td><Badge tone={REFERRAL_STATUS_TONE[r.status as ReferralStatus]} dot>{REFERRAL_STATUS_LABEL[r.status as ReferralStatus]}</Badge></td>
