@@ -1,5 +1,7 @@
 import { fmtDateTime } from "@/lib/format";
-import { CheckCircle2, Circle, FileText, MessageSquare, ClipboardCheck, AlertCircle } from "lucide-react";
+import { humanStatus } from "@/lib/statuses";
+import { ArrowRight, CheckCircle2, ClipboardCheck, FileText, FileUp, MessageSquare, ScrollText } from "lucide-react";
+import { Timeline as TimelineList, type TimelineEntry } from "@/components/ui/timeline";
 
 export interface TimelineEvent {
   id: string;
@@ -12,49 +14,56 @@ export interface TimelineEvent {
 }
 
 const ICONS: Record<string, React.ReactNode> = {
-  STATUS_CHANGE: <CheckCircle2 className="h-4 w-4" />,
-  NOTE: <MessageSquare className="h-4 w-4" />,
-  DOC_REQUEST: <AlertCircle className="h-4 w-4" />,
-  DOC_UPLOAD: <FileText className="h-4 w-4" />,
-  DOC_REVIEW: <ClipboardCheck className="h-4 w-4" />,
-  INSPECTION_SCHEDULED: <ClipboardCheck className="h-4 w-4" />,
-  INSPECTION_COMPLETED: <ClipboardCheck className="h-4 w-4" />,
-  LICENSE_ISSUED: <CheckCircle2 className="h-4 w-4" />,
+  STATUS_CHANGE: <CheckCircle2 />,
+  NOTE: <MessageSquare />,
+  DOC_REQUEST: <FileText />,
+  DOC_UPLOAD: <FileUp />,
+  DOC_REVIEW: <ClipboardCheck />,
+  INSPECTION_SCHEDULED: <ClipboardCheck />,
+  INSPECTION_COMPLETED: <ClipboardCheck />,
+  LICENSE_ISSUED: <ScrollText />,
 };
 
+const TONES: Record<string, TimelineEntry["tone"]> = {
+  STATUS_CHANGE: "brand",
+  DOC_REQUEST: "warn",
+  DOC_UPLOAD: "info",
+  DOC_REVIEW: "info",
+  INSPECTION_SCHEDULED: "info",
+  INSPECTION_COMPLETED: "info",
+  LICENSE_ISSUED: "success",
+};
+
+/** Case activity feed for an application. */
 export function Timeline({ events }: { events: TimelineEvent[] }) {
   if (!events.length) {
-    return <div className="text-sm text-slate-500 italic">No activity yet.</div>;
+    return <p className="text-sm text-muted">No activity yet.</p>;
   }
   return (
-    <ol className="relative border-l border-slate-200 ml-3 space-y-4">
-      {events.map((e) => (
-        <li key={e.id} className="ml-4">
-          <span className="absolute -left-[9px] flex h-4 w-4 items-center justify-center rounded-full bg-white border-2 border-navy-700 text-navy-700">
-            {ICONS[e.eventType] ?? <Circle className="h-2 w-2 fill-navy-700" />}
-          </span>
-          <div className="text-xs text-slate-500">{fmtDateTime(e.createdAt)}</div>
-          <div className="text-sm font-medium text-slate-800">
-            {describe(e)}
-          </div>
-          {e.note && (
-            <div className="mt-1 text-sm text-slate-600 italic border-l-2 border-slate-200 pl-3">
-              {e.note}
-            </div>
-          )}
-          {e.actorName && (
-            <div className="text-xs text-slate-500 mt-0.5">by {e.actorName}</div>
-          )}
-        </li>
-      ))}
-    </ol>
+    <TimelineList
+      items={events.map((e) => ({
+        id: e.id,
+        title: describe(e),
+        time: fmtDateTime(e.createdAt),
+        description: e.note || undefined,
+        actor: e.actorName ? `by ${e.actorName}` : undefined,
+        icon: ICONS[e.eventType],
+        tone: TONES[e.eventType] ?? "neutral",
+      }))}
+    />
   );
 }
 
-function describe(e: TimelineEvent): string {
+function describe(e: TimelineEvent): React.ReactNode {
   switch (e.eventType) {
     case "STATUS_CHANGE":
-      return `Status changed: ${e.fromStatus ?? "—"} → ${e.toStatus ?? "—"}`;
+      return (
+        <span className="inline-flex flex-wrap items-center gap-x-1.5">
+          <span className="text-muted">{e.fromStatus ? humanStatus(e.fromStatus) : "Started"}</span>
+          <ArrowRight className="h-3.5 w-3.5 text-ink-400" aria-label="changed to" />
+          <span>{e.toStatus ? humanStatus(e.toStatus) : "—"}</span>
+        </span>
+      );
     case "DOC_REQUEST":
       return "Documents requested";
     case "DOC_UPLOAD":
@@ -68,8 +77,8 @@ function describe(e: TimelineEvent): string {
     case "INSPECTION_COMPLETED":
       return "Inspection completed";
     case "LICENSE_ISSUED":
-      return "License issued";
+      return "Licence issued";
     default:
-      return e.eventType;
+      return humanStatus(e.eventType);
   }
 }

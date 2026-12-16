@@ -1,41 +1,56 @@
 import type { Metadata, Viewport } from "next";
+import { Fraunces, IBM_Plex_Sans } from "next/font/google";
+import { Providers } from "@/components/Providers";
+import { getBrandAssets } from "@/components/brand/assets";
+import { BRAND } from "@/components/brand/brand";
 import "./globals.css";
 
+// Display: Fraunces (soft, humane serif) for h1 / h2 and the wordmark.
+const display = Fraunces({
+  subsets: ["latin"],
+  axes: ["opsz"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+// Text and UI: IBM Plex Sans. Reference numbers use the device's own monospace
+// face, which saves a font download on slow connections.
+const sans = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const brand = getBrandAssets();
+
 export const metadata: Metadata = {
-  title: "Aegis — Child Care Licensing Platform",
+  ...(brand.favicon ? { icons: { icon: brand.favicon } } : {}),
+  title: {
+    default: `${BRAND.product} · ${BRAND.agency}, ${BRAND.country}`,
+    template: `%s · ${BRAND.product}`,
+  },
   description:
-    "A multi-state child care regulatory platform for licensing, inspections, and quality.",
+    "Find a licensed day care centre, apply to register and licence a centre, and apply for the working-parent childcare subsidy. A service of the Childcare and Protection Agency, Ministry of Human Services and Social Security, Guyana.",
+  applicationName: BRAND.product,
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0B3929" },
+    { media: "(prefers-color-scheme: dark)", color: "#081A13" },
+  ],
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <head>
-        <link
-          rel="preconnect"
-          href="https://fonts.googleapis.com"
-        />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin=""
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body>{children}</body>
+    <html lang="en-GY" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
+      <body>
+        <Providers brand={brand}>{children}</Providers>
+      </body>
     </html>
   );
 }

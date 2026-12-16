@@ -46,11 +46,11 @@ export function DocumentChecklist({
         if (items.length === 0) return null;
         return (
           <section key={group}>
-            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-500 mb-2">
+            <h3 className="mb-2 text-2xs font-semibold uppercase tracking-[0.08em] text-muted">
               {group}
             </h3>
             <div className="card overflow-hidden">
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-line">
                 {items.map((doc) => {
                   const uploads = byKind.get(doc.code) ?? [];
                   const isRequired = requiredCodes.has(doc.code);
@@ -59,7 +59,7 @@ export function DocumentChecklist({
                   const hasRejected = uploads.some((u) => u.status === "REJECTED");
 
                   return (
-                    <li key={doc.code} className="px-5 py-4">
+                    <li key={doc.code} className="px-4 py-4 sm:px-5">
                       <div className="flex items-start gap-3">
                         <DocStatusIcon
                           state={
@@ -75,24 +75,24 @@ export function DocumentChecklist({
                           }
                         />
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-semibold text-slate-800">{doc.label}</span>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="font-medium text-foreground">{doc.label}</span>
                             {isRequired ? (
                               <GenericBadge tone="warn">Required</GenericBadge>
                             ) : (
                               <GenericBadge tone="neutral">Optional</GenericBadge>
                             )}
                           </div>
-                          <p className="text-sm text-slate-600 mt-0.5">{doc.description}</p>
+                          <p className="mt-0.5 text-sm text-muted">{doc.description}</p>
                           {uploads.length > 0 && (
-                            <ul className="mt-2 space-y-1">
+                            <ul className="mt-2.5 space-y-1.5">
                               {uploads.map((u) => (
                                 <li
                                   key={u.id}
-                                  className="flex items-center gap-2 text-sm bg-slate-50 rounded px-3 py-1.5"
+                                  className="flex items-center gap-2 rounded-md border border-line bg-ink-50 px-3 py-1.5 text-sm"
                                 >
-                                  <FileText className="h-4 w-4 text-slate-500" />
-                                  <span className="font-mono text-xs text-slate-700 flex-1 truncate">
+                                  <FileText className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                                  <span className="min-w-0 flex-1 truncate font-mono text-xs text-ink-700">
                                     {u.fileName}
                                   </span>
                                   <DocReviewBadge status={u.status} />
@@ -107,7 +107,7 @@ export function DocumentChecklist({
                             </ul>
                           )}
                           {uploads.some((u) => u.status === "REJECTED" && u.reviewerNote) && (
-                            <div className="mt-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2">
+                            <div className="mt-2.5 rounded-md border border-danger-200 bg-danger-50 px-3 py-2 text-sm text-danger-700">
                               <strong>Reviewer note:</strong>{" "}
                               {uploads.find((u) => u.status === "REJECTED")?.reviewerNote}
                             </div>
@@ -133,12 +133,16 @@ function UploadBtn({ applicationId, kind }: { applicationId: string; kind: strin
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   return (
-    <label className={`btn-outline cursor-pointer ${busy ? "opacity-60" : ""}`}>
-      <Upload className="h-4 w-4" />
-      {busy ? "Uploading…" : "Upload"}
+    <label
+      className={`btn-outline shrink-0 cursor-pointer !px-3 focus-within:ring-2 focus-within:ring-focus focus-within:ring-offset-2 ${
+        busy ? "opacity-60" : ""
+      }`}
+    >
+      <Upload className="h-4 w-4" aria-hidden="true" />
+      <span className="sr-only sm:not-sr-only">{busy ? "Uploading…" : "Upload"}</span>
       <input
         type="file"
-        className="hidden"
+        className="sr-only"
         disabled={busy}
         onChange={async (e) => {
           const f = e.target.files?.[0];
@@ -166,11 +170,12 @@ function DeleteBtn({ docId, onDeleted }: { docId: string; onDeleted: () => void 
     <button
       type="button"
       title="Remove"
+      aria-label="Remove document"
       onClick={async () => {
         await fetch(`/api/documents/${docId}`, { method: "DELETE" });
         onDeleted();
       }}
-      className="text-slate-400 hover:text-red-600"
+      className="tap-target -mr-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-ink-400 transition-colors hover:bg-danger-50 hover:text-danger-600"
     >
       <Trash2 className="h-4 w-4" />
     </button>
@@ -183,15 +188,16 @@ function DocStatusIcon({
   state: "accepted" | "rejected" | "pending" | "missing" | "optional";
 }) {
   const cfg = {
-    accepted: { bg: "bg-emerald-100 text-emerald-700", icon: <Check className="h-4 w-4" /> },
-    rejected: { bg: "bg-red-100 text-red-700", icon: <AlertCircle className="h-4 w-4" /> },
-    pending: { bg: "bg-amber-100 text-amber-700", icon: <FileText className="h-4 w-4" /> },
-    missing: { bg: "bg-slate-100 text-slate-500", icon: <FileText className="h-4 w-4" /> },
-    optional: { bg: "bg-slate-100 text-slate-400", icon: <FileText className="h-4 w-4" /> },
+    accepted: { bg: "bg-success-50 text-success-700 ring-success-200", icon: <Check className="h-4 w-4" /> },
+    rejected: { bg: "bg-danger-50 text-danger-700 ring-danger-200", icon: <AlertCircle className="h-4 w-4" /> },
+    pending: { bg: "bg-warning-50 text-warning-700 ring-warning-200", icon: <FileText className="h-4 w-4" /> },
+    missing: { bg: "bg-ink-100 text-ink-500 ring-ink-200", icon: <FileText className="h-4 w-4" /> },
+    optional: { bg: "bg-ink-50 text-ink-400 ring-ink-200", icon: <FileText className="h-4 w-4" /> },
   }[state];
   return (
     <div
-      className={`h-8 w-8 rounded-full flex items-center justify-center flex-shrink-0 ${cfg.bg}`}
+      aria-hidden="true"
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ring-1 ring-inset ${cfg.bg}`}
     >
       {cfg.icon}
     </div>

@@ -2,9 +2,16 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Building2, Users } from "lucide-react";
+import { AlertCircle, Building2, Check, Users } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { Button } from "@/components/ui/button";
+import { InfoTip } from "@/components/ui/InfoTip";
+import { Input } from "@/components/ui/input";
+import { Field } from "@/components/ui/label";
 
 type RoleChoice = "APPLICANT" | "PARENT";
+
+const MIN_PASSWORD = 8;
 
 export function RegisterForm() {
   const router = useRouter();
@@ -19,90 +26,126 @@ export function RegisterForm() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | undefined>();
+  const [passwordError, setPasswordError] = useState<string | undefined>();
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
     setErr(undefined);
-    const res = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password, role }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setErr(data.error || "Registration failed");
-      setBusy(false);
+    if (password.length < MIN_PASSWORD) {
+      setPasswordError(`Use at least ${MIN_PASSWORD} characters.`);
       return;
     }
-    router.push(data.redirectTo ?? (role === "PARENT" ? "/parent" : "/applicant"));
-    router.refresh();
+    setPasswordError(undefined);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // Forgiving: stray spaces and capital letters in the email do not matter.
+        body: JSON.stringify({ name: name.trim(), email: email.trim().toLowerCase(), password, role }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErr(data.error || "We could not create your account. Check the details and try again.");
+        setBusy(false);
+        return;
+      }
+      router.push(data.redirectTo ?? (role === "PARENT" ? "/parent" : "/applicant"));
+      router.refresh();
+    } catch {
+      setErr("We could not reach the service. Check your connection and try again.");
+      setBusy(false);
+    }
   }
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       {err && (
-        <div className="rounded-md bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">
-          {err}
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-base text-danger-700"
+        >
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <span>{err}</span>
         </div>
       )}
 
-      <div>
-        <label className="label">I'm registering as a…</label>
+      <div role="group" aria-labelledby="register-role-label">
+        <div className="mb-1.5 flex items-center gap-1">
+          <span id="register-role-label" className="text-base font-medium text-foreground">
+            I am a
+          </span>
+          <InfoTip label="About the two account types">
+            Choose Provider if you run, or plan to open, a day care centre. Choose Parent if you want to apply for
+            the childcare subsidy.
+          </InfoTip>
+        </div>
         <div className="grid grid-cols-2 gap-2">
           <RoleTile
             selected={role === "APPLICANT"}
             onClick={() => setRole("APPLICANT")}
             icon={<Building2 className="h-5 w-5" />}
             title="Provider"
-            subtitle="Apply for a license, run a daycare or family home"
           />
           <RoleTile
             selected={role === "PARENT"}
             onClick={() => setRole("PARENT")}
             icon={<Users className="h-5 w-5" />}
-            title="Parent / Family"
-            subtitle="Apply for family subsidy, manage child care"
+            title="Parent"
           />
         </div>
       </div>
 
-      <div>
-        <label className="label">Full name</label>
-        <input
+      <Field label="Full name" htmlFor="register-name">
+        <Input
+          id="register-name"
           type="text"
-          className="input"
+          name="name"
           required
           autoFocus
+          autoComplete="name"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-      </div>
-      <div>
-        <label className="label">Email</label>
-        <input
+      </Field>
+      <Field label="Email" htmlFor="register-email">
+        <Input
+          id="register-email"
           type="email"
-          className="input"
+          name="email"
           required
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          inputMode="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-      </div>
-      <div>
-        <label className="label">Password</label>
-        <input
+      </Field>
+      <Field
+        label="Password"
+        htmlFor="register-password"
+        info={`Use at least ${MIN_PASSWORD} characters. A short sentence you can remember works well.`}
+        error={passwordError}
+      >
+        <Input
+          id="register-password"
           type="password"
-          className="input"
+          name="password"
           required
-          minLength={8}
+          autoComplete="new-password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="At least 8 characters"
+          onChange={(e) => {
+            setPassword(e.target.value);
+            if (passwordError && e.target.value.length >= MIN_PASSWORD) setPasswordError(undefined);
+          }}
+          aria-invalid={passwordError ? true : undefined}
+          aria-describedby={passwordError ? "register-password-error" : undefined}
         />
-      </div>
-      <button type="submit" disabled={busy} className="btn-primary w-full">
-        {busy ? "Creating account…" : `Create ${role === "PARENT" ? "parent" : "provider"} account`}
-      </button>
+      </Field>
+      <Button type="submit" size="lg" loading={busy} className="w-full">
+        Create account
+      </Button>
     </form>
   );
 }
@@ -112,30 +155,27 @@ function RoleTile({
   onClick,
   icon,
   title,
-  subtitle,
 }: {
   selected: boolean;
   onClick: () => void;
   icon: React.ReactNode;
   title: string;
-  subtitle: string;
 }) {
   return (
     <button
       type="button"
-      onClick={onClick}
       aria-pressed={selected}
-      className={`text-left rounded-lg border p-3 transition ${
-        selected
-          ? "border-navy-900 bg-navy-50 ring-2 ring-navy-900"
-          : "border-slate-200 hover:border-slate-300 bg-white"
-      }`}
+      onClick={onClick}
+      className={cn(
+        "flex min-h-[3.25rem] items-center gap-2.5 rounded-lg border bg-surface px-3.5 text-left text-base font-semibold text-foreground shadow-xs transition-[border-color,background-color] duration-150",
+        selected ? "border-primary bg-brand-50 ring-1 ring-primary" : "border-line-strong hover:border-ink-400"
+      )}
     >
-      <div className={`flex items-center gap-2 ${selected ? "text-navy-900" : "text-slate-700"}`}>
+      <span aria-hidden="true" className={selected ? "text-brand-700" : "text-ink-500"}>
         {icon}
-        <div className="font-bold text-sm">{title}</div>
-      </div>
-      <div className="text-xs text-slate-600 mt-1 leading-snug">{subtitle}</div>
+      </span>
+      {title}
+      {selected && <Check className="ml-auto h-5 w-5 text-brand-700" aria-hidden="true" />}
     </button>
   );
 }
