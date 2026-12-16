@@ -1,17 +1,17 @@
 import { APP_STATUS_LABEL, APP_STATUS_TONE, type AppStatus } from "@/lib/statuses";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
 
-const TONE_CLASS = {
-  neutral: "badge-neutral",
-  info: "badge-info",
-  warn: "badge-warn",
-  success: "badge-success",
-  danger: "badge-danger",
-} as const;
+type Tone = "neutral" | "info" | "warn" | "success" | "danger";
 
+/** Application status pill. The label carries the meaning; the dot and colour reinforce it. */
 export function StatusBadge({ status }: { status: AppStatus | string }) {
-  const tone = (APP_STATUS_TONE as Record<string, keyof typeof TONE_CLASS>)[status] ?? "neutral";
+  const tone = (APP_STATUS_TONE as Record<string, Tone>)[status] ?? "neutral";
   const label = (APP_STATUS_LABEL as Record<string, string>)[status] ?? status;
-  return <span className={TONE_CLASS[tone]}>{label}</span>;
+  return (
+    <Badge tone={tone} dot>
+      {label}
+    </Badge>
+  );
 }
 
 export function GenericBadge({
@@ -19,7 +19,7 @@ export function GenericBadge({
   tone = "neutral",
 }: {
   children: React.ReactNode;
-  tone?: keyof typeof TONE_CLASS;
+  tone?: Tone | BadgeTone;
 }) {
-  return <span className={TONE_CLASS[tone]}>{children}</span>;
+  return <Badge tone={tone}>{children}</Badge>;
 }
