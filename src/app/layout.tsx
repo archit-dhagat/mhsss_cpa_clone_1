@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, IBM_Plex_Sans } from "next/font/google";
 import { Providers } from "@/components/Providers";
-import { SignOutLoader } from "@/components/ui/SignOutLoader";
 import { getBrandAssets } from "@/components/brand/assets";
 import { BRAND } from "@/components/brand/brand";
 import "./globals.css";
@@ -51,7 +50,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-GY" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
       <body>
         <Providers brand={brand}>{children}</Providers>
-        <SignOutLoader />
       </body>
     </html>
   );
