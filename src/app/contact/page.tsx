@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Flag, ShieldAlert } from "lucide-react";
 import { agencyPageTitle } from "@/components/brand/brand";
-import { OFFICE_NUMBERS_NOTE, SITE_CONTENT, confirmed, regionOffices } from "@/components/brand/site-content";
+import { SITE_CONTENT, confirmed, regionOffices } from "@/components/brand/site-content";
 import { FindUs } from "@/components/landing/FindUs";
 import { PageIntro } from "@/components/landing/PageIntro";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
@@ -108,7 +108,7 @@ export default function ContactPage() {
                       <ul className="mt-4 divide-y divide-line border-t border-line">
                         {offices.map((office) => (
                           <li key={office.name} className="py-3 last:pb-0">
-                            <OfficeDetails office={office} headingLevel="h4" />
+                            <OfficeDetails office={office} siblings={offices} headingLevel="h4" />
                           </li>
                         ))}
                       </ul>
@@ -117,7 +117,6 @@ export default function ContactPage() {
                 );
               })}
             </ul>
-            <p className="mt-6 text-base text-muted">{OFFICE_NUMBERS_NOTE}</p>
           </div>
         </section>
       </main>

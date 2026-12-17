@@ -28,10 +28,15 @@ describe("regional offices", () => {
     }
   });
 
-  it("gives every office a number or a way to reach it, except the address-only offices", () => {
+  it("gives every office a number, a contact-via that has a number, or an address", () => {
     for (const region of REGIONS) {
       for (const office of regionOffices(region.id)) {
-        if (office.phones.length === 0 && !office.note) expect(office.address, office.name).toBeTruthy();
+        if (office.phones.length === 0 && !office.contactVia) expect(office.address, office.name).toBeTruthy();
+        for (const via of office.contactVia ?? []) {
+          if (via === "914" || via === "head office") continue;
+          const target = regionOffices(region.id).find((o) => o.name === via);
+          expect(target?.phones.length, `${office.name} via ${via}`).toBeGreaterThan(0);
+        }
       }
     }
   });

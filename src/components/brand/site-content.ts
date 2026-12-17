@@ -95,18 +95,20 @@ export interface PhoneLine {
   ext?: string;
 }
 
-/** A CPA office in a region. No phones and a note: no number is published. */
+/**
+ * Who to contact when an office has no published number: another office in
+ * the same region (by name), "914" (the hotline) or "head office".
+ */
+export type ContactVia = string;
+
+/** A CPA office in a region. No phones: shown with contactVia, or the address only. */
 export interface Office {
   name: string;
   address?: string;
   phones: PhoneLine[];
-  /** Shown when no number is published, e.g. who to contact instead. */
-  note?: string;
+  /** Shown as "Contact via … or …" when no number is published. */
+  contactVia?: ContactVia[];
 }
-
-/** Shown once on any page that lists office numbers. */
-export const OFFICE_NUMBERS_NOTE =
-  "All numbers use Guyana's +592 code. Where no CPA line is published, the shared Ministry office number is listed.";
 
 const HEAD_OFFICE_STREET = "357 Lamaha & East Streets, Georgetown";
 
@@ -185,7 +187,7 @@ export const SITE_CONTENT: SiteContent = {
           name: "Moruca",
           address: "Administration Rural Extension Centre",
           phones: [],
-          note: "No direct number published. Contact via Mabaruma or the 914 hotline.",
+          contactVia: ["Mabaruma", "914"],
         },
       ],
       R2: [{ name: "Anna Regina", address: "RDC Building", phones: [{ numbers: ["771-4311"] }] }],
@@ -251,7 +253,7 @@ export const SITE_CONTENT: SiteContent = {
           name: "Kamarang",
           address: "RDC Building",
           phones: [],
-          note: "No direct number published. Contact via Bartica or the 914 hotline.",
+          contactVia: ["Bartica", "914"],
         },
       ],
       R8: [
@@ -259,13 +261,13 @@ export const SITE_CONTENT: SiteContent = {
           name: "Mahdia",
           address: "Department of Education Building",
           phones: [],
-          note: "No direct number published. Contact via the 914 hotline or the Georgetown head office.",
+          contactVia: ["914", "head office"],
         },
         {
           name: "Paramakatoi",
           address: "RDC Building",
           phones: [],
-          note: "No direct number published. Contact via the 914 hotline or the Georgetown head office.",
+          contactVia: ["914", "head office"],
         },
       ],
       R9: [
@@ -274,7 +276,7 @@ export const SITE_CONTENT: SiteContent = {
           name: "Annai",
           address: "Village Office",
           phones: [],
-          note: "No direct number published. Contact via Lethem or the 914 hotline.",
+          contactVia: ["Lethem", "914"],
         },
       ],
       R10: [
