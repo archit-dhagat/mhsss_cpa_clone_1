@@ -6,6 +6,7 @@ import { Check, Upload, FileText, AlertCircle, Trash2 } from "lucide-react";
 import { DOC_GROUPS, DOCUMENT_KINDS, requiredDocs, type LicenseType } from "@/lib/documents";
 import { GenericBadge } from "./StatusBadge";
 import { ViewDocumentButton } from "./ui/ViewDocumentButton";
+import { DemoUploadButton } from "./ui/DemoUploadButton";
 
 interface UploadedDoc {
   id: string;
@@ -120,7 +121,7 @@ export function DocumentChecklist({
                           )}
                         </div>
                         {!readOnly && (
-                          <UploadBtn applicationId={applicationId} kind={doc.code} />
+                          <UploadBtn applicationId={applicationId} kind={doc.code} label={doc.label} />
                         )}
                       </div>
                     </li>
@@ -135,10 +136,33 @@ export function DocumentChecklist({
   );
 }
 
-function UploadBtn({ applicationId, kind }: { applicationId: string; kind: string }) {
+function UploadBtn({ applicationId, kind, label }: { applicationId: string; kind: string; label: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+
+  // Demo: only the file name and size are sent; the file itself is not uploaded.
+  async function upload(f: File) {
+    setBusy(true);
+    try {
+      await fetch(`/api/applications/${applicationId}/documents`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind,
+          fileName: f.name,
+          sizeBytes: f.size,
+        }),
+      });
+    } finally {
+      setBusy(false);
+    }
+    router.refresh();
+  }
+
   return (
+    <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center">
+    {/* Demo helper: see DEMO_HELPERS in src/lib/demo.ts. */}
+    <DemoUploadButton field={kind} label={label} onFile={upload} disabled={busy} />
     <label
       className={`btn-outline shrink-0 cursor-pointer !px-3 focus-within:ring-2 focus-within:ring-focus focus-within:ring-offset-2 ${
         busy ? "opacity-60" : ""
@@ -150,24 +174,14 @@ function UploadBtn({ applicationId, kind }: { applicationId: string; kind: strin
         type="file"
         className="sr-only"
         disabled={busy}
-        onChange={async (e) => {
+        onChange={(e) => {
           const f = e.target.files?.[0];
-          if (!f) return;
-          setBusy(true);
-          await fetch(`/api/applications/${applicationId}/documents`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              kind,
-              fileName: f.name,
-              sizeBytes: f.size,
-            }),
-          });
-          setBusy(false);
-          router.refresh();
+          if (f) void upload(f);
+          e.target.value = "";
         }}
       />
     </label>
+    </div>
   );
 }
 

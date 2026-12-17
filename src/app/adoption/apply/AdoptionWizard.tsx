@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
+import { DemoFillAllButton, DemoUploadButton } from "@/components/ui/DemoUploadButton";
 import { Button } from "@/components/ui/button";
 import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -272,6 +273,11 @@ export function AdoptionWizard({
       ...d,
       medicals: { ...d.medicals, [key]: { ...(d.medicals[key] ?? { fileName: "", doctorName: "", examinedOn: "" }), [k]: v } },
     }));
+  }
+
+  // Demo: only the file name is recorded; the file itself is not uploaded.
+  function pickMedicalFile(key: string, f: File) {
+    setMedical(key, "fileName", f.name);
   }
 
   function validate(i: number): Err {
@@ -742,12 +748,23 @@ export function AdoptionWizard({
 
         {step === 5 && (
           <div className="space-y-4">
-            <p className="-mt-2 flex items-center gap-1 text-base text-muted">
-              Form B, from your doctor
-              <InfoTip label="About medical certificates">
-                Each applicant{foster ? "" : " and each child"} needs a medical certificate (Form B) completed by a qualified medical practitioner. Add a photo or scan of each one.
-              </InfoTip>
-            </p>
+            <div className="-mt-2 flex flex-wrap items-center justify-between gap-3">
+              <p className="flex items-center gap-1 text-base text-muted">
+                Form B, from your doctor
+                <InfoTip label="About medical certificates">
+                  Each applicant{foster ? "" : " and each child"} needs a medical certificate (Form B) completed by a qualified medical practitioner. Add a photo or scan of each one.
+                </InfoTip>
+              </p>
+              {/* Demo helper: see DEMO_HELPERS in src/lib/demo.ts. */}
+              <DemoFillAllButton
+                disabled={medicalSlots.every((s) => data.medicals[s.key]?.fileName)}
+                fillAll={async (load) => {
+                  for (const s of medicalSlots) {
+                    if (!data.medicals[s.key]?.fileName) pickMedicalFile(s.key, await load(`medical-${s.key}`));
+                  }
+                }}
+              />
+            </div>
             <ul className="space-y-4">
               {medicalSlots.map((s) => {
                 const m = data.medicals[s.key];
@@ -781,6 +798,8 @@ export function AdoptionWizard({
                           </Button>
                         </div>
                       ) : (
+                        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                        <DemoUploadButton field={`medical-${s.key}`} label={s.label} onFile={(f) => pickMedicalFile(s.key, f)} />
                         <label
                           htmlFor={fid}
                           className={cn(
@@ -798,12 +817,12 @@ export function AdoptionWizard({
                             accept=".pdf,.jpg,.jpeg,.png"
                             onChange={(e) => {
                               const f = e.target.files?.[0];
-                              // Demo: only the file name is recorded; the file itself is not uploaded.
-                              if (f) setMedical(s.key, "fileName", f.name);
+                              if (f) pickMedicalFile(s.key, f);
                               e.target.value = "";
                             }}
                           />
                         </label>
+                        </div>
                       )}
                     </div>
                     <FieldError id={fid} error={fe(fid)} />

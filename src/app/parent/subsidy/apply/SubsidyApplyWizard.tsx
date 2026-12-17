@@ -19,6 +19,7 @@ import { fmtDate, fmtMoney } from "@/lib/format";
 import { childAgeOk, SUBSIDY_DOC_LABEL, SUBSIDY_RULES } from "@/lib/subsidy";
 import { phoneError } from "@/lib/phone";
 import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
+import { DemoFillAllButton, DemoUploadButton } from "@/components/ui/DemoUploadButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
@@ -218,9 +219,26 @@ export function SubsidyApplyWizard({
 
       <Card>
         <CardContent className="space-y-6">
-          <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold outline-none">
-            {["About you", "Your children", "Choose a centre", "Upload proof", "Check and submit"][step]}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold outline-none">
+              {["About you", "Your children", "Choose a centre", "Upload proof", "Check and submit"][step]}
+            </h2>
+            {/* Demo helper: see DEMO_HELPERS in src/lib/demo.ts. */}
+            {step === 3 && (
+              <DemoFillAllButton
+                disabled={Boolean(idFile && workFile && children.every((_, i) => birthFiles[i]))}
+                fillAll={async (load) => {
+                  if (!idFile) setIdFile(fileValue(await load("parent_id")));
+                  if (!workFile) setWorkFile(fileValue(await load("proof_of_work")));
+                  for (let i = 0; i < children.length; i++) {
+                    if (birthFiles[i]) continue;
+                    const v = fileValue(await load(`birth_certificate_${i + 1}`));
+                    setBirthFiles((fs) => fs.map((x, j) => (j === i ? v : x)));
+                  }
+                }}
+              />
+            )}
+          </div>
           {(step === 0 || step === 1 || step === 3) && <RequiredLegend className="-mt-4" />}
 
           {/* ── Step 1: parent and work ── */}
@@ -520,6 +538,11 @@ export function SubsidyApplyWizard({
   );
 }
 
+/** Only the file name is kept (demo). Shared by the file input and the demo sample button. */
+function fileValue(f: File): string {
+  return f.name.slice(0, 200);
+}
+
 function FilePick({
   id,
   label,
@@ -560,6 +583,7 @@ function FilePick({
       </div>
       <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
       {value && <ViewDocumentButton name={`${label}: ${value}`} size="md" />}
+      {!value && <DemoUploadButton field={label} label={label} onFile={(f) => onPick(fileValue(f))} />}
       <label
         htmlFor={id}
         className="btn-outline w-full cursor-pointer focus-within:ring-2 focus-within:ring-[rgb(var(--ring))] sm:w-auto"
@@ -575,7 +599,7 @@ function FilePick({
           aria-invalid={error ? true : undefined}
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) onPick(f.name.slice(0, 200));
+            if (f) onPick(fileValue(f));
           }}
         />
       </label>

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
+import { DemoFillAllButton, DemoUploadButton } from "@/components/ui/DemoUploadButton";
 import { Button } from "@/components/ui/button";
 import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -114,6 +115,11 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
     }
     headingRef.current?.focus();
   }, [step]);
+
+  // Demo: only the file name and size are recorded; the file itself is not uploaded.
+  function pickFile(code: string, f: File) {
+    setFiles((m) => ({ ...m, [code]: { fileName: f.name, sizeBytes: f.size } }));
+  }
 
   function set<K extends keyof WizardData>(k: K, v: WizardData[K]) {
     setData((d) => ({ ...d, [k]: v }));
@@ -390,9 +396,18 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
 
         {step === 4 && (
           <div>
-            <p className="mb-4 flex items-center gap-1 text-base text-muted">
-              {docs.filter((d) => files[d.code]).length} of {docs.length} added
-            </p>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="flex items-center gap-1 text-base text-muted">
+                {docs.filter((d) => files[d.code]).length} of {docs.length} added
+              </p>
+              {/* Demo helper: see DEMO_HELPERS in src/lib/demo.ts. */}
+              <DemoFillAllButton
+                disabled={docsReady}
+                fillAll={async (load) => {
+                  for (const d of docs) if (!files[d.code]) pickFile(d.code, await load(d.code));
+                }}
+              />
+            </div>
             <ul className="divide-y divide-line rounded-lg border border-line">
               {docs.map((d) => (
                 <DocRow
@@ -401,7 +416,7 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
                   label={d.label}
                   file={files[d.code]}
                   locked={uploaded.has(d.code)}
-                  onPick={(f) => setFiles((m) => ({ ...m, [d.code]: f }))}
+                  onPick={(f) => pickFile(d.code, f)}
                   onClear={() =>
                     setFiles((m) => {
                       const n = { ...m };
@@ -552,7 +567,7 @@ function DocRow({
   label: string;
   file?: ChosenFile;
   locked: boolean;
-  onPick: (f: ChosenFile) => void;
+  onPick: (f: File) => void;
   onClear: () => void;
 }) {
   const inputId = `doc-${code}`;
@@ -587,6 +602,8 @@ function DocRow({
           )}
         </div>
       ) : (
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+        <DemoUploadButton field={code} label={label} onFile={onPick} />
         <label
           htmlFor={inputId}
           className="btn-outline w-full cursor-pointer focus-within:ring-2 focus-within:ring-[rgb(var(--ring))] sm:w-auto"
@@ -601,12 +618,12 @@ function DocRow({
             accept=".pdf,.jpg,.jpeg,.png"
             onChange={(e) => {
               const f = e.target.files?.[0];
-              // Demo: only the file name and size are recorded; the file itself is not uploaded.
-              if (f) onPick({ fileName: f.name, sizeBytes: f.size });
+              if (f) onPick(f);
               e.target.value = "";
             }}
           />
         </label>
+        </div>
       )}
     </li>
   );
