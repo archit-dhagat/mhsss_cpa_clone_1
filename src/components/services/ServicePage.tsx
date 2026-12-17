@@ -278,7 +278,19 @@ export function ServicePage({ service }: { service: ServiceDetail }) {
           line={service.lead}
           photo={PHOTOS[service.photo]}
           back={{ href: "/services", label: "Our services" }}
-        />
+        >
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Link href={service.primary.href} className="btn-primary h-12 w-full px-6 sm:w-auto">
+              {service.primary.label}
+              <ArrowRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+            </Link>
+            {service.secondary[0] && (
+              <Link href={service.secondary[0].href} className="btn-outline h-12 w-full px-6 sm:w-auto">
+                {service.secondary[0].label}
+              </Link>
+            )}
+          </div>
+        </PageIntro>
 
         <div
           className={cn(
