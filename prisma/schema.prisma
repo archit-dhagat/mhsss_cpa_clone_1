@@ -69,6 +69,12 @@ model User {
   role         String   // APPLICANT (provider) | REGULATOR (CPA licensing officer) | ADMIN | INSPECTOR | PARENT
   createdAt    DateTime @default(now())
 
+  // Account state. INVITED = created by an administrator, invite not yet accepted
+  // (passwordHash is unusable until then). DISABLED = cannot sign in.
+  status       String    @default("ACTIVE") // ACTIVE | INVITED | DISABLED
+  invitedAt    DateTime?
+  invitedById  String?
+
   // Home region (providers, parents, staff). Null for admin / self-registered users.
   regionId     String?
   region       Region?  @relation("UserHomeRegion", fields: [regionId], references: [id])
@@ -137,6 +143,8 @@ model Application {
 
   licenseType     String   // DAY_CARE | NIGHT_CARE | HOME_BASED
   status          String   @default("DRAFT") // see src/lib/statuses.ts
+  // Case number shared by every CPA workflow, e.g. CPA-LC-2026-0001 (see nextReference in src/lib/adoption.ts)
+  caseNumber      String?  @unique
 
   centerName       String
   addressLine1     String
