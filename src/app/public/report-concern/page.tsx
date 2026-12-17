@@ -11,7 +11,6 @@ import {
   PAGE_TITLE,
   SECTION,
   SECTION_BODY,
-  SECTION_LEAD,
   SectionHeading,
 } from "@/components/landing/Section";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -88,8 +87,7 @@ export default async function ReportConcernPage({ searchParams }: { searchParams
             <h1 id="report-heading" className={PAGE_TITLE}>
               Report a concern
             </h1>
-            <p className={SECTION_LEAD}>Demonstration form. Nothing you enter is sent or saved.</p>
-            <div className={`${SECTION_BODY} grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]`}>
+            <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               <div className="flex min-w-0 flex-col gap-4">
                 {/* Demonstration notice: always shown, not dismissible. White on danger-700 is about 8:1 in both themes. */}
                 <div role="note" aria-label="Demonstration notice" className="flex items-start gap-3 rounded-xl bg-danger-700 p-4 text-paper sm:p-5">
@@ -114,7 +112,7 @@ export default async function ReportConcernPage({ searchParams }: { searchParams
                 <ReportConcernForm hotlines={{ mhsss, cpa, police }} />
               </div>
               {/* Other ways to report: after the form on small screens, beside it on wide ones. */}
-              <aside aria-labelledby="ways-heading" className="min-w-0 lg:sticky lg:top-6">
+              <aside aria-labelledby="ways-heading" className="min-w-0">
                 <h2 id="ways-heading" className="font-sans text-lg font-semibold tracking-normal text-foreground">
                   Other ways to report
                 </h2>

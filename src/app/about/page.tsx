@@ -84,7 +84,7 @@ export default function AboutPage() {
               <SectionHeading id="ministry-heading" title="From the Minister" />
               {ministerMessage ? (
                 <figure className={`${SECTION_BODY} border-l-[3px] border-gold-500 pl-5`}>
-                  <blockquote className="max-w-[32rem] font-display text-2xl leading-snug text-foreground">
+                  <blockquote className="max-w-[32rem] font-display text-xl leading-snug sm:text-2xl text-foreground">
                     <p className="[text-wrap:balance]">&ldquo;{ministerMessage}&rdquo;</p>
                   </blockquote>
                   <figcaption className="mt-5">

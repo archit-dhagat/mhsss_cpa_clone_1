@@ -38,7 +38,6 @@ interface LinkCard {
   tint: "green" | "orange" | "red";
   hover: string;
   title: string;
-  line: string;
 }
 
 /* Quick start: every public service, one card each. */
@@ -49,7 +48,6 @@ const SERVICES: LinkCard[] = [
     tint: "green",
     hover: CARD_HOVER_GREEN,
     title: "Find a licensed day care",
-    line: "Search by centre, town or region.",
   },
   {
     href: "/search",
@@ -57,7 +55,6 @@ const SERVICES: LinkCard[] = [
     tint: "green",
     hover: CARD_HOVER_GREEN,
     title: "Check a centre is licensed",
-    line: "See a centre's licence status.",
   },
   {
     href: "/login?role=PARENT&next=/parent/subsidy",
@@ -65,7 +62,6 @@ const SERVICES: LinkCard[] = [
     tint: "orange",
     hover: CARD_HOVER_ORANGE,
     title: "Apply for the childcare subsidy",
-    line: "Help with childcare costs.",
   },
   {
     href: "/help#choosing-a-day-care",
@@ -73,7 +69,6 @@ const SERVICES: LinkCard[] = [
     tint: "green",
     hover: CARD_HOVER_GREEN,
     title: "What to look for in a safe day care",
-    line: "Guidance on choosing a centre.",
   },
   {
     href: "/adoption",
@@ -81,7 +76,6 @@ const SERVICES: LinkCard[] = [
     tint: "orange",
     hover: CARD_HOVER_ORANGE,
     title: "Adopt a child",
-    line: "Give a child a permanent home.",
   },
   {
     href: "/adoption/apply?type=foster",
@@ -89,7 +83,6 @@ const SERVICES: LinkCard[] = [
     tint: "orange",
     hover: CARD_HOVER_ORANGE,
     title: "Become a foster parent",
-    line: "Care for a child in your home.",
   },
   {
     href: "/register?as=APPLICANT&next=/applicant/apply",
@@ -97,7 +90,6 @@ const SERVICES: LinkCard[] = [
     tint: "green",
     hover: CARD_HOVER_GREEN,
     title: "Licence a day care centre",
-    line: "Apply and track it online.",
   },
   {
     href: "/public/report-concern",
@@ -105,7 +97,6 @@ const SERVICES: LinkCard[] = [
     tint: "red",
     hover: CARD_HOVER_RED,
     title: "Report a concern",
-    line: "Tell us if a child is at risk.",
   },
 ];
 
@@ -195,10 +186,18 @@ export default function Landing() {
         {/* -------------------------------------------------------------- */}
         <section id="quick-start" aria-labelledby="quick-start-heading" className="scroll-mt-6">
           <div className={SECTION}>
-            <SectionHeading id="quick-start-heading" title="Quick start" lead="Choose what you need to do." />
-            <ul className={`${SECTION_BODY} grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4`}>
+            <SectionHeading id="quick-start-heading" title="Quick start" />
+            <ul className={`${SECTION_BODY} grid auto-rows-fr grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4`}>
               {SERVICES.map((card) => (
-                <IconCard key={card.title} icon={card.icon} tint={card.tint} title={card.title} line={card.line} href={card.href} hover={card.hover} />
+                <IconCard
+                  key={card.title}
+                  icon={card.icon}
+                  tint={card.tint}
+                  title={<span className="block [text-wrap:balance]">{card.title}</span>}
+                  href={card.href}
+                  hover={card.hover}
+                  className="min-h-[4.75rem] gap-3 px-4 py-3"
+                />
               ))}
             </ul>
           </div>
@@ -216,47 +215,7 @@ export default function Landing() {
               lead="See licensed centres in each of Guyana's 10 regions."
             />
 
-            <form
-              action="/search"
-              method="get"
-              role="search"
-              aria-label="Find a licensed day care"
-              className={`${SECTION_BODY} grid grid-cols-1 gap-3 rounded-xl border border-line bg-background p-5 shadow-xs sm:grid-cols-2 sm:p-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_auto]`}
-            >
-              <div className="min-w-0 sm:col-span-2 lg:col-span-1">
-                <label htmlFor="home-q" className="label">
-                  Centre, town or village
-                </label>
-                <div className="relative">
-                  <Search
-                    className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-600"
-                    aria-hidden="true"
-                  />
-                  <input id="home-q" name="q" type="search" autoComplete="off" className="input h-12 pl-11" />
-                </div>
-              </div>
-              <div className="min-w-0">
-                <label htmlFor="home-region" className="label">
-                  Region
-                </label>
-                <select id="home-region" name="region" defaultValue="" className="input h-12">
-                  <option value="">All regions</option>
-                  {REGIONS.map((r) => (
-                    <option key={r.number} value={r.number}>
-                      Region {r.number} · {r.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex items-end">
-                <button type="submit" className="btn-accent h-12 w-full px-6 text-lg font-semibold lg:w-auto">
-                  <Search className="h-5 w-5" aria-hidden="true" />
-                  Search
-                </button>
-              </div>
-            </form>
-
-            <ol aria-label="Regions" className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <ol aria-label="Regions" className={`${SECTION_BODY} grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5`}>
               {REGIONS.map((region) => (
                 <li key={region.number} className="min-w-0">
                   <Link
@@ -299,7 +258,7 @@ export default function Landing() {
               <SectionHeading id="ministry-heading" title="From the Ministry" />
               <figure className={`${SECTION_BODY} border-l-[3px] border-gold-500 pl-5`}>
                 {ministerMessage && (
-                  <blockquote className="max-w-[32rem] font-display text-2xl leading-snug text-foreground [text-wrap:balance]">
+                  <blockquote className="max-w-[32rem] font-display text-xl leading-snug sm:text-2xl text-foreground [text-wrap:balance]">
                     <p className="[text-wrap:balance]">&ldquo;{ministerMessage}&rdquo;</p>
                   </blockquote>
                 )}

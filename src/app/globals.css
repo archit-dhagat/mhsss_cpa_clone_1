@@ -45,9 +45,10 @@
   --on-gold: 255 255 255;            /* text placed on an accent fill */
 
   /* Flag accents: used only in the thin tri-colour rule */
-  --flag-green: 3 102 64;            /* #036640 */
+  --flag-green: 0 158 73;            /* #009E49: Guyana flag green, clearly brighter than the brand deep green */
   --flag-gold: 237 182 31;           /* #EDB61F */
   --flag-red: 196 30 58;             /* #C41E3A */
+  --flag-gap: 255 255 255;           /* white fimbriation between segments and under the rule */
 
   /* Roles built from the brand scales */
   --primary: var(--brand-700);
@@ -62,6 +63,7 @@
 }
 
 .dark {
+  --flag-gap: 228 233 230;           /* soft white: still a clear edge, not glaring on dark */
   --brand-50: 16 36 28;
   --brand-100: 20 46 35;
   --brand-200: 27 62 47;
@@ -485,15 +487,21 @@
    5. UTILITIES
    ========================================================================== */
 @layer utilities {
-  /* Flag rule: green, gold and red in three equal thirds, no gaps. */
+  /* Flag rule: green, gold and red thirds (4px) separated by 2px white
+     gaps, echoing the flag's white fimbriation, with a 2px white line
+     beneath so it never merges with a green band below it. */
   .flag-rule {
-    height: 4px;
-    background: linear-gradient(
-      90deg,
-      rgb(var(--flag-green)) 0 33.333%,
-      rgb(var(--flag-gold)) 33.333% 66.667%,
-      rgb(var(--flag-red)) 66.667% 100%
-    );
+    height: 6px;
+    background:
+      linear-gradient(rgb(var(--flag-gap)), rgb(var(--flag-gap))) bottom / 100% 2px no-repeat,
+      linear-gradient(
+        90deg,
+        rgb(var(--flag-green)) 0 calc(33.333% - 1px),
+        rgb(var(--flag-gap)) calc(33.333% - 1px) calc(33.333% + 1px),
+        rgb(var(--flag-gold)) calc(33.333% + 1px) calc(66.667% - 1px),
+        rgb(var(--flag-gap)) calc(66.667% - 1px) calc(66.667% + 1px),
+        rgb(var(--flag-red)) calc(66.667% + 1px) 100%
+      ) top / 100% 4px no-repeat;
   }
   .tabular {
     font-variant-numeric: tabular-nums;

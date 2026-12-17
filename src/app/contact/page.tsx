@@ -90,8 +90,13 @@ export default function ContactPage() {
             <ul className={`${SECTION_BODY} grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3`}>
               {REGIONS.map((region) => {
                 const offices = regionOffices(region.id);
+                /* Region 4 has six offices: a full-width row with its own grid, so it doesn't stretch its neighbours. */
+                const wide = offices.length > 4;
                 return (
-                  <li key={region.id} className="h-full rounded-xl border border-line bg-surface p-5 shadow-xs">
+                  <li
+                    key={region.id}
+                    className={`h-full rounded-xl border border-line bg-surface p-5 shadow-xs ${wide ? "xl:col-span-3" : ""}`}
+                  >
                     <div className="flex items-center gap-4">
                       <span
                         aria-hidden="true"
@@ -105,9 +110,15 @@ export default function ContactPage() {
                       </h3>
                     </div>
                     {offices.length > 0 && (
-                      <ul className="mt-4 divide-y divide-line border-t border-line">
+                      <ul
+                        className={
+                          wide
+                            ? "mt-4 grid grid-cols-1 gap-x-8 border-t border-line xl:grid-cols-3"
+                            : "mt-4 divide-y divide-line border-t border-line"
+                        }
+                      >
                         {offices.map((office) => (
-                          <li key={office.name} className="py-3 last:pb-0">
+                          <li key={office.name} className={wide ? "border-b border-line py-3 last:border-b-0 last:pb-0 xl:[&:nth-last-child(-n+3)]:border-b-0 xl:[&:nth-last-child(-n+3)]:pb-0" : "py-3 last:pb-0"}>
                             <OfficeDetails office={office} siblings={offices} headingLevel="h4" />
                           </li>
                         ))}
