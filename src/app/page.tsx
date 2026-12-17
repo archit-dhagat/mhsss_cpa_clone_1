@@ -247,13 +247,24 @@ export default function Landing() {
         {/* -------------------------------------------------------------- */}
         <section id="ministry" aria-labelledby="ministry-heading" className="bg-gold-50">
           <div
-            className={`${SECTION} grid grid-cols-1 items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]`}
+            className={`${SECTION} grid grid-cols-1 items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]`}
           >
-            <Photo
-              photo={MINISTER_PHOTOS[0]}
-              sizes="(min-width: 1500px) 560px, (min-width: 1024px) 40vw, 100vw"
-              className="aspect-[16/10] w-full lg:aspect-[5/4]"
-            />
+            {/* One lead photo and two beside it. Shown below natural size so the small source files stay sharp. */}
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:grid-rows-2">
+              {MINISTER_PHOTOS.slice(0, 3).map((photo, i) => (
+                <li key={photo.src.src} className={i === 0 ? "col-span-2 sm:row-span-2" : undefined}>
+                  <Photo
+                    photo={photo}
+                    sizes={
+                      i === 0
+                        ? "(min-width: 1500px) 520px, (min-width: 1024px) 38vw, (min-width: 640px) 62vw, 100vw"
+                        : "(min-width: 1500px) 250px, (min-width: 1024px) 19vw, (min-width: 640px) 31vw, 50vw"
+                    }
+                    className={i === 0 ? "aspect-[4/3] w-full sm:h-full" : "aspect-[4/3] w-full"}
+                  />
+                </li>
+              ))}
+            </ul>
             <div className="min-w-0">
               <SectionHeading id="ministry-heading" title="From the Ministry" />
               <figure className={`${SECTION_BODY} border-l-[3px] border-gold-500 pl-5`}>
