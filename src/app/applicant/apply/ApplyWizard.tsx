@@ -23,7 +23,7 @@ import { DemoSampleDataButton } from "@/components/ui/DemoSampleDataButton";
 import { Button } from "@/components/ui/button";
 import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { AcceptedTip, TipLabel } from "@/components/ui/InfoTip";
+import { AcceptedTip, InfoTip, TipLabel } from "@/components/ui/InfoTip";
 import { StageTracker } from "@/components/ui/stage-tracker";
 import { LICENCE_TYPE_LABEL, type LicenceType } from "@/lib/guyana";
 import { requiredDocs } from "@/lib/documents";
@@ -52,6 +52,16 @@ const TYPE_ICON: Record<LicenceType, React.ReactNode> = {
   DAY_CARE: <Building2 className="h-6 w-6" />,
   NIGHT_CARE: <Moon className="h-6 w-6" />,
   HOME_BASED: <Home className="h-6 w-6" />,
+};
+
+/** What each type of care means. Plain definitions; the CPA confirms the exact rules. */
+const TYPE_TIP: Record<LicenceType, string> = {
+  DAY_CARE:
+    "A centre in a dedicated building that cares for children during the day, usually while parents work.",
+  NIGHT_CARE:
+    "A centre that cares for children in the evening or overnight, for parents who work night shifts.",
+  HOME_BASED:
+    "Care for a small group of children in the carer's own home.",
 };
 
 /** Age bands used in the Guyana regulations (0–1, 1–2, 2–3, 3–5 years). */
@@ -406,6 +416,7 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
                 icon={TYPE_ICON[t]}
                 label={LICENCE_TYPE_LABEL[t]}
                 large
+                tip={TYPE_TIP[t]}
               />
             ))}
           </div>
@@ -673,14 +684,17 @@ function Tile({
   icon,
   label,
   large,
+  tip,
 }: {
   selected: boolean;
   onClick: () => void;
   icon?: React.ReactNode;
   label: string;
   large?: boolean;
+  /** Optional explanation, shown from an "i" button beside the tile (not inside it). */
+  tip?: string;
 }) {
-  return (
+  const tile = (
     <button
       type="button"
       aria-pressed={selected}
@@ -688,7 +702,8 @@ function Tile({
       className={cn(
         "flex items-center gap-3 rounded-lg border bg-surface px-4 text-left text-base font-semibold text-foreground shadow-xs transition-[border-color,background-color] duration-150",
         large ? "min-h-[4.5rem] text-lg" : "min-h-[3.25rem]",
-        selected ? "border-primary bg-brand-50 ring-1 ring-primary" : "border-line-strong hover:border-ink-400"
+        selected ? "border-primary bg-brand-50 ring-1 ring-primary" : "border-line-strong hover:border-ink-400",
+        tip && "w-full pr-11"
       )}
     >
       {icon && (
@@ -703,8 +718,17 @@ function Tile({
         </span>
       )}
       <span className="min-w-0 flex-1">{label}</span>
-      {selected && <Check className="h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />}
+      {selected && !tip && <Check className="h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />}
     </button>
+  );
+  if (!tip) return tile;
+  return (
+    <div className="relative">
+      {tile}
+      <InfoTip label={`About ${label.toLowerCase()}`} align="end" className="absolute right-2 top-1/2 -translate-y-1/2">
+        {tip}
+      </InfoTip>
+    </div>
   );
 }
 
