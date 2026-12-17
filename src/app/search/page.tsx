@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Award, ChevronRight, MapPin, Search as SearchIcon, ScrollText, Users } from "lucide-react";
 import { PageIntro } from "@/components/landing/PageIntro";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
-import { CARD_TITLE, SECTION, SECTION_TITLE } from "@/components/landing/Section";
+import { RegionOffices } from "@/components/landing/RegionOffices";
+import { CARD_TITLE, CONTAINER, SECTION, SECTION_TITLE } from "@/components/landing/Section";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LICENCE_TYPES, isLicenceType, parseRegion } from "@/lib/guyana";
@@ -104,6 +105,8 @@ export default async function PublicSearch({
               </div>
             </form>
         </PageIntro>
+
+        {region && <RegionOffices regionId={region.id} regionNumber={region.number} className={`${CONTAINER} pt-10 lg:pt-12`} />}
 
         <section aria-labelledby="results-heading" className={SECTION}>
           <div className="mb-8 flex min-h-[3rem] flex-wrap items-center justify-between gap-3">

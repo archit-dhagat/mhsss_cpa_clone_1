@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Flag, Phone, ShieldAlert } from "lucide-react";
+import { Flag, ShieldAlert } from "lucide-react";
 import { agencyPageTitle } from "@/components/brand/brand";
-import { SITE_CONTENT, confirmed } from "@/components/brand/site-content";
+import { OFFICE_NUMBERS_NOTE, SITE_CONTENT, confirmed, regionOffices } from "@/components/brand/site-content";
 import { FindUs } from "@/components/landing/FindUs";
 import { PageIntro } from "@/components/landing/PageIntro";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
-import { CARD_TITLE, SECTION, SECTION_BODY, SectionHeading } from "@/components/landing/Section";
+import { TINT } from "@/components/landing/IconCard";
+import { CARD_TITLE, ICON, ICON_TILE, SECTION, SECTION_BODY, SectionHeading } from "@/components/landing/Section";
+import { OfficeDetails } from "@/components/landing/RegionOffices";
 import { ToBeConfirmed } from "@/components/landing/ToBeConfirmed";
+import { telHref, whatsAppHref } from "@/lib/phone";
 import { REGIONS } from "@/lib/guyana";
 
 export const metadata: Metadata = { title: { absolute: agencyPageTitle("Contact us") } };
@@ -20,8 +23,7 @@ export const metadata: Metadata = { title: { absolute: agencyPageTitle("Contact 
 
 export default function ContactPage() {
   const emergencyPhone = confirmed(SITE_CONTENT.contact.emergency.phone);
-  const emergencyLabel = confirmed(SITE_CONTENT.contact.emergency.label);
-  const regional = SITE_CONTENT.contact.regionalOffices;
+  const { cpa, whatsapp } = SITE_CONTENT.contact.hotlines;
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-background">
@@ -33,29 +35,47 @@ export default function ContactPage() {
         <section aria-labelledby="emergency-heading">
           <div className={SECTION}>
             <SectionHeading id="emergency-heading" title="A child at risk" />
-            <div className={`${SECTION_BODY} flex max-w-3xl flex-col gap-5 rounded-xl border border-gold-200 bg-gold-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6`}>
-              <div className="flex min-w-0 items-center gap-4">
-                <ShieldAlert className="h-7 w-7 shrink-0 text-gold-700" aria-hidden="true" />
-                {emergencyPhone ? (
-                  <div>
-                    <a
-                      href={`tel:${emergencyPhone.replace(/[^+\d]/g, "")}`}
-                      className="inline-flex min-h-[3rem] items-center text-2xl font-semibold text-foreground underline underline-offset-4 hover:no-underline"
-                    >
-                      {emergencyLabel && <span className="sr-only">{emergencyLabel}: </span>}
-                      <Phone className="mr-2 h-6 w-6 shrink-0 text-gold-700" aria-hidden="true" />
-                      {emergencyPhone}
-                    </a>
-                    {emergencyLabel && <p className="text-base text-ink-700">{emergencyLabel}</p>}
+            <div className={`${SECTION_BODY} rounded-xl border border-gold-200 bg-gold-50 p-5 shadow-xs sm:p-6`}>
+              <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex min-w-0 items-center gap-4">
+                  <span aria-hidden="true" className={`${ICON_TILE} ${TINT.solidOrange}`}>
+                    <ShieldAlert className={ICON} />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className={CARD_TITLE}>Emergency and reporting</h3>
+                    <p className="mt-0.5 text-base leading-snug text-muted">
+                      24/7, toll-free nationwide. You can stay anonymous.
+                    </p>
                   </div>
-                ) : (
-                  <ToBeConfirmed className="flex-1 bg-background" />
-                )}
+                </div>
+                <Link href="/public/report-concern" className="btn-accent h-12 w-full shrink-0 px-6 lg:w-auto">
+                  <Flag className="h-5 w-5" aria-hidden="true" />
+                  Report a concern
+                </Link>
               </div>
-              <Link href="/public/report-concern" className="btn-outline h-12 w-full shrink-0 bg-background sm:w-auto">
-                <Flag className="h-5 w-5" aria-hidden="true" />
-                Report a concern
-              </Link>
+              {emergencyPhone ? (
+                <dl className="mt-5 grid grid-cols-1 gap-x-6 gap-y-4 border-t border-gold-200 pt-5 sm:grid-cols-3">
+                  {[
+                    { label: "Emergency hotline", value: emergencyPhone, href: telHref(emergencyPhone) },
+                    { label: "WhatsApp", value: whatsapp, href: whatsAppHref(whatsapp) },
+                    { label: "CPA after-hours hotline", value: `+592 ${cpa}`, href: telHref(cpa) },
+                  ].map((item) => (
+                    <div key={item.label} className="min-w-0">
+                      <dt className="text-sm font-medium text-muted">{item.label}</dt>
+                      <dd className="mt-1">
+                        <a
+                          href={item.href}
+                          className="tabular inline-flex min-h-[2.75rem] items-center whitespace-nowrap text-2xl font-semibold leading-none text-foreground underline decoration-1 underline-offset-4 hover:no-underline"
+                        >
+                          {item.value}
+                        </a>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <ToBeConfirmed className="mt-5 bg-background" />
+              )}
             </div>
           </div>
         </section>
@@ -67,37 +87,37 @@ export default function ContactPage() {
         <section id="regional-offices" aria-labelledby="regions-heading" className="scroll-mt-6">
           <div className={SECTION}>
             <SectionHeading id="regions-heading" title="Regional offices" />
-            <ul className={`${SECTION_BODY} grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3`}>
+            <ul className={`${SECTION_BODY} grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3`}>
               {REGIONS.map((region) => {
-                const offices = regional[region.id] ?? [];
+                const offices = regionOffices(region.id);
                 return (
-                  <li key={region.id} className="flex h-full items-center gap-4 rounded-xl border border-line bg-surface p-5 shadow-xs">
-                    <span
-                      aria-hidden="true"
-                      className="tabular flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-brand-50 font-display text-2xl leading-none text-gold-600"
-                    >
-                      {region.number}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <h3 className={CARD_TITLE}>
+                  <li key={region.id} className="h-full rounded-xl border border-line bg-surface p-5 shadow-xs">
+                    <div className="flex items-center gap-4">
+                      <span
+                        aria-hidden="true"
+                        className="tabular flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-brand-50 font-display text-2xl leading-none text-gold-600"
+                      >
+                        {region.number}
+                      </span>
+                      <h3 className={`${CARD_TITLE} min-w-0`}>
                         <span className="sr-only">Region {region.number}: </span>
                         {region.name}
                       </h3>
-                      {offices.length > 0 && (
-                        <ul className="mt-1 space-y-0.5 text-base leading-snug text-muted">
-                          {offices.map((office) => (
-                            <li key={office}>{office}</li>
-                          ))}
-                        </ul>
-                      )}
                     </div>
+                    {offices.length > 0 && (
+                      <ul className="mt-4 divide-y divide-line border-t border-line">
+                        {offices.map((office) => (
+                          <li key={office.name} className="py-3 last:pb-0">
+                            <OfficeDetails office={office} headingLevel="h4" />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 );
               })}
             </ul>
-            <p className="mt-6 text-base text-muted">
-              Many regional offices share space with the Ministry of Human Services and Social Security&rsquo;s local offices.
-            </p>
+            <p className="mt-6 text-base text-muted">{OFFICE_NUMBERS_NOTE}</p>
           </div>
         </section>
       </main>

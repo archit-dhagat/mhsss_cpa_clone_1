@@ -36,6 +36,8 @@ export const CARD_HOVER_GREEN =
   "ring-1 ring-transparent hover:border-primary hover:ring-primary focus-within:border-primary focus-within:ring-primary";
 export const CARD_HOVER_ORANGE =
   "ring-1 ring-transparent hover:border-gold-600 hover:ring-gold-600 focus-within:border-gold-600 focus-within:ring-gold-600";
+export const CARD_HOVER_RED =
+  "ring-1 ring-transparent hover:border-danger-600 hover:ring-danger-600 focus-within:border-danger-600 focus-within:ring-danger-600";
 
 /** Section h2 with an optional lead line and an optional "i" button beside the title. */
 export function SectionHeading({

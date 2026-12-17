@@ -1,3 +1,4 @@
+import { telHref } from "@/lib/phone";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, HeartHandshake, House, ListChecks, Mail, MapPin, Phone } from "lucide-react";
@@ -37,7 +38,9 @@ const PATHS = [
 
 export default function AdoptionPage() {
   const steps = (SITE_CONTENT.adoptionSteps ?? []).map((s) => s.trim()).filter(Boolean);
-  const { phone, email, address } = headOffice();
+  const { phones, emails, address } = headOffice();
+  const phone = phones[0] ?? null;
+  const email = emails[0] ?? null;
   const hasContact = Boolean(phone || email || address);
 
   return (
@@ -121,7 +124,7 @@ export default function AdoptionPage() {
                 {phone && (
                   <li className="flex items-center gap-3">
                     <Phone className="h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
-                    <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="underline underline-offset-4 hover:no-underline">
+                    <a href={telHref(phone)} className="underline underline-offset-4 hover:no-underline">
                       {phone}
                     </a>
                   </li>

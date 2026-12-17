@@ -31,8 +31,8 @@ const FOOTER_LINK =
   "inline-flex min-h-[3rem] items-center rounded underline-offset-4 hover:underline focus-visible:outline-paper";
 
 /**
- * Skip link and white masthead shared by the public pages, with the
- * "Report a concern" banner below (off on the Report a concern page).
+ * Skip link, the slim "Child in danger?" alert strip (off on the Report a
+ * concern page) and the white masthead, whose bottom edge is the flag rule.
  */
 export function PublicHeader({ concernBanner = true }: { concernBanner?: boolean } = {}) {
   return (
@@ -43,6 +43,7 @@ export function PublicHeader({ concernBanner = true }: { concernBanner?: boolean
       >
         Skip to main content
       </a>
+      {concernBanner && <ConcernBanner />}
       <header className="relative z-10 bg-masthead text-masthead-fg shadow-sm">
         <div className="mx-auto flex h-[4.5rem] w-full max-w-page items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
           <Link href="/" className="flex min-h-[3rem] min-w-0 shrink items-center rounded-md" aria-label="Childcare Portal home">
@@ -68,7 +69,6 @@ export function PublicHeader({ concernBanner = true }: { concernBanner?: boolean
         </div>
         <div className="flag-rule" aria-hidden="true" />
       </header>
-      {concernBanner && <ConcernBanner />}
     </>
   );
 }

@@ -41,6 +41,8 @@ export interface SiteContent {
   about: {
     /** The agency's mandate, in the agency's own approved words. */
     mandate: string | null;
+    /** The agency's key functions, verbatim and in the agency's order. */
+    functions: string[];
     /** A short history of the agency, as the agency approves it. */
     history: string | null;
   };
@@ -48,12 +50,23 @@ export interface SiteContent {
   contact: {
     /** Head office. Falls back to agencyPhone / agencyEmail / agencyAddress when those are set. */
     headOffice: ContactPoint;
-    /** Regional office locations keyed by region id ("R1" … "R10", see src/lib/guyana), one line each. */
-    regionalOffices: Partial<Record<string, string[]>>;
+    /**
+     * CPA offices keyed by region id ("R1" … "R10", see src/lib/guyana). The
+     * head office is added to Region 4 by regionOffices(), not listed here.
+     */
+    regionalOffices: Record<string, Office[]>;
     /** Child at risk / emergency line. */
     emergency: { phone: string | null; label: string | null };
-    /** Hotlines for the "Report a concern" banner and page. */
-    hotlines: { mhsss: string; cpa: string; police: string };
+    /** Hotlines for the alert strip and the Report a concern page. */
+    hotlines: {
+      /** MHSSS 24/7 emergency and reporting hotline, toll-free nationwide. */
+      mhsss: string;
+      /** CPA after-hours hotline. */
+      cpa: string;
+      police: string;
+      /** WhatsApp number for the 24/7 hotline. */
+      whatsapp: string;
+    };
   };
   /** News list. Items with `sample: true` show a "Sample" badge until the CPA replaces them. */
   news: NewsItem[];
@@ -68,10 +81,34 @@ export interface SiteContent {
 
 export interface ContactPoint {
   address: string | null;
-  phone: string | null;
-  email: string | null;
+  /** Numbers as written, e.g. "227-4082" or the range "225-2125-7". */
+  phones: string[];
+  emails: string[];
   hours: string | null;
 }
+
+/** One or more numbers for an office, with an optional label ("CPA direct line") and extensions. */
+export interface PhoneLine {
+  label?: string;
+  numbers: string[];
+  /** Shown as text after the numbers, e.g. "ext. 2274, 2281"; never part of the tel: link. */
+  ext?: string;
+}
+
+/** A CPA office in a region. No phones and a note: no number is published. */
+export interface Office {
+  name: string;
+  address?: string;
+  phones: PhoneLine[];
+  /** Shown when no number is published, e.g. who to contact instead. */
+  note?: string;
+}
+
+/** Shown once on any page that lists office numbers. */
+export const OFFICE_NUMBERS_NOTE =
+  "All numbers use Guyana's +592 code. Where no CPA line is published, the shared Ministry office number is listed.";
+
+const HEAD_OFFICE_STREET = "357 Lamaha & East Streets, Georgetown";
 
 export interface NewsItem {
   slug: string;
@@ -94,7 +131,7 @@ export const SITE_CONTENT: SiteContent = {
     name: "Dr. Vindhya Vasini Persaud",
     // PLACEHOLDER (lorem ipsum) until MHSSS supplies the Minister's approved message.
     message:
-      "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.",
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam.",
   },
   president: {
     name: "", // to be supplied
@@ -114,38 +151,149 @@ export const SITE_CONTENT: SiteContent = {
   agencyAddress: "", // to be supplied by the CPA
   adoptionSteps: [], // official process to be supplied; see the adoption research workstream
   about: {
-    mandate: null, // to be supplied by the CPA
+    // Supplied by the CPA (Ministry website wording), verbatim.
+    mandate:
+      "CPA has the general responsibility of ensuring the safety and protection of children in Guyana, and promotes the rights of the child.",
+    functions: [
+      "Provides psychosocial support and other assistance to vulnerable families",
+      "Responds to child abuse reports and provides safe accommodation and recovery for victims",
+      "Manages operations of the State Care Centres for vulnerable children",
+      "Facilitates the placement of children in foster homes",
+      "Enables the reunification of children by providing psychosocial assistance and more to ensure the children's continuous well-being",
+      "Ensures the provision of Adoption Services and the maintenance of the Adoption Board",
+      "Oversees the implementation of Operational Standards in Children's Homes and Orphanages",
+      "Conducts public awareness programmes on issues affecting the well-being of children",
+      "Registers and licenses Children Day Care facilities",
+      "Facilitates the provision of Family Court Services in keeping with the Custody, Contact, Guardianship and Maintenance Act 2011.",
+    ],
     history: null, // to be supplied by the CPA
   },
   contact: {
     // Supplied by the CPA. Opening hours are still to be confirmed.
     headOffice: {
-      address: "CPA Head Office\n357 Lamaha & East Streets, Georgetown",
-      phone: "227-0979",
-      email: "childcaregy@gmail.com",
+      address: `CPA Head Office\n${HEAD_OFFICE_STREET}`,
+      phones: ["227-4082", "225-2125-7", "231-8423"],
+      emails: ["info@ccpa.gov.gy", "childcaregy@gmail.com"],
       hours: null,
     },
-    // Supplied by the CPA. Phone numbers and opening hours not yet supplied.
+    // Supplied by the CPA. Opening hours not yet supplied.
     regionalOffices: {
-      R1: ["RDC buildings in Mabaruma and Port Kaituma", "Rural extension centre in Moruca"],
-      R2: ["Anna Regina RDC Building"],
-      R3: ["Pouderoyen, West Bank Demerara"],
-      R4: [
-        "26 Brickdam, Georgetown",
-        "Lot 1 Water and Cornhill Streets, Stabroek, Georgetown",
-        "Enmore (next to the Post Office), East Coast Demerara",
-        "RDC Building, Triumph, East Coast Demerara",
+      R1: [
+        { name: "Port Kaituma", address: "RDC Building", phones: [{ numbers: ["777-4025"] }] },
+        { name: "Mabaruma", address: "RDC Building", phones: [{ numbers: ["777-5029", "777-5011"] }] },
+        {
+          name: "Moruca",
+          address: "Administration Rural Extension Centre",
+          phones: [],
+          note: "No direct number published. Contact via Mabaruma or the 914 hotline.",
+        },
       ],
-      R5: ["Mahaicony", "Fort Wellington"],
-      R6: ["Lot 7 Strand and Matthew Allen Road, New Amsterdam", "Whim", "Skeldon DC office, Corriverton"],
-      R7: ["Bartica Regional Building", "Kamarang RDC Building"],
-      R8: ["Department of Education Building, Mahdia", "Paramakatoi RDC Building"],
-      R9: ["Lethem Regional Building", "Annai Village Office"],
-      R10: ["Linden", "Kwakwani RDC Building"],
+      R2: [{ name: "Anna Regina", address: "RDC Building", phones: [{ numbers: ["771-4311"] }] }],
+      R3: [
+        {
+          name: "Pouderoyen",
+          address: "West Bank Demerara",
+          phones: [
+            { label: "CPA direct line", numbers: ["264-2293"] },
+            { label: "Ministry regional office", numbers: ["264-2690"] },
+          ],
+        },
+      ],
+      R4: [
+        { name: "Brickdam", address: "26 Brickdam, Georgetown", phones: [] },
+        {
+          name: "Stabroek",
+          address: "Lot 1 Water and Cornhill Streets, Georgetown",
+          phones: [{ numbers: ["225-6202", "223-6027"], ext: "ext. 2274, 2281" }],
+        },
+        { name: "East Bank Demerara", phones: [{ numbers: ["223-1746"], ext: "ext. 2266, 2267" }] },
+        {
+          name: "Enmore",
+          address: "Next to the Post Office, East Coast Demerara",
+          phones: [{ numbers: ["256-3634", "256-3614"] }],
+        },
+        { name: "Triumph", address: "RDC Building, East Coast Demerara", phones: [{ numbers: ["220-8977"] }] },
+      ],
+      R5: [
+        {
+          name: "Fort Wellington",
+          phones: [
+            { label: "CPA direct line", numbers: ["232-0604"] },
+            { label: "Ministry office", numbers: ["232-0952", "232-0953"] },
+          ],
+        },
+        { name: "Mahaicony", phones: [{ numbers: ["221-2571"] }] },
+      ],
+      R6: [
+        {
+          name: "Whim",
+          phones: [
+            { label: "CPA direct line", numbers: ["337-2364"] },
+            { label: "Ministry office", numbers: ["337-2667"] },
+          ],
+        },
+        { name: "Skeldon / Corriverton", address: "CPA and Ministry office", phones: [{ numbers: ["335-3051"] }] },
+        {
+          name: "New Amsterdam",
+          address: "Lot 7 Strand and Matthew Allen Road",
+          phones: [{ numbers: ["333-3970", "333-3318"] }],
+        },
+      ],
+      R7: [
+        {
+          name: "Bartica",
+          phones: [
+            { label: "CPA direct line", numbers: ["455-2009"] },
+            { label: "Regional Building", numbers: ["455-2964"] },
+          ],
+        },
+        {
+          name: "Kamarang",
+          address: "RDC Building",
+          phones: [],
+          note: "No direct number published. Contact via Bartica or the 914 hotline.",
+        },
+      ],
+      R8: [
+        {
+          name: "Mahdia",
+          address: "Department of Education Building",
+          phones: [],
+          note: "No direct number published. Contact via the 914 hotline or the Georgetown head office.",
+        },
+        {
+          name: "Paramakatoi",
+          address: "RDC Building",
+          phones: [],
+          note: "No direct number published. Contact via the 914 hotline or the Georgetown head office.",
+        },
+      ],
+      R9: [
+        { name: "Lethem", address: "Regional Building", phones: [{ numbers: ["772-2019"] }] },
+        {
+          name: "Annai",
+          address: "Village Office",
+          phones: [],
+          note: "No direct number published. Contact via Lethem or the 914 hotline.",
+        },
+      ],
+      R10: [
+        {
+          name: "Linden",
+          phones: [
+            { label: "CPA direct lines", numbers: ["444-6971", "444-6816", "444-2009"] },
+            { label: "Ministry office", numbers: ["444-6330", "444-6815"] },
+          ],
+        },
+        { name: "Kwakwani", address: "RDC Building", phones: [] },
+      ],
     },
     // Supplied by the CPA.
-    emergency: { phone: "914", label: "MHSSS hotline: free, 24 hours. You can stay anonymous." },
-    hotlines: { mhsss: "914", cpa: "227-0979", police: "911" },
+    emergency: {
+      phone: "914",
+      label: "24/7 emergency and reporting hotline. Toll-free nationwide. You can stay anonymous.",
+    },
+    hotlines: { mhsss: "914", cpa: "227-0979", police: "911", whatsapp: "+592 640-1011" },
   },
   // SAMPLE items written for the demonstration. They describe only what this
   // portal does. Replace them with the CPA's own news and set sample: false.
@@ -200,12 +348,25 @@ export function confirmed(value: string | null | undefined): string | null {
 /** Head office details, using the older agency* fields when the new ones are empty. */
 export function headOffice(content: SiteContent = SITE_CONTENT): ContactPoint {
   const h = content.contact.headOffice;
+  const list = (values: string[], fallback: string | undefined) => {
+    const given = values.map((v) => v.trim()).filter(Boolean);
+    const extra = confirmed(fallback);
+    return given.length > 0 ? given : extra ? [extra] : [];
+  };
   return {
     address: confirmed(h.address) ?? confirmed(content.agencyAddress),
-    phone: confirmed(h.phone) ?? confirmed(content.agencyPhone),
-    email: confirmed(h.email) ?? confirmed(content.agencyEmail),
+    phones: list(h.phones, content.agencyPhone),
+    emails: list(h.emails, content.agencyEmail),
     hours: confirmed(h.hours),
   };
+}
+
+/** A region's CPA offices; Region 4 starts with the head office. */
+export function regionOffices(regionId: string, content: SiteContent = SITE_CONTENT): Office[] {
+  const offices = content.contact.regionalOffices[regionId] ?? [];
+  if (regionId !== "R4") return offices;
+  const head = headOffice(content);
+  return [{ name: "Head office", address: HEAD_OFFICE_STREET, phones: head.phones.length ? [{ numbers: head.phones }] : [] }, ...offices];
 }
 
 export function findNewsItem(slug: string, content: SiteContent = SITE_CONTENT): NewsItem | undefined {

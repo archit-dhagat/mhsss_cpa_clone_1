@@ -8,7 +8,20 @@ import { cn } from "@/lib/cn";
  * Copies `value` to the clipboard and shows "Copied" for two seconds. When
  * the clipboard is unavailable it says so instead of failing silently.
  */
-export function CopyButton({ value, label = "Copy", className }: { value: string; label?: string; className?: string }) {
+export function CopyButton({
+  value,
+  label = "Copy",
+  iconOnly = false,
+  ariaLabel,
+  className,
+}: {
+  value: string;
+  label?: string;
+  /** Icon only (for narrow columns); the accessible name comes from ariaLabel. */
+  iconOnly?: boolean;
+  ariaLabel?: string;
+  className?: string;
+}) {
   const [state, setState] = React.useState<"idle" | "copied" | "failed">("idle");
 
   React.useEffect(() => {
@@ -32,9 +45,11 @@ export function CopyButton({ value, label = "Copy", className }: { value: string
       <button
         type="button"
         onClick={copy}
-        aria-label={`${label} ${value}`}
+        aria-label={ariaLabel ?? `${label} ${value}`}
+        title={iconOnly ? (ariaLabel ?? label) : undefined}
         className={cn(
-          "inline-flex min-h-[2.75rem] min-w-[2.75rem] shrink-0 items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-3 text-base font-medium text-foreground transition-colors hover:bg-ink-100",
+          "inline-flex min-h-[2.75rem] min-w-[2.75rem] shrink-0 items-center justify-center gap-1.5 rounded-md border border-line bg-surface text-base font-medium text-foreground transition-colors hover:bg-ink-100",
+          iconOnly ? "px-0" : "px-3",
           className
         )}
       >
@@ -43,7 +58,7 @@ export function CopyButton({ value, label = "Copy", className }: { value: string
         ) : (
           <Copy className="h-4 w-4" aria-hidden="true" />
         )}
-        {state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : label}
+        {!iconOnly && (state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : label)}
       </button>
       <span className="sr-only" aria-live="polite">
         {state === "copied" ? `${value} copied` : state === "failed" ? "Could not copy. Select the text to copy it." : ""}

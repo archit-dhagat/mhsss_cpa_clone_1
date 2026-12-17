@@ -5,6 +5,7 @@ import { CircleAlert, CircleCheck } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, RequiredLegend } from "@/components/ui/label";
 import { REGIONS } from "@/lib/guyana";
+import { telHref as tel } from "@/lib/phone";
 
 /*
  * DEMONSTRATION ONLY. This form never calls an API and never stores
@@ -16,9 +17,6 @@ const EITHER = "Give the child's approximate age, or where they live or go to sc
 
 type Errors = Partial<Record<"rc-region" | "rc-what" | "rc-where" | "rc-age", string>>;
 
-function tel(phone: string) {
-  return `tel:${phone.replace(/[^+\d]/g, "")}`;
-}
 
 export function ReportConcernForm({ hotlines }: { hotlines: { mhsss: string; cpa: string; police: string } }) {
   const [anonymous, setAnonymous] = React.useState(false);
@@ -74,7 +72,7 @@ export function ReportConcernForm({ hotlines }: { hotlines: { mhsss: string; cpa
                 (free, 24 hours)
               </li>
               <li>
-                CPA hotline:{" "}
+                CPA after-hours hotline:{" "}
                 <a href={tel(hotlines.cpa)} className="font-semibold underline underline-offset-4">
                   {hotlines.cpa}
                 </a>

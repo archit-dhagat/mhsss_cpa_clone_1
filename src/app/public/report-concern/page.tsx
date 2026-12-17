@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Building2, ChevronLeft, Mail, Phone, ShieldAlert, Siren, TriangleAlert } from "lucide-react";
 import { SITE_CONTENT, headOffice } from "@/components/brand/site-content";
-import { telHref } from "@/components/landing/ConcernBanner";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
 import {
   CARD_TITLE,
@@ -15,6 +14,7 @@ import {
 } from "@/components/landing/Section";
 import { CopyButton } from "@/components/ui/copy-button";
 import { IconCard } from "@/components/landing/IconCard";
+import { telHref, whatsAppHref } from "@/lib/phone";
 import { getLicensedCentre } from "@/lib/search";
 import { ReportConcernForm } from "./ReportConcernForm";
 
@@ -44,7 +44,7 @@ const VALUE_LINK = "underline underline-offset-4 hover:no-underline";
 
 export default async function ReportConcernPage({ searchParams }: { searchParams: { centre?: string } }) {
   const centre = searchParams.centre ? await getLicensedCentre(searchParams.centre) : null;
-  const { mhsss, cpa, police } = SITE_CONTENT.contact.hotlines;
+  const { mhsss, cpa, police, whatsapp } = SITE_CONTENT.contact.hotlines;
   const office = headOffice();
 
   return (
@@ -65,7 +65,7 @@ export default async function ReportConcernPage({ searchParams }: { searchParams
               <a href={telHref(mhsss)} className="font-semibold underline underline-offset-4">
                 {mhsss}
               </a>{" "}
-              or the CPA hotline{" "}
+              or the CPA after-hours hotline{" "}
               <a href={telHref(cpa)} className="font-semibold underline underline-offset-4">
                 {cpa}
               </a>
@@ -92,81 +92,81 @@ export default async function ReportConcernPage({ searchParams }: { searchParams
             <p className={SECTION_LEAD}>Demonstration form. Nothing you enter is sent or saved.</p>
             <div className={`${SECTION_BODY} grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]`}>
               <ReportConcernForm hotlines={{ mhsss, cpa, police }} />
-              <aside aria-labelledby="hotlines-heading" className="card p-5 sm:p-6 lg:sticky lg:top-6">
-                <h2 id="hotlines-heading" className={`${CARD_TITLE} font-sans tracking-normal`}>
-                  A child in danger now?
+              {/* Other ways to report: after the form on small screens, beside it on wide ones. */}
+              <aside aria-labelledby="ways-heading" className="min-w-0 lg:sticky lg:top-6">
+                <h2 id="ways-heading" className="font-sans text-lg font-semibold tracking-normal text-foreground">
+                  Other ways to report
                 </h2>
-                <ul className="mt-3 divide-y divide-line">
-                  {[
-                    { label: "Police", number: police },
-                    { label: "MHSSS hotline (free, 24 hours)", number: mhsss },
-                    { label: "CPA hotline", number: cpa },
-                  ].map(({ label, number }) => (
-                    <li key={number} className="flex min-h-[3.5rem] items-center justify-between gap-3 py-2">
-                      <span className="text-base text-muted">{label}</span>
-                      <a href={telHref(number)} className="text-xl font-semibold text-foreground underline underline-offset-4 hover:no-underline">
-                        {number}
-                      </a>
-                    </li>
-                  ))}
+                <ul className="mt-3 flex flex-col gap-3">
+                  <IconCard
+                    icon={Phone}
+                    tint="solidOrange"
+                    className="border-gold-200 bg-gold-50"
+                    title="MHSSS 24/7 hotline"
+                    value={<a href={telHref(mhsss)} className={`tabular ${VALUE_LINK}`}>{mhsss}</a>}
+                    line={
+                      <>
+                        Free, nationwide. You can stay anonymous. WhatsApp{" "}
+                        <a href={whatsAppHref(whatsapp)} className={`tabular whitespace-nowrap font-medium text-foreground ${VALUE_LINK}`}>
+                          {whatsapp}
+                        </a>
+                      </>
+                    }
+                  />
+                  <IconCard
+                    icon={Phone}
+                    title="CPA after-hours hotline"
+                    value={<a href={telHref(cpa)} className={`tabular ${VALUE_LINK}`}>{cpa}</a>}
+                  />
+                  <IconCard
+                    icon={Siren}
+                    tint="red"
+                    title="Police"
+                    value={<a href={telHref(police)} className={`tabular ${VALUE_LINK}`}>{police}</a>}
+                    line="or any police station"
+                  />
+                  {office.emails.length > 0 && (
+                    <IconCard
+                      icon={Mail}
+                      title="Email"
+                      value={
+                        <ul className="mt-1 flex flex-col gap-1 text-base font-medium">
+                          {office.emails.map((email) => {
+                            const [user, domain] = email.split("@");
+                            return (
+                              <li key={email} className="flex items-center justify-between gap-2">
+                                <a href={`mailto:${email}`} className={`min-w-0 break-words ${VALUE_LINK}`}>
+                                  {user}
+                                  <wbr />@{domain}
+                                </a>
+                                <CopyButton value={email} iconOnly ariaLabel={`Copy email address ${email}`} />
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      }
+                    />
+                  )}
+                  <IconCard
+                    icon={Building2}
+                    title="In person"
+                    value={
+                      <span className="block text-base font-medium">
+                        CPA Head Office
+                        <br />
+                        357 Lamaha &amp; East Streets, Georgetown
+                      </span>
+                    }
+                    line="or any CPA regional office"
+                  />
                 </ul>
               </aside>
             </div>
           </div>
         </section>
 
-        {/* Ways to report */}
-        <section aria-labelledby="ways-heading" className="bg-surface">
-          <div className={SECTION}>
-            <SectionHeading id="ways-heading" title="Report child abuse by" />
-            <ul className={`${SECTION_BODY} grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3`}>
-              <IconCard
-                icon={Phone}
-                tint="solidOrange"
-                className="border-gold-200 bg-gold-50"
-                title="MHSSS hotline"
-                value={<a href={telHref(mhsss)} className={VALUE_LINK}>{mhsss}</a>}
-                line="Free, 24 hours. You can stay anonymous."
-              />
-              <IconCard
-                icon={Phone}
-                title="CPA hotline"
-                value={<a href={telHref(cpa)} className={VALUE_LINK}>{cpa}</a>}
-              />
-              <IconCard
-                icon={Siren}
-                tint="red"
-                title="Police"
-                value={<a href={telHref(police)} className={VALUE_LINK}>{police}</a>}
-                line="or any police station"
-              />
-              {office.email && (
-                <IconCard
-                  icon={Mail}
-                  title="Email"
-                  value={
-                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <a href={`mailto:${office.email}`} className={`${VALUE_LINK} text-lg`}>
-                        {office.email}
-                      </a>
-                      <CopyButton value={office.email} />
-                    </span>
-                  }
-                />
-              )}
-              <IconCard
-                icon={Building2}
-                className="sm:col-span-2"
-                title="In person"
-                value={<span className="text-lg">CPA Head Office, 357 Lamaha &amp; East Streets, Georgetown</span>}
-                line="or any MHSSS regional office"
-              />
-            </ul>
-          </div>
-        </section>
-
         {/* Before you report */}
-        <section aria-labelledby="before-heading">
+        <section aria-labelledby="before-heading" className="bg-surface">
           <div className={SECTION}>
             <SectionHeading id="before-heading" title="Before you report" />
             <div className={`${SECTION_BODY} grid grid-cols-1 gap-6 lg:grid-cols-2`}>
