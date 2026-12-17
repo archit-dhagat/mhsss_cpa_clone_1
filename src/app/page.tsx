@@ -267,16 +267,6 @@ export default function Landing() {
                   <p className="text-sm text-muted">{minister.title}</p>
                 </figcaption>
               </figure>
-              <Link
-                href="/about#ministry"
-                className="group mt-6 inline-flex min-h-[2.75rem] items-center gap-2 rounded text-base font-semibold text-brand-700 underline decoration-brand-700/40 underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-brand-700 motion-reduce:transition-none"
-              >
-                Read the Minister&rsquo;s message
-                <ArrowRight
-                  className="h-5 w-5 shrink-0 transition-transform duration-150 group-hover:translate-x-1 motion-reduce:transition-none"
-                  aria-hidden="true"
-                />
-              </Link>
             </div>
           </div>
         </section>
