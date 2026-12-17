@@ -18,6 +18,7 @@ import { PageIntro } from "@/components/landing/PageIntro";
 import { PHOTOS } from "@/components/landing/photos";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
 import { CARD_TITLE, ICON, ICON_TILE, SECTION } from "@/components/landing/Section";
+import { PrintBrochure } from "./PrintBrochure";
 import { PrintChecklistButton } from "./PrintChecklistButton";
 
 export const metadata: Metadata = { title: { absolute: agencyPageTitle("What to look for in a safe day care") } };
@@ -26,6 +27,9 @@ export const metadata: Metadata = { title: { absolute: agencyPageTitle("What to 
  * General good-practice guidance for parents visiting a centre. Nothing here
  * is an official CPA figure or standard: no ratios, fees or legal limits.
  */
+
+const INTRO_LINE = "A short checklist to use when you visit a centre.";
+const NOTE = <>General guidance. The CPA&rsquo;s Minimum Standards set the official requirements.</>;
 
 const LINK = "font-medium text-brand-700 underline underline-offset-4 hover:no-underline";
 
@@ -120,21 +124,21 @@ const GROUPS: Group[] = [
 
 export default function SafeDayCarePage() {
   return (
-    <div className="relative flex min-h-dvh flex-col bg-background">
+    <div className="relative flex min-h-dvh flex-col bg-background print:block print:min-h-0 print:bg-paper">
       <div className="print:hidden">
         <PublicHeader />
       </div>
-      <main id="main-content" className="flex flex-1 flex-col">
+      <main id="main-content" className="flex flex-1 flex-col print:hidden">
         <PageIntro
           id="safe-day-care-heading"
           title="What to look for in a safe day care"
-          line="A short checklist to use when you visit a centre."
+          line={INTRO_LINE}
           photo={PHOTOS.boyWithPainting}
         />
 
         <section aria-label="Checklist">
           <div className={SECTION}>
-            <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2 print:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {GROUPS.map((group) => (
                 <li
                   key={group.id}
@@ -161,9 +165,7 @@ export default function SafeDayCarePage() {
               ))}
             </ul>
 
-            <p className="mt-6 text-sm text-muted">
-              General guidance. The CPA&rsquo;s Minimum Standards set the official requirements.
-            </p>
+            <p className="mt-6 text-sm text-muted">{NOTE}</p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap print:hidden">
               <Link href="/search" className="btn-primary h-12 w-full px-6 sm:w-auto">
@@ -179,6 +181,7 @@ export default function SafeDayCarePage() {
           </div>
         </section>
       </main>
+      <PrintBrochure groups={GROUPS} subtitle={INTRO_LINE} note={NOTE} />
       <div className="print:hidden">
         <PublicFooter />
       </div>
