@@ -484,6 +484,17 @@ export function AdoptionWizard({
                 <Tile large selected={data.type === "FOSTER"} onClick={() => set("type", "FOSTER")} icon={<House className="h-6 w-6" />} label="Foster care" />
               </div>
               <FieldError id="w-type" error={fe("w-type")} />
+              <p className="mt-2 text-sm text-muted">
+                Not sure which?{" "}
+                <Link
+                  href="/adoption#compare-heading"
+                  target="_blank"
+                  rel="noopener"
+                  className="font-medium text-brand-700 underline underline-offset-4 hover:no-underline"
+                >
+                  See the difference<span className="sr-only"> (opens in a new tab)</span>
+                </Link>
+              </p>
             </fieldset>
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <Field label="Region" htmlFor="w-region" required error={fe("w-region")}>
