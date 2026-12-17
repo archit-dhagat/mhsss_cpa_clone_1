@@ -3,11 +3,11 @@
 import * as React from "react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Photo, type PhotoSource } from "@/components/ui/photo";
 import { cn } from "@/lib/cn";
-import { galleryView, parseGalleryPage } from "@/lib/gallery-pages";
+import { GALLERY_COLLAPSED, galleryView, parseGalleryPage } from "@/lib/gallery-pages";
 import { GALLERY_PHOTOS } from "./photos";
 
 /*
@@ -45,6 +45,8 @@ export function MediaGallery({
   const count = photos.length;
   const view = galleryView(count, requested, expanded);
   const shown = photos.slice(view.start, view.end);
+  // Once opened (or on a later page), offer the way back to the first rows.
+  const showLess = !view.showMore && count > GALLERY_COLLAPSED;
   const current = index !== null ? photos[index] : null;
 
   const step = React.useCallback(
@@ -59,6 +61,12 @@ export function MediaGallery({
     firstNew.current = null;
     button?.focus();
   }, [expanded]);
+
+  function collapse() {
+    setExpanded(false);
+    if (view.page > 1) router.push(pathname, { scroll: false });
+    top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   function goToPage(target: number) {
     setExpanded(true);
@@ -142,6 +150,15 @@ export function MediaGallery({
             <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>
         </nav>
+      )}
+
+      {showLess && (
+        <div className="mt-6">
+          <button type="button" className="btn-outline h-12" onClick={collapse}>
+            View fewer photos
+            <ChevronUp className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
       )}
 
       <Dialog open={index !== null} onOpenChange={(o) => !o && setIndex(null)}>
