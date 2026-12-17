@@ -71,14 +71,14 @@ const SERVICES: LinkCard[] = [
     title: "What to look for in a safe day care",
   },
   {
-    href: "/adoption",
+    href: "/adoption#adopt",
     icon: HeartHandshake,
     tint: "orange",
     hover: CARD_HOVER_ORANGE,
     title: "Adopt a child",
   },
   {
-    href: "/adoption/apply?type=foster",
+    href: "/adoption#foster",
     icon: House,
     tint: "orange",
     hover: CARD_HOVER_ORANGE,
