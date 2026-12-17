@@ -160,6 +160,17 @@ const config: Config = {
           to: { opacity: "1", transform: "translateY(0)" },
         },
         shimmer: { from: { backgroundPosition: "200% 0" }, to: { backgroundPosition: "-200% 0" } },
+        // Page loader (src/components/ui/PageLoader.tsx). Each loop ends on its first frame.
+        heartbeat: {
+          "0%, 40%, 100%": { transform: "scale(1)" },
+          "12%": { transform: "scale(1.05)" },
+          "26%": { transform: "scale(1.03)" },
+        },
+        ripple: {
+          "0%": { transform: "scale(0.95)", opacity: "0" },
+          "15%": { opacity: "0.5" },
+          "100%": { transform: "scale(1.3)", opacity: "0" },
+        },
       },
       animation: {
         "fade-in": "fade-in 160ms ease-out both",
@@ -176,6 +187,8 @@ const config: Config = {
         "slide-out-bottom": "slide-out-bottom 180ms ease-in both",
         "rise-in": "rise-in 500ms cubic-bezier(0.16, 1, 0.3, 1) both",
         shimmer: "shimmer 1.8s linear infinite",
+        heartbeat: "heartbeat 1.4s ease-in-out infinite",
+        ripple: "ripple 1.4s ease-out infinite",
       },
     },
   },
