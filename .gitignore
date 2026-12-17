@@ -12,6 +12,9 @@ prisma/*.db-journal
 !.env.example
 .vercel
 next-env.d.ts
+*.tsbuildinfo
+coverage/
+server.log
 
 # Local-only notes / credentials for demo evaluators — never commit
 .local/

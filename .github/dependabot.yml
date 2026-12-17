@@ -1,0 +1,16 @@
+# Weekly dependency update pull requests. Minor and patch npm updates are grouped
+# into one PR so the queue stays short; majors arrive one by one.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

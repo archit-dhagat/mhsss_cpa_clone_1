@@ -1,6 +1,9 @@
 # Cloud-agnostic container for the Aegis MVP (Next.js 14 + Prisma + Postgres).
 # Same image runs on Azure Container Apps now and AKS later — no rework.
-FROM aegisacr94231.azurecr.io/node:22-slim
+# The team builds from its own registry; CI and other builders can pass
+#   --build-arg BASE_IMAGE=node:22-slim
+ARG BASE_IMAGE=aegisacr94231.azurecr.io/node:22-slim
+FROM ${BASE_IMAGE}
 
 WORKDIR /app
 

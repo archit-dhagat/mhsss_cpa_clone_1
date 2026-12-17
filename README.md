@@ -99,6 +99,24 @@ running behind a reverse proxy.
 
 There is no lint script. `npx tsc --noEmit` type-checks the project, and `npm run build` type-checks too.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`:
+
+| Job | What it checks |
+|---|---|
+| Type check and unit tests | `npx tsc --noEmit`, `npm test` |
+| Production build | `npm run build` |
+| End-to-end smoke test | Starts a throwaway Postgres, pushes the schema, seeds demo data, serves the production build and runs `npm run smoke` |
+| Docker image builds | Builds the `Dockerfile` with the public `node:22-slim` base (not pushed) |
+| Dependency audit | `npm audit` on production dependencies; reports only, never blocks |
+
+The workflow needs no repository secrets. Dependabot (`.github/dependabot.yml`) opens weekly update
+pull requests for npm packages and GitHub Actions.
+
+The `Dockerfile` defaults to the team's private base image. Elsewhere, build with
+`docker build --build-arg BASE_IMAGE=node:22-slim .`
+
 ## Demo logins
 
 Password for all: `demo1234`.
