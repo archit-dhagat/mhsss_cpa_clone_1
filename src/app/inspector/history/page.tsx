@@ -14,7 +14,7 @@ export default async function CompletedPage() {
     where: { ...mine, completedAt: { not: null } },
     orderBy: { completedAt: "desc" },
     take: 200,
-    include: { application: { select: { centerName: true, licenseType: true, city: true, regionId: true } } },
+    include: { application: { select: { caseNumber: true, centerName: true, licenseType: true, city: true, regionId: true } } },
   });
 
   const count = (o: string) => completed.filter((i) => i.outcome === o).length;

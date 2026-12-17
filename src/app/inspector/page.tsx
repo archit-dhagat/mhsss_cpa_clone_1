@@ -7,7 +7,7 @@ import { AssessmentCards } from "./_lib/AssessmentCards";
 
 export const dynamic = "force-dynamic";
 
-const appSelect = { select: { centerName: true, licenseType: true, city: true, regionId: true } } as const;
+const appSelect = { select: { caseNumber: true, centerName: true, licenseType: true, city: true, regionId: true } } as const;
 
 export default async function MyAssessments() {
   const session = await pageSession();

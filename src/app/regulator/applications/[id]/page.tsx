@@ -49,7 +49,7 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
 
   const [inspectors, provisionalMonths] = await Promise.all([
     prisma.user.findMany({
-      where: { role: "INSPECTOR", coverageRegions: { some: { id: app.regionId } } },
+      where: { role: "INSPECTOR", status: "ACTIVE", coverageRegions: { some: { id: app.regionId } } },
       orderBy: { name: "asc" },
       select: { id: true, name: true },
     }),

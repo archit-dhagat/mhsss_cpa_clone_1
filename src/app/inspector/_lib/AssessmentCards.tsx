@@ -12,7 +12,7 @@ export interface AssessmentItem {
   completedAt: Date | null;
   outcome: string | null;
   findingsCount?: number;
-  application: { centerName: string; licenseType: string; city: string; regionId: string };
+  application: { caseNumber?: string | null; centerName: string; licenseType: string; city: string; regionId: string };
 }
 
 /** Assessment list as cards: one tap target per assessment, readable on phones. */
@@ -31,6 +31,12 @@ export function AssessmentCards({ items, empty }: { items: AssessmentItem[]; emp
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-base font-semibold text-foreground">{i.application.centerName}</p>
+                {i.application.caseNumber && (
+                  <p className="font-mono text-sm text-muted">
+                    <span className="sr-only">Case number </span>
+                    {i.application.caseNumber}
+                  </p>
+                )}
                 <p className="text-sm text-muted">
                   {i.application.city} · Region {findRegion(i.application.regionId)?.number ?? "—"} ·{" "}
                   {licenceTypeLabel(i.application.licenseType)}

@@ -40,7 +40,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   }
 
   // Pick the inspector: self (inspector), requested, or first covering the region.
-  const coversRegion = { role: "INSPECTOR", coverageRegions: { some: { id: app.regionId } } };
+  const coversRegion = { role: "INSPECTOR", status: "ACTIVE", coverageRegions: { some: { id: app.regionId } } };
   let inspectorId: string | null = null;
   if (session.role === "INSPECTOR") {
     inspectorId = session.userId;

@@ -13,7 +13,7 @@ export default async function SchedulePage() {
   const upcoming = await prisma.inspection.findMany({
     where: { ...mine, completedAt: null },
     orderBy: { scheduledFor: "asc" },
-    include: { application: { select: { centerName: true, licenseType: true, city: true, regionId: true } } },
+    include: { application: { select: { caseNumber: true, centerName: true, licenseType: true, city: true, regionId: true } } },
   });
 
   const byDay = new Map<string, typeof upcoming>();
