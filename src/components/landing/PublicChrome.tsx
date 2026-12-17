@@ -2,7 +2,10 @@ import Link from "next/link";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { BRAND } from "@/components/brand/brand";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { getSession } from "@/lib/session";
+import { toPublicAccount, type PublicAccount } from "@/lib/roles";
 import { AboutMenu } from "./AboutMenu";
+import { AccountMenu } from "./AccountMenu";
 import { ConcernBanner } from "./ConcernBanner";
 import { LandingMenu } from "./LandingMenu";
 
@@ -32,10 +35,23 @@ const FOOTER_LINK =
   "inline-flex min-h-[3rem] items-center rounded underline-offset-4 hover:underline focus-visible:outline-paper";
 
 /**
+ * Display-safe account details for the signed-in visitor, or null. Reads the
+ * verified session (signature and expiry checked) on the server; reading the
+ * cookie also makes every page using this chrome dynamic, so a personalised
+ * header is never cached and served to someone else.
+ */
+async function publicAccount(): Promise<PublicAccount | null> {
+  const session = await getSession();
+  return session ? toPublicAccount(session) : null;
+}
+
+/**
  * Skip link, the slim "Child in danger?" alert strip (off on the Report a
  * concern page) and the white masthead, whose bottom edge is the flag rule.
+ * Signed in: an account menu replaces "Sign in" and "Create account" is hidden.
  */
-export function PublicHeader({ concernBanner = true }: { concernBanner?: boolean } = {}) {
+export async function PublicHeader({ concernBanner = true }: { concernBanner?: boolean } = {}) {
+  const account = await publicAccount();
   return (
     <>
       <a
@@ -62,10 +78,18 @@ export function PublicHeader({ concernBanner = true }: { concernBanner?: boolean
             ))}
             <AboutMenu links={AGENCY_LINKS} className="hidden lg:inline-flex" />
             <ThemeToggle className="hidden lg:inline-flex" />
-            <LandingMenu links={[...PUBLIC_LINKS, ACCOUNT_LINK]} agencyLinks={AGENCY_LINKS} />
-            <Link href="/login" className="btn-primary h-12 px-3.5 sm:px-5">
-              Sign in
-            </Link>
+            <LandingMenu
+              links={account ? PUBLIC_LINKS : [...PUBLIC_LINKS, ACCOUNT_LINK]}
+              agencyLinks={AGENCY_LINKS}
+              account={account}
+            />
+            {account ? (
+              <AccountMenu account={account} />
+            ) : (
+              <Link href="/login" className="btn-primary h-12 px-3.5 sm:px-5">
+                Sign in
+              </Link>
+            )}
           </nav>
         </div>
         <div className="flag-rule" aria-hidden="true" />
@@ -75,14 +99,18 @@ export function PublicHeader({ concernBanner = true }: { concernBanner?: boolean
 }
 
 /** Deep green footer shared by the public pages. */
-export function PublicFooter() {
+export async function PublicFooter() {
+  const account = await publicAccount();
+  const accountLinks = account
+    ? [{ href: account.homeHref, label: "My dashboard" }]
+    : [ACCOUNT_LINK, { href: "/login", label: "Sign in" }];
   return (
     <footer className="bg-[rgb(var(--deep))] text-[rgb(var(--deep-fg))]">
       <div className="flag-rule" aria-hidden="true" />
       <div className="mx-auto flex w-full max-w-page flex-col gap-5 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
         <BrandMark variant="agency" tone="inverse" size="sm" />
         <nav aria-label="Footer" className="flex flex-col text-base text-paper/90 md:items-end">
-          {[[...PUBLIC_LINKS, ACCOUNT_LINK, { href: "/login", label: "Sign in" }], AGENCY_LINKS].map((group, i) => (
+          {[[...PUBLIC_LINKS, ...accountLinks], AGENCY_LINKS].map((group, i) => (
             <ul key={i} className="flex flex-wrap gap-x-6">
               {group.map((link) => (
                 <li key={link.href}>

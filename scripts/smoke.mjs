@@ -341,9 +341,16 @@ async function main() {
     return r.location;
   });
   await check("Guards", "sign-out refuses an off-site ?to=", async () => {
-    const r = await new Client("spoof").get("/api/auth/logout?to=//evil.example");
+    const r = await new Client("spoof").post("/api/auth/logout?to=//evil.example", {});
     if (!r.location || /evil\.example/.test(r.location)) fail(`Location ${r.location}`);
     return r.location;
+  });
+  await check("Guards", "sign-out is POST only (GET -> 405)", async () => {
+    expectStatus(await new Client("spoof").get("/api/auth/logout?to=/search"), 405, "GET logout");
+  });
+  await check("Guards", "cross-site sign-out POST -> 403", async () => {
+    const r = await new Client("spoof").post("/api/auth/logout", {}, { origin: "https://evil.example", "sec-fetch-site": "cross-site" });
+    expectStatus(r, 403, "cross-site logout");
   });
   await check("Guards", "session cookie is HttpOnly and SameSite", async () => {
     const res = await fetch(BASE + "/api/auth/login", {

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { loginByEmail } from "@/lib/auth";
+import { homeFor } from "@/lib/roles";
+import type { Role } from "@/lib/session";
 import { audit, networkContext } from "@/lib/compliance/audit";
 
 // PUBLIC route (allow-list exception): anyone may attempt to sign in.
@@ -42,13 +44,6 @@ export async function POST(req: NextRequest) {
     ...net,
     frameworks: ["AUDIT", "ACCESS"],
   });
-  const redirectTo =
-    user.role === "INSPECTOR"
-      ? "/inspector"
-      : user.role === "REGULATOR" || user.role === "ADMIN"
-      ? "/regulator"
-      : user.role === "PARENT"
-      ? "/parent"
-      : "/applicant";
+  const redirectTo = homeFor(user.role as Role);
   return NextResponse.json({ ok: true, redirectTo });
 }

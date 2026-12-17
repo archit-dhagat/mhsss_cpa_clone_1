@@ -10,12 +10,22 @@ export async function verifyPassword(plain: string, hash: string): Promise<boole
   return bcrypt.compare(plain, hash);
 }
 
+/**
+ * bcrypt hash of a random throwaway value, compared against when the email
+ * is unknown so a failed sign-in takes the same time either way and the
+ * response time does not reveal which emails have accounts.
+ */
+const TIMING_DUMMY_HASH = "$2a$10$CwTycUXWue0Thq9StjUM0uJ8.6b5Ny1bW1q7G6q2lQf6F5ah0bS1e";
+
 export async function loginByEmail(email: string, password: string) {
   const user = await prisma.user.findUnique({
     where: { email: email.toLowerCase() },
     include: { coverageRegions: { select: { id: true } } },
   });
-  if (!user) return null;
+  if (!user) {
+    await verifyPassword(password, TIMING_DUMMY_HASH).catch(() => false);
+    return null;
+  }
   const ok = await verifyPassword(password, user.passwordHash);
   if (!ok) return null;
   const role = user.role as Role;

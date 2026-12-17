@@ -10,6 +10,10 @@ import { SECTION } from "@/components/landing/Section";
 import { Badge } from "@/components/ui/badge";
 import { InfoTip } from "@/components/ui/InfoTip";
 
+// The public header reads the session, so this page is rendered per request
+// (never a shared, pre-built copy). The slugs are still validated below.
+export const dynamic = "force-dynamic";
+
 export function generateStaticParams() {
   return SITE_CONTENT.news.map((n) => ({ slug: n.slug }));
 }

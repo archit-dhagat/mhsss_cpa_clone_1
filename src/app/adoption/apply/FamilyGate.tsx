@@ -49,13 +49,20 @@ export async function FamilyGate({ children, intent }: { children: React.ReactNo
           <p className="mt-3 text-lg text-muted">Use a family account.</p>
         ) : null}
         <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
-          <Link
-            href={session ? `/api/auth/logout?to=${encodeURIComponent(loginHref)}` : loginHref}
-            className="btn-primary w-full sm:w-auto"
-          >
-            <LogIn className="h-5 w-5" aria-hidden="true" />
-            Sign in
-          </Link>
+          {session ? (
+            // Signed in with a non-family account: sign out (POST) first.
+            <form action={`/api/auth/logout?to=${encodeURIComponent(loginHref)}`} method="post">
+              <button type="submit" className="btn-primary w-full sm:w-auto">
+                <LogIn className="h-5 w-5" aria-hidden="true" />
+                Sign in
+              </button>
+            </form>
+          ) : (
+            <Link href={loginHref} className="btn-primary w-full sm:w-auto">
+              <LogIn className="h-5 w-5" aria-hidden="true" />
+              Sign in
+            </Link>
+          )}
           {!session && (
             <Link href={withNext("/register?as=PARENT", `/adoption/${intent}`)} className="btn-outline w-full sm:w-auto">
               <UserPlus className="h-5 w-5" aria-hidden="true" />

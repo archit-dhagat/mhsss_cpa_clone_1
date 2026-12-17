@@ -6,6 +6,8 @@ import { AuthShell } from "@/components/AuthShell";
 import { PHOTOS } from "@/components/landing/photos";
 import { RegisterForm } from "./RegisterForm";
 import { safeNext, withNext } from "@/lib/safe-next";
+import { homeFor } from "@/lib/roles";
+import { EIdSignIn } from "@/components/auth/EIdSignIn";
 
 export const metadata: Metadata = { title: "Create an account" };
 
@@ -19,21 +21,14 @@ export default async function RegisterPage({
   const next = safeNext(searchParams.next) ?? (intent ? `/adoption/apply?type=${intent}` : null);
   if (session) {
     if (next && session.role === "PARENT") redirect(next);
-    redirect(
-      session.role === "PARENT"
-        ? "/parent"
-        : session.role === "INSPECTOR"
-        ? "/inspector"
-        : session.role === "REGULATOR" || session.role === "ADMIN"
-        ? "/regulator"
-        : "/applicant"
-    );
+    redirect(homeFor(session.role));
   }
 
   return (
     <AuthShell photo={PHOTOS.seatedTogether} heading="Safe, licensed childcare in every region.">
       <h1 className="text-display-sm">Create an account</h1>
-      <div className="mt-6">
+      <EIdSignIn />
+      <div className="mt-5">
         <RegisterForm />
       </div>
       <p className="mt-4 text-base text-ink-700">
