@@ -1,0 +1,396 @@
+// Detail pages for the CPA's online services (/services/[slug]).
+// Pure data, no Prisma: every rule, number and document comes from the
+// constants the portal already uses (subsidy rules, licence config, the
+// application forms and their status machines). Live config values are
+// passed in by the page; the defaults below are the CONFIG_DEFAULTS.
+//
+// Public tools (find a day care, check a licence, safe day care checklist)
+// have no detail page, and report a concern has its own page.
+
+import { ADOPTION_STAGES, FOSTER_STAGES } from "./adoption-statuses";
+import { requiredDocs } from "./documents";
+import { fmtMoney } from "./format";
+import { CONFIG_DEFAULTS, LICENCE_TYPE_LABEL, LICENCE_TYPES, RATIO_DEFAULTS, type LicenceType } from "./guyana";
+import { SUBSIDY_DOC_LABEL, SUBSIDY_RULES, SUBSIDY_STAGES } from "./subsidy";
+
+export type ServiceSlug = "childcare-subsidy" | "day-care-licence" | "adoption" | "foster-care";
+
+export const SERVICE_SLUGS: ServiceSlug[] = ["childcare-subsidy", "day-care-licence", "adoption", "foster-care"];
+
+export type Fact = { label: string; value: string; line?: string };
+
+export type Block =
+  | { kind: "facts"; items: Fact[] }
+  | { kind: "list"; items: string[] }
+  | { kind: "stages"; stages: { label: string; line?: string }[] }
+  | { kind: "table"; caption: string; columns: string[]; rows: string[][] }
+  | { kind: "link"; text: string; label: string; href: string };
+
+export type Section = { id: string; title: string; blocks: Block[] };
+
+export type Action = { label: string; href: string };
+
+export interface ServiceDetail {
+  slug: ServiceSlug;
+  title: string;
+  lead: string;
+  photo: "classroomTable" | "earlyChildhood" | "reading" | "seatedTogether";
+  tint: "green" | "orange";
+  /** Left column (70%). The first section is the summary shown above the aside on phones. */
+  sections: Section[];
+  /** Right column (30%): headings and lists only. */
+  eligibility: string[];
+  /** Official criteria not yet supplied: show "To be confirmed by the CPA". */
+  eligibilityToConfirm?: boolean;
+  steps: string[];
+  documents: string[];
+  primary: Action;
+  secondary: Action[];
+  /** Shows "Demonstration rules, to be confirmed by the CPA." once on the page. */
+  illustrative: boolean;
+}
+
+export interface ServiceValues {
+  subsidyPerChild: number;
+  subsidyMonths: number;
+  licenceFees: Record<LicenceType, number>;
+}
+
+export const DEFAULT_SERVICE_VALUES: ServiceValues = {
+  subsidyPerChild: CONFIG_DEFAULTS.SUBSIDY.AMOUNT_PER_CHILD_GYD,
+  subsidyMonths: CONFIG_DEFAULTS.SUBSIDY.PERIOD_MONTHS,
+  licenceFees: {
+    DAY_CARE: CONFIG_DEFAULTS.FEE.LICENCE_FEE_DAY_CARE,
+    NIGHT_CARE: CONFIG_DEFAULTS.FEE.LICENCE_FEE_NIGHT_CARE,
+    HOME_BASED: CONFIG_DEFAULTS.FEE.LICENCE_FEE_HOME_BASED,
+  },
+};
+
+export function isServiceSlug(v: unknown): v is ServiceSlug {
+  return typeof v === "string" && (SERVICE_SLUGS as string[]).includes(v);
+}
+
+const CONTACT: Action = { label: "Contact us", href: "/contact" };
+
+const RATIO_AGE: Record<keyof typeof RATIO_DEFAULTS, string> = {
+  UNDER_1: "Under 1 year",
+  AGE_1: "1 year",
+  AGE_2: "2 years",
+  AGE_3_5: "3 to 5 years",
+};
+
+/** Adoption and foster care: what the application form asks for (adoption/apply/AdoptionWizard). */
+function familySteps(foster: boolean): string[] {
+  return [
+    "Sign in or create a free family account",
+    "Type of application and your region",
+    "Your details, and your spouse or partner's",
+    "Two references",
+    foster ? "Children, if any" : "The child's details",
+    "Birth parents, if known",
+    "Medical certificates",
+    "Declaration and submit",
+  ];
+}
+
+function familyDocuments(foster: boolean): string[] {
+  return [
+    "Medical certificate (Form B) for each applicant",
+    "Names and contact details of two references",
+    ...(foster ? [] : ["The child's details, as on the birth certificate", "A medical certificate for each child"]),
+  ];
+}
+
+const FAMILY_ELIGIBILITY = [
+  "You apply alone, or jointly with your spouse or partner",
+  "Two references who are not related to you",
+];
+
+/** Applicant-facing lines for the tracker stages (from the CPA's role and the case actions). */
+const FAMILY_STAGE_LINE: Record<string, string> = {
+  ASSESSMENT: "A CPA officer assesses you and your home.",
+  BOARD_REVIEW: "The Adoption Board considers your case.",
+  COURT_PENDING: "The CPA refers your case to the High Court.",
+  ORDER_GRANTED: "The court grants the adoption order.",
+  APPROVED: "The CPA approves you as a foster parent.",
+  APPROVED_CARER: "You are registered as an approved foster carer.",
+};
+
+export function getService(slug: ServiceSlug, v: ServiceValues = DEFAULT_SERVICE_VALUES): ServiceDetail {
+  switch (slug) {
+    case "childcare-subsidy":
+      return {
+        slug,
+        title: "Childcare subsidy",
+        lead: "Help with day care fees for working parents.",
+        photo: "classroomTable",
+        tint: "orange",
+        sections: [
+          {
+            id: "what-you-get",
+            title: "What you get",
+            blocks: [
+              {
+                kind: "facts",
+                items: [
+                  { label: "Per child", value: fmtMoney(v.subsidyPerChild) },
+                  { label: "For", value: `${v.subsidyMonths} months` },
+                  { label: "Children", value: `Up to ${SUBSIDY_RULES.MAX_CHILDREN}`, line: "On one application" },
+                ],
+              },
+              {
+                kind: "list",
+                items: ["Paid for care at the licensed centre you choose."],
+              },
+            ],
+          },
+          {
+            id: "how-it-works",
+            title: "How it works",
+            blocks: [
+              {
+                kind: "facts",
+                items: [
+                  {
+                    label: "Choose a centre",
+                    value: "Any centre with a current CPA licence",
+                    line: "You pick it in the application.",
+                  },
+                  {
+                    label: "One application at a time",
+                    value: "Wait for a decision before applying again",
+                    line: "You can't start a new application while one is waiting or an award is running.",
+                  },
+                  {
+                    label: "Renewing",
+                    value: `Apply again ${SUBSIDY_RULES.RENEWAL_WINDOW_DAYS} days before your award ends`,
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            id: "after-you-apply",
+            title: "What happens after you apply",
+            blocks: [
+              {
+                kind: "stages",
+                stages: SUBSIDY_STAGES.map((s) => ({
+                  label: s.label,
+                  line:
+                    s.id === "UNDER_REVIEW"
+                      ? "A CPA officer checks your details, proof and chosen centre."
+                      : s.id === "APPROVED"
+                        ? `${fmtMoney(v.subsidyPerChild)} per child for ${v.subsidyMonths} months.`
+                        : undefined,
+                })),
+              },
+            ],
+          },
+        ],
+        eligibility: [
+          "You work, employed or self-employed",
+          `Each child is under ${SUBSIDY_RULES.CHILD_AGE_LIMIT_YEARS}`,
+          `${SUBSIDY_RULES.MAX_CHILDREN} children or fewer`,
+          "Your chosen centre holds a current CPA licence",
+          "No other subsidy award running",
+        ],
+        steps: [
+          "Sign in or create a free family account",
+          "About you: employer, job and hours",
+          "Your children",
+          "Choose a licensed centre",
+          "Upload proof",
+          "Check and submit",
+        ],
+        documents: [SUBSIDY_DOC_LABEL.PARENT_ID, SUBSIDY_DOC_LABEL.PROOF_OF_WORK, `${SUBSIDY_DOC_LABEL.BIRTH_CERTIFICATE} for each child`],
+        // Signed out: the middleware sends this to /login?role=PARENT&next=… .
+        primary: { label: "Apply for the subsidy", href: "/parent/subsidy/apply" },
+        secondary: [{ label: "My applications", href: "/parent/subsidy" }, CONTACT],
+        illustrative: true,
+      };
+
+    case "day-care-licence": {
+      const homeBased = new Set(requiredDocs("HOME_BASED").map((d) => d.code));
+      return {
+        slug,
+        title: "Licence a day care centre",
+        lead: "The CPA registers and licenses childcare centres. Apply online.",
+        photo: "earlyChildhood",
+        tint: "green",
+        sections: [
+          {
+            id: "licence-types",
+            title: "Types of licence",
+            blocks: [
+              {
+                kind: "table",
+                caption: "Licence types and annual fees",
+                columns: ["Type of care", "Annual fee"],
+                rows: LICENCE_TYPES.map((t) => [LICENCE_TYPE_LABEL[t], fmtMoney(v.licenceFees[t])]),
+              },
+              {
+                kind: "facts",
+                items: [
+                  { label: "Licence", value: `${CONFIG_DEFAULTS.LICENCE.VALIDITY_MONTHS} months` },
+                  {
+                    label: "Provisional licence",
+                    value: `Up to ${CONFIG_DEFAULTS.LICENCE.PROVISIONAL_MAX_MONTHS} months`,
+                    line: "While you put right what the assessment found.",
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            id: "after-you-apply",
+            title: "What happens after you apply",
+            blocks: [
+              {
+                kind: "stages",
+                stages: [
+                  { label: "Submitted" },
+                  { label: "Under review", line: "The CPA checks your documents and may ask for more." },
+                  { label: "External checks", line: "Guyana Fire Service and public health." },
+                  { label: "Registered" },
+                  { label: "Assessment", line: "Performance Monitoring Assessment of the centre." },
+                  {
+                    label: "Licensed",
+                    line: `For ${CONFIG_DEFAULTS.LICENCE.VALIDITY_MONTHS} months, or provisional for up to ${CONFIG_DEFAULTS.LICENCE.PROVISIONAL_MAX_MONTHS} months.`,
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            id: "ratios",
+            title: "Staff and children",
+            blocks: [
+              {
+                kind: "table",
+                caption: "Staff-to-child ratios and largest group size",
+                columns: ["Age", "Staff to children", "Largest group"],
+                rows: (Object.keys(RATIO_DEFAULTS) as (keyof typeof RATIO_DEFAULTS)[]).map((k) => [
+                  RATIO_AGE[k],
+                  RATIO_DEFAULTS[k].ratio,
+                  String(RATIO_DEFAULTS[k].maxGroup),
+                ]),
+              },
+            ],
+          },
+        ],
+        eligibility: [
+          "You apply as an individual, a business, or a church, NGO or community group",
+          "You own or lease the premises",
+          "An early childhood development (ECD) qualification",
+          "Police clearance for the owner and every staff member",
+          "Premises pass Guyana Fire Service and public health checks",
+        ],
+        steps: [
+          "Create a provider account",
+          "Type of care",
+          "About the centre",
+          "Children and hours",
+          "Operator and contact",
+          "Upload documents",
+          "Check and submit",
+        ],
+        documents: requiredDocs("DAY_CARE").map((d) =>
+          !homeBased.has(d.code) ? `${d.label} (not for home-based care)` : d.label
+        ),
+        primary: { label: "Start an application", href: "/register?as=APPLICANT&next=/applicant/apply" },
+        // Signed out: the middleware sends this to sign-in and back.
+        secondary: [{ label: "Track my application", href: "/applicant" }, CONTACT],
+        illustrative: true,
+      };
+    }
+
+    case "adoption":
+      return {
+        slug,
+        title: "Adopt a child",
+        lead: "Give a child a permanent family.",
+        photo: "reading",
+        tint: "orange",
+        sections: [
+          {
+            id: "what-it-means",
+            title: "What adoption means",
+            blocks: [
+              {
+                kind: "facts",
+                items: [
+                  { label: "How long", value: "Permanent", line: "Ends with an adoption order from the court." },
+                  { label: "Legal parent", value: "You become the child's legal parent through a court adoption order" },
+                  { label: "Birth family", value: "Legal ties with the birth parents end" },
+                  {
+                    label: "The CPA's role",
+                    value: "Assesses you and prepares your case for the Adoption Board and the court",
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            id: "after-you-apply",
+            title: "What happens after you apply",
+            blocks: [
+              { kind: "stages", stages: ADOPTION_STAGES.map((s) => ({ label: s.label, line: FAMILY_STAGE_LINE[s.id] })) },
+              { kind: "link", text: "Not sure adoption is right for you?", label: "Become a foster parent", href: "/services/foster-care" },
+            ],
+          },
+        ],
+        eligibility: FAMILY_ELIGIBILITY,
+        eligibilityToConfirm: true,
+        steps: familySteps(false),
+        documents: familyDocuments(false),
+        primary: { label: "Start an application", href: "/adoption/apply?type=adoption" },
+        secondary: [{ label: "Track my application", href: "/adoption/track" }, CONTACT],
+        illustrative: false,
+      };
+
+    case "foster-care":
+      return {
+        slug,
+        title: "Become a foster parent",
+        lead: "Care for a child in your home while they cannot live with their family.",
+        photo: "seatedTogether",
+        tint: "orange",
+        sections: [
+          {
+            id: "what-it-means",
+            title: "What foster care means",
+            blocks: [
+              {
+                kind: "facts",
+                items: [
+                  { label: "How long", value: "Temporary", line: "Until the child can return home or another plan is made." },
+                  { label: "Legal parent", value: "The child remains in the care of the State through the CPA" },
+                  { label: "Birth family", value: "Contact with the birth family often continues" },
+                  {
+                    label: "The CPA's role",
+                    value: "Assesses and approves you, then stays involved while a child is in your care",
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            id: "after-you-apply",
+            title: "What happens after you apply",
+            blocks: [
+              { kind: "stages", stages: FOSTER_STAGES.map((s) => ({ label: s.label, line: FAMILY_STAGE_LINE[s.id] })) },
+              { kind: "link", text: "Looking to give a child a permanent family?", label: "Adopt a child", href: "/services/adoption" },
+            ],
+          },
+        ],
+        eligibility: FAMILY_ELIGIBILITY,
+        eligibilityToConfirm: true,
+        steps: familySteps(true),
+        documents: familyDocuments(true),
+        primary: { label: "Start an application", href: "/adoption/apply?type=foster" },
+        secondary: [{ label: "Track my application", href: "/adoption/track" }, CONTACT],
+        illustrative: false,
+      };
+  }
+}

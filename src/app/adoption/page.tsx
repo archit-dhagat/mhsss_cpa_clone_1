@@ -44,6 +44,7 @@ const PATHS = [
     title: "Adopt a child",
     line: "Give a child a permanent family.",
     href: "/adoption/apply?type=adoption",
+    more: "/services/adoption",
   },
   {
     id: "foster",
@@ -54,6 +55,7 @@ const PATHS = [
     title: "Become a foster parent",
     line: "Care for a child in your home while they cannot live with their family.",
     href: "/adoption/apply?type=foster",
+    more: "/services/foster-care",
   },
 ] as const;
 
@@ -208,7 +210,7 @@ export default function AdoptionPage() {
         <section aria-labelledby="paths-heading" className={SECTION}>
           <SectionHeading id="paths-heading" title="How would you like to help?" />
           <ul className={`${SECTION_BODY} grid grid-cols-1 gap-6 md:grid-cols-2`}>
-            {PATHS.map(({ id, icon: Icon, tint, hover, target, title, line, href }) => (
+            {PATHS.map(({ id, icon: Icon, tint, hover, target, title, line, href, more }) => (
               <li
                 key={id}
                 id={id}
@@ -221,10 +223,14 @@ export default function AdoptionPage() {
                   <h3 className={CARD_TITLE}>{title}</h3>
                   <p className="mt-1 text-base text-muted">{line}</p>
                 </div>
-                <div className="mt-auto pt-2">
+                <div className="mt-auto flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap">
                   <Link href={href} className="btn-primary w-full sm:w-auto">
                     Start an application
                     <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                  </Link>
+                  <Link href={more} className="btn-outline w-full sm:w-auto">
+                    Learn more
+                    <span className="sr-only"> about {title.toLowerCase()}</span>
                   </Link>
                 </div>
               </li>

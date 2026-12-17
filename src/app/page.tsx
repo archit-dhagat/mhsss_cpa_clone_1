@@ -57,11 +57,11 @@ const SERVICES: LinkCard[] = [
     title: "Check a centre is licensed",
   },
   {
-    href: "/login?role=PARENT&next=/parent/subsidy",
+    href: "/services/childcare-subsidy",
     icon: HandCoins,
     tint: "orange",
     hover: CARD_HOVER_ORANGE,
-    title: "Apply for the childcare subsidy",
+    title: "Childcare subsidy",
   },
   {
     href: "/childcare/safe-day-care",
@@ -71,21 +71,21 @@ const SERVICES: LinkCard[] = [
     title: "What to look for in a safe day care",
   },
   {
-    href: "/adoption#adopt",
+    href: "/services/adoption",
     icon: HeartHandshake,
     tint: "orange",
     hover: CARD_HOVER_ORANGE,
     title: "Adopt a child",
   },
   {
-    href: "/adoption#foster",
+    href: "/services/foster-care",
     icon: House,
     tint: "orange",
     hover: CARD_HOVER_ORANGE,
     title: "Become a foster parent",
   },
   {
-    href: "/register?as=APPLICANT&next=/applicant/apply",
+    href: "/services/day-care-licence",
     icon: Building2,
     tint: "green",
     hover: CARD_HOVER_GREEN,

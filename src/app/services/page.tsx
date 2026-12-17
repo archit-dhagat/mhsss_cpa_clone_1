@@ -115,14 +115,14 @@ const GROUPS: Group[] = [
         tint: "orange",
         title: "Childcare subsidy",
         line: "Apply for help with day care fees.",
-        href: "/login?role=PARENT&next=/parent/subsidy",
+        href: "/services/childcare-subsidy",
       },
       {
         icon: Building2,
         tint: "green",
         title: "Licence a day care centre",
         line: "Apply for or renew a centre licence.",
-        href: "/register?as=APPLICANT&next=/applicant/apply",
+        href: "/services/day-care-licence",
       },
       {
         icon: ClipboardCheck,
@@ -149,14 +149,14 @@ const GROUPS: Group[] = [
         tint: "orange",
         title: "Adopt a child",
         line: "Start an application to adopt.",
-        href: "/adoption#adopt",
+        href: "/services/adoption",
       },
       {
         icon: House,
         tint: "orange",
         title: "Become a foster parent",
         line: "Give a child a safe home for a time.",
-        href: "/adoption#foster",
+        href: "/services/foster-care",
       },
       {
         icon: ClipboardCheck,
