@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { fmtMoney } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { InfoTip } from "@/components/ui/InfoTip";
+import { EligibilityDialog } from "@/components/subsidy/EligibilityDialog";
 import { Photo } from "@/components/ui/photo";
 import { PHOTOS } from "@/components/landing/photos";
 import { CaseCard, CASE_CARD_INCLUDE, toCaseCard } from "@/components/subsidy/CaseCard";
@@ -62,11 +63,19 @@ export default async function ParentHome() {
               <p className="tabular text-xl font-semibold text-foreground">
                 {fmtMoney(terms.perChild)} per child · {terms.months} months
               </p>
-              <Button asChild size="lg" className="w-full sm:w-auto sm:self-start">
-                <Link href="/parent/subsidy/apply">
-                  Apply for the childcare subsidy <ArrowRight aria-hidden="true" />
-                </Link>
-              </Button>
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <Button asChild size="lg" className="w-full sm:w-auto">
+                  <Link href="/parent/subsidy/apply">
+                    Apply for the childcare subsidy <ArrowRight aria-hidden="true" />
+                  </Link>
+                </Button>
+                <EligibilityDialog
+                  amount={fmtMoney(terms.perChild)}
+                  months={terms.months}
+                  maxChildren={SUBSIDY_RULES.MAX_CHILDREN}
+                  ageLimit={SUBSIDY_RULES.CHILD_AGE_LIMIT_YEARS}
+                />
+              </div>
             </div>
             <Photo
               photo={PHOTOS.reading}
