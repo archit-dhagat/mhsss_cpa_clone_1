@@ -16,11 +16,14 @@ export type BrochureGroup = {
  * theme. Nothing here is shown on screen.
  */
 const PRINT_CSS = `
-@page { size: A4; margin: 11mm 12mm; }
+/* Zero page margin stops the browser printing its own header and footer
+   (date, title, address, page number); the brochure carries its own margin. */
+@page { size: A4; margin: 0; }
 @media print {
   html, body { color-scheme: light !important; background: #fff !important; color: #1a1f1c !important; }
   .brochure, .brochure * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .brochure a { color: inherit !important; text-decoration: none !important; }
+  .brochure { padding: 11mm 12mm; }
 }
 `;
 
