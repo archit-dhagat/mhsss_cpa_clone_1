@@ -7,8 +7,19 @@ import { BrandMark } from "@/components/brand/BrandMark";
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
-/** Small-screen menu (below 1024px): the header links in a right-hand sheet. */
-export function LandingMenu({ links }: { links: ReadonlyArray<{ href: string; label: string }> }) {
+const MENU_LINK =
+  "flex min-h-[3rem] items-center rounded-md px-4 text-lg font-medium text-foreground transition-colors hover:bg-brand-50 hover:text-brand-800";
+
+type MenuLink = { href: string; label: string };
+
+/** Small-screen menu (below 1024px): the header links, then the agency pages, in a right-hand sheet. */
+export function LandingMenu({
+  links,
+  agencyLinks = [],
+}: {
+  links: ReadonlyArray<MenuLink>;
+  agencyLinks?: ReadonlyArray<MenuLink>;
+}) {
   const [open, setOpen] = React.useState(false);
 
   return (
@@ -28,15 +39,22 @@ export function LandingMenu({ links }: { links: ReadonlyArray<{ href: string; la
         <SheetBody className="px-3">
           <nav aria-label="Main (menu)" className="flex flex-col gap-1">
             {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setOpen(false)}
-                className="flex min-h-[3rem] items-center rounded-md px-4 text-lg font-medium text-foreground transition-colors hover:bg-brand-50 hover:text-brand-800"
-              >
+              <Link key={link.href} href={link.href} onClick={() => setOpen(false)} className={MENU_LINK}>
                 {link.label}
               </Link>
             ))}
+            {agencyLinks.length > 0 && (
+              <>
+                <h2 className="mt-3 border-t border-line px-4 pb-1 pt-4 font-sans text-sm font-semibold uppercase tracking-[0.06em] text-muted">
+                  About
+                </h2>
+                {agencyLinks.map((link) => (
+                  <Link key={link.href} href={link.href} onClick={() => setOpen(false)} className={MENU_LINK}>
+                    {link.label}
+                  </Link>
+                ))}
+              </>
+            )}
           </nav>
         </SheetBody>
         <div className="flex items-center justify-end border-t border-line px-4 py-3">

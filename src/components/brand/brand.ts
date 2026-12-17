@@ -8,6 +8,11 @@ export const BRAND = {
   country: "Guyana",
 } as const;
 
+/** Full page title for the public agency pages, e.g. "About us · Childcare and Protection Agency, Guyana". */
+export function agencyPageTitle(page: string): string {
+  return `${page} · ${BRAND.agency}, ${BRAND.country}`;
+}
+
 export interface BrandAssets {
   /** `/brand/logo.(svg|png|webp)`: full-colour logo for light backgrounds. */
   logo: string | null;
