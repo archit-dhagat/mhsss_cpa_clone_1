@@ -21,6 +21,7 @@ import {
 import { cn } from "@/lib/cn";
 import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
 import { DemoFillAllButton, DemoUploadButton } from "@/components/ui/DemoUploadButton";
+import { DemoSampleDataButton } from "@/components/ui/DemoSampleDataButton";
 import { Button } from "@/components/ui/button";
 import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -35,6 +36,15 @@ import {
   SEX_OPTIONS,
   type AdoptionType,
 } from "@/lib/adoption-statuses";
+import {
+  emptyKeys,
+  sampleAdoptionApplicants,
+  sampleAdoptionChildren,
+  sampleBirthParents,
+  sampleMedical,
+  SAMPLE_ADOPTION_CARE,
+  SAMPLE_ADOPTION_REFERENCES,
+} from "@/lib/demo-samples";
 
 export interface WizardRegion {
   id: string;
@@ -280,6 +290,90 @@ export function AdoptionWizard({
     setMedical(key, "fileName", f.name);
   }
 
+  /**
+   * Demo helper: puts sample answers into the empty fields of the current step through the
+   * same setters typing uses. Returns the first filled field's id, or null if none was empty.
+   * Type, region, marital status and the declarations are left for the user.
+   */
+  function fillSample(): string | null {
+    const filled: string[] = [];
+    if (step === 1) {
+      const samples = sampleAdoptionApplicants();
+      data.applicants.forEach((p, a) => {
+        for (const k of emptyKeys(p, samples[a] as Partial<Person>)) {
+          setPerson(a, k, (samples[a] as Record<string, string>)[k]);
+          filled.push(`a${a}-${k}`);
+        }
+      });
+    }
+    if (step === 2) {
+      ([0, 1] as const).forEach((r) => {
+        const sample: Partial<Ref> = SAMPLE_ADOPTION_REFERENCES[r];
+        for (const k of emptyKeys(data.references[r], sample)) {
+          setRef(r, k, sample[k] as string);
+          filled.push(`r${r}-${k}`);
+        }
+      });
+    }
+    if (step === 3 && !foster) {
+      const samples = sampleAdoptionChildren();
+      data.children.forEach((c, k) => {
+        const sample: Partial<Kid> = samples[k % samples.length];
+        for (const f of emptyKeys(c, sample)) {
+          setKid(k, f, sample[f] as string);
+          filled.push(`c${k}-${f}`);
+        }
+      });
+      const careIds: Record<keyof typeof SAMPLE_ADOPTION_CARE, string> = {
+        childCurrentCaregiver: "w-caregiver",
+        caregiverRelationship: "w-carerel",
+        childCurrentAddress: "w-childaddr",
+        reasonForApplication: "w-reason",
+      };
+      for (const k of emptyKeys(data, SAMPLE_ADOPTION_CARE as Partial<Data>)) {
+        const key = k as keyof typeof SAMPLE_ADOPTION_CARE;
+        set(key, SAMPLE_ADOPTION_CARE[key]);
+        filled.push(careIds[key]);
+      }
+    }
+    if (step === 4) {
+      const samples = sampleBirthParents();
+      const ids: Partial<Record<keyof BirthParent, string>> = {
+        firstName: "first",
+        middleName: "middle",
+        surname: "surname",
+        dateOfBirth: "dob",
+        relationshipToApplicant: "rel",
+        lastKnownAddress: "addr",
+      };
+      for (const which of ["mother", "father"] as const) {
+        const sample: Partial<BirthParent> = samples[which];
+        for (const k of emptyKeys(data[which], sample)) {
+          setParent(which, k, sample[k] as string);
+          filled.push(`${which}-${ids[k]}`);
+        }
+      }
+    }
+    if (step === 5) {
+      // Required certificates only: starting an optional one would make its file required.
+      const sample = sampleMedical();
+      for (const s of medicalSlots.filter((x) => x.required)) {
+        const m = data.medicals[s.key];
+        if (!m?.doctorName.trim()) {
+          setMedical(s.key, "doctorName", sample.doctorName);
+          filled.push(`m-${s.key}-doctor`);
+        }
+        if (!m?.examinedOn) {
+          setMedical(s.key, "examinedOn", sample.examinedOn);
+          filled.push(`m-${s.key}-date`);
+        }
+      }
+    }
+    if (!filled.length) return null;
+    setErr(undefined);
+    return filled[0];
+  }
+
   function validate(i: number): Err {
     if (i === 0) {
       if (!data.type) return { field: "w-type", message: "Choose adoption or foster care." };
@@ -463,9 +557,13 @@ export function AdoptionWizard({
       </div>
 
       <div className="p-5 sm:p-6">
-        <h2 ref={headingRef} tabIndex={-1} className="mb-5 text-xl font-semibold text-foreground outline-none">
-          {HEADINGS[step]}
-        </h2>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold text-foreground outline-none">
+            {HEADINGS[step]}
+          </h2>
+          {/* Demo helper: see DEMO_HELPERS in src/lib/demo.ts. */}
+          {step >= 1 && step <= 5 && !(step === 3 && foster) && <DemoSampleDataButton onFill={fillSample} />}
+        </div>
         {step !== 4 && !(step === 3 && foster) && <RequiredLegend className="-mt-3 mb-5" />}
 
         {err && !err.field && (

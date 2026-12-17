@@ -18,8 +18,10 @@ import { cn } from "@/lib/cn";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { childAgeOk, SUBSIDY_DOC_LABEL, SUBSIDY_RULES } from "@/lib/subsidy";
 import { phoneError } from "@/lib/phone";
+import { SAMPLE_SUBSIDY_PARENT, sampleSubsidyChildren } from "@/lib/demo-samples";
 import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
 import { DemoFillAllButton, DemoUploadButton } from "@/components/ui/DemoUploadButton";
+import { DemoSampleDataButton } from "@/components/ui/DemoSampleDataButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
@@ -125,6 +127,50 @@ export function SubsidyApplyWizard({
     setBirthFiles((fs) => fs.filter((_, j) => j !== i));
   }
 
+  /**
+   * Demo helper: puts sample answers into the empty fields of the current step through the
+   * same setters typing uses. Returns the first filled field's id (true for the centre choice),
+   * or null if nothing was empty.
+   */
+  function fillSample(): string | true | null {
+    const filled: string[] = [];
+    if (step === 0) {
+      const fields: [string, string, (v: string) => void, string][] = [
+        [phone, SAMPLE_SUBSIDY_PARENT.phone, setPhone, "phone"],
+        [employer, SAMPLE_SUBSIDY_PARENT.employer, setEmployer, "employer"],
+        [jobTitle, SAMPLE_SUBSIDY_PARENT.jobTitle, setJobTitle, "jobTitle"],
+        [hours, SAMPLE_SUBSIDY_PARENT.hours, setHours, "hours"],
+      ];
+      for (const [value, sample, setter, id] of fields) {
+        if (value.trim()) continue;
+        setter(sample);
+        filled.push(id);
+      }
+    }
+    if (step === 1) {
+      const samples = sampleSubsidyChildren();
+      children.forEach((c, i) => {
+        const sample = samples[i % samples.length];
+        const patch: Partial<Child> = {};
+        const ids = { firstName: `c${i}first`, lastName: `c${i}last`, dateOfBirth: `c${i}dob` } as const;
+        for (const k of ["firstName", "lastName", "dateOfBirth"] as const) {
+          if (c[k].trim()) continue;
+          patch[k] = sample[k];
+          filled.push(ids[k]);
+        }
+        if (Object.keys(patch).length) updateChild(i, patch);
+      });
+    }
+    if (step === 2 && !centreId && filtered.length) {
+      setCentreId(filtered[0].id);
+      setErrors({});
+      return true;
+    }
+    if (!filled.length) return null;
+    setErrors({});
+    return filled[0];
+  }
+
   function validate(s: number): Errors {
     const e: Errors = {};
     if (s === 0) {
@@ -223,7 +269,8 @@ export function SubsidyApplyWizard({
             <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold outline-none">
               {["About you", "Your children", "Choose a centre", "Upload proof", "Check and submit"][step]}
             </h2>
-            {/* Demo helper: see DEMO_HELPERS in src/lib/demo.ts. */}
+            {/* Demo helpers: see DEMO_HELPERS in src/lib/demo.ts. */}
+            {step <= 2 && <DemoSampleDataButton onFill={fillSample} />}
             {step === 3 && (
               <DemoFillAllButton
                 disabled={Boolean(idFile && workFile && children.every((_, i) => birthFiles[i]))}

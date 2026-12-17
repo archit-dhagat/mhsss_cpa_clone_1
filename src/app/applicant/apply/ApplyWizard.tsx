@@ -18,6 +18,7 @@ import {
 import { cn } from "@/lib/cn";
 import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
 import { DemoFillAllButton, DemoUploadButton } from "@/components/ui/DemoUploadButton";
+import { DemoSampleDataButton } from "@/components/ui/DemoSampleDataButton";
 import { Button } from "@/components/ui/button";
 import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,7 @@ import { StageTracker } from "@/components/ui/stage-tracker";
 import { LICENCE_TYPE_LABEL, type LicenceType } from "@/lib/guyana";
 import { requiredDocs } from "@/lib/documents";
 import { phoneError } from "@/lib/phone";
+import { SAMPLE_CENTRE, SAMPLE_CENTRE_CHILDREN, SAMPLE_OPERATOR } from "@/lib/demo-samples";
 
 export interface WizardRegion {
   id: string;
@@ -125,6 +127,59 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
     setData((d) => ({ ...d, [k]: v }));
     // The banner describes the step's first problem; editing a field clears it until Continue re-checks.
     setErr(undefined);
+  }
+
+  /**
+   * Demo helper: puts sample answers into the empty fields of the current step through set(),
+   * like typing. Returns the first filled field's id (true if only the age tiles), or null if nothing
+   * was empty. Type of care and operator are left to the user.
+   */
+  function fillSample(): string | true | null {
+    const filled: string[] = [];
+    if (step === 1) {
+      const fill = (k: keyof typeof SAMPLE_CENTRE, id: string) => {
+        if (data[k].trim()) return;
+        set(k, SAMPLE_CENTRE[k]);
+        filled.push(id);
+      };
+      fill("centerName", "w-name");
+      if (!data.regionId && regions.length) {
+        set("regionId", (regions.find((r) => r.number === 4) ?? regions[0]).id);
+        filled.push("w-region");
+      }
+      fill("city", "w-city");
+      fill("addressLine1", "w-address");
+    }
+    if (step === 2) {
+      if (!data.proposedCapacity.trim()) {
+        set("proposedCapacity", SAMPLE_CENTRE_CHILDREN.proposedCapacity);
+        filled.push("w-capacity");
+      }
+      if (data.ages.length === 0) {
+        set("ages", AGE_GROUPS.slice(2));
+        filled.push("w-ages");
+      }
+      if (!data.daysOfOperation.trim()) {
+        set("daysOfOperation", "Monday – Friday");
+        filled.push("w-days");
+      }
+      if (!data.hoursOfOperation.trim()) {
+        set("hoursOfOperation", data.licenseType === "NIGHT_CARE" ? SAMPLE_CENTRE_CHILDREN.nightHours : SAMPLE_CENTRE_CHILDREN.dayHours);
+        filled.push("w-hours");
+      }
+    }
+    if (step === 3) {
+      if (!data.contactPhone.trim()) {
+        set("contactPhone", SAMPLE_OPERATOR.contactPhone);
+        filled.push("w-phone");
+      }
+      if (!data.contactEmail.trim()) {
+        set("contactEmail", SAMPLE_OPERATOR.contactEmail);
+        filled.push("w-email");
+      }
+    }
+    // The age-group tiles have no single field to focus; focus the next filled field instead.
+    return filled.find((id) => id !== "w-ages") ?? (filled.length ? true : null);
   }
 
   function validate(i: number): string | undefined {
@@ -230,18 +285,22 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
       </div>
 
       <div className="p-5 sm:p-6">
-        <h2 ref={headingRef} tabIndex={-1} className="mb-5 text-xl font-semibold text-foreground outline-none">
-          {
-            [
-              "What type of care?",
-              "About the centre",
-              "Children and hours",
-              "Operator and contact",
-              "Documents",
-              "Check and submit",
-            ][step]
-          }
-        </h2>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 ref={headingRef} tabIndex={-1} className="text-xl font-semibold text-foreground outline-none">
+            {
+              [
+                "What type of care?",
+                "About the centre",
+                "Children and hours",
+                "Operator and contact",
+                "Documents",
+                "Check and submit",
+              ][step]
+            }
+          </h2>
+          {/* Demo helper: see DEMO_HELPERS in src/lib/demo.ts. */}
+          {step >= 1 && step <= 3 && <DemoSampleDataButton onFill={fillSample} />}
+        </div>
         {step >= 1 && step <= 4 && <RequiredLegend className="-mt-3 mb-5" />}
 
         {err && (
