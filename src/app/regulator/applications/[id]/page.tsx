@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { LicenceBadge } from "@/components/staff/LicenceBadge";
 import { fmtDate, fmtDateTime, fmtMoney } from "@/lib/format";
 import { AGENCY_LABEL, outcomeLabel, OUTCOME_TONE, standardAreaLabel, findingLevelLabel, type AssessmentOutcome } from "@/lib/standards";
-import { licenceState } from "@/lib/licence-status";
+import { OPEN_RESTRICTING_ENFORCEMENT_WHERE, licenceState } from "@/lib/licence-status";
 import { CaseActions } from "./CaseActions";
 import { DocumentReviewList } from "./DocumentReviewList";
 
@@ -38,6 +38,11 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
         include: { inspector: { select: { name: true } }, findings: { orderBy: { createdAt: "asc" } } },
       },
       license: true,
+      facility: {
+        select: {
+          adverseActions: { where: OPEN_RESTRICTING_ENFORCEMENT_WHERE, select: { actionType: true, status: true, resolvedAt: true } },
+        },
+      },
     },
   });
   if (!app) notFound();
@@ -223,7 +228,7 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
                     {lic.licenseNumber}
                   </p>
                 </div>
-                <LicenceBadge licence={lic} />
+                <LicenceBadge licence={lic} enforcement={app.facility?.adverseActions ?? []} />
                 <dl className="grid grid-cols-2 gap-4">
                   <Fact label="Type" value={lic.provisional ? "Provisional" : "Full"} />
                   <Fact label="Places" value={String(lic.capacity)} />

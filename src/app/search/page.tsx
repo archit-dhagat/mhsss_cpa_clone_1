@@ -165,7 +165,11 @@ function CentreCard({ centre: c }: { centre: CentreSearchResult }) {
     >
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone="brand">{typeLabel}</Badge>
-        {c.licence?.provisional ? (
+        {c.standing ? (
+          <Badge tone={c.standing.tone} dot>
+            {c.standing.label}
+          </Badge>
+        ) : c.licence?.provisional ? (
           <Badge tone="warn" dot>
             Provisional
           </Badge>

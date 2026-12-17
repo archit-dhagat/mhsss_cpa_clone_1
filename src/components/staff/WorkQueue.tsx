@@ -42,7 +42,7 @@ export function WorkQueue({
   rows: QueueRow[];
   initialGroup?: string;
   hrefBase?: string;
-  /** When false, "All" hides closed cases (dashboard). */
+  /** When false, the first chip reads "Open" and hides closed cases (dashboard work queue). */
   showClosedInAll?: boolean;
 }) {
   const [group, setGroup] = React.useState(initialGroup);
@@ -73,7 +73,7 @@ export function WorkQueue({
     return r.centre.toLowerCase().includes(t) || r.provider.toLowerCase().includes(t) || r.type.toLowerCase().includes(t);
   });
 
-  const groups = [{ id: "all", label: "All" }, ...STATUS_GROUPS].map((g) => ({
+  const groups = [{ id: "all", label: showClosedInAll ? "All" : "Open" }, ...STATUS_GROUPS].map((g) => ({
     ...g,
     count: regionRows.filter((r) => inGroup(r, g.id)).length,
   }));

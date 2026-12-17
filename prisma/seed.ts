@@ -151,6 +151,7 @@ async function main() {
     centreOfExcellence?: boolean;
     acceptsSubsidy?: boolean;
     startedAgo: number; // days since the application was started
+    endedAgo?: number; // days since the last step (default 1)
     feePaid?: boolean;
     phone: string;
   }
@@ -166,7 +167,7 @@ async function main() {
     { key: "acorn", name: "Acorn Home Care", owner: dennis, type: "HOME_BASED", regionId: "R5", town: "Fort Wellington", address: "Lot 15 Main Road", capacity: 6, ages: "1–2, 2–3, 3–5 years", status: "LICENSED", acceptsSubsidy: true, startedAgo: 90, feePaid: true, phone: "+592 232 0450" },
     { key: "mohamed", name: "Mohamed Family Care", owner: neesha, type: "HOME_BASED", regionId: "R6", town: "New Amsterdam", address: "Lot 61 Strand", capacity: 6, ages: "1–2, 2–3 years", status: "REGISTERED", startedAgo: 30, phone: "+592 333 2611" },
     { key: "bartica", name: "Bartica Early Learning Centre", owner: marcia, type: "DAY_CARE", regionId: "R7", town: "Bartica", address: "Lot 7 Second Avenue", capacity: 35, ages: "2–3, 3–5 years", status: "LICENSED", centreOfExcellence: true, acceptsSubsidy: true, startedAgo: 360, feePaid: true, phone: "+592 455 2207" },
-    { key: "hinds", name: "Hinds Home Care", owner: dennis, type: "HOME_BASED", regionId: "R9", town: "Lethem", address: "Lot 2 Culvert City", capacity: 6, ages: "1–2, 2–3, 3–5 years", status: "LICENSED", startedAgo: 65, feePaid: false, phone: "+592 772 2034" },
+    { key: "hinds", name: "Hinds Home Care", owner: dennis, type: "HOME_BASED", regionId: "R9", town: "Lethem", address: "Lot 2 Culvert City", capacity: 6, ages: "1–2, 2–3, 3–5 years", status: "LICENSED", startedAgo: 65, endedAgo: 40, feePaid: false, phone: "+592 772 2034" },
     { key: "littlestars", name: "Little Stars Home Care", owner: neesha, type: "HOME_BASED", regionId: "R10", town: "Linden", address: "Lot 19 Mackenzie", capacity: 6, ages: "0–1, 1–2 years", status: "DOCS_REQUESTED", startedAgo: 12, phone: "+592 444 6120" },
     // ── BEGIN staff-console demo rows (Phase 3 staff agent) ──
     // Region 4 cases so regulator@demo.gov can demo triage and external checks.
@@ -201,7 +202,7 @@ async function main() {
     const target = s.status === "DOCS_REQUESTED" ? "UNDER_REVIEW" : s.status;
     const steps = PATH.slice(0, PATH.indexOf(target) + 1);
     // Spread the steps from startedAgo down to ~1 day ago.
-    const span = Math.max(s.startedAgo - 1, 0);
+    const span = Math.max(s.startedAgo - (s.endedAgo ?? 1), 0);
     const at = (i: number) => dateAgo(Math.round(s.startedAgo - (span * i) / Math.max(steps.length - 1, 1)), i === 0 ? 0 : 2);
     const stepAt: Partial<Record<AppStatus, Date>> = {};
     steps.forEach((st, i) => (stepAt[st] = at(i)));
@@ -382,6 +383,30 @@ async function main() {
           outcome: "PASSED",
           notes: "Centre meets the Early Childhood Development Minimum Service Standards.",
         },
+      });
+    }
+    if (s.key === "hinds") {
+      // Monitoring assessment after a parent complaint, before compliance
+      // case CPA-EN-2026-0021 (restricted licence). Its findings match the case,
+      // so the latest assessment shown publicly is this one, not the pre-licence pass.
+      await prisma.inspection.create({
+        data: {
+          applicationId: app.id,
+          inspectorId: insp.id,
+          scheduledFor: dateAgo(14, 2),
+          completedAt: dateAgo(13),
+          outcome: "FAILED",
+          notes: "Monitoring assessment after a parent complaint.",
+          findings: {
+            create: [
+              { indicatorCode: "PROTECTION", description: "Behaviour-management policy not followed — confirmed by parent complaint", severity: "C", correctable: false },
+              { indicatorCode: "EMERGENCY", description: "Fire drill records incomplete", severity: "B", correctable: true },
+            ],
+          },
+        },
+      });
+      await prisma.applicationEvent.create({
+        data: { applicationId: app.id, eventType: "NOTE", actorId: insp.id, note: "Monitoring assessment: failed", createdAt: dateAgo(13) },
       });
     }
 

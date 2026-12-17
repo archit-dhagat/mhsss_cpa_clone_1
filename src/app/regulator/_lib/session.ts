@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { loginWithNext } from "@/lib/login-redirect";
 import { getSession, type SessionPayload } from "@/lib/session";
 
 /**
@@ -8,6 +9,6 @@ import { getSession, type SessionPayload } from "@/lib/session";
  */
 export async function pageSession(): Promise<SessionPayload> {
   const s = await getSession();
-  if (!s) redirect("/login");
+  if (!s) redirect(loginWithNext());
   return s;
 }

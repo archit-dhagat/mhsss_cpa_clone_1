@@ -5,6 +5,7 @@ import { findRegion, licenceTypeLabel } from "@/lib/guyana";
 import { Badge } from "@/components/ui/badge";
 import { LicenceBadge } from "@/components/staff/LicenceBadge";
 import { RecordList } from "@/components/staff/RecordList";
+import { OPEN_RESTRICTING_ENFORCEMENT_WHERE } from "@/lib/licence-status";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,10 @@ export default async function CentresPage() {
   const centres = await prisma.facility.findMany({
     where: facilityScope(session),
     orderBy: { name: "asc" },
-    include: { licenses: { orderBy: { issuedAt: "desc" }, take: 1 } },
+    include: {
+      licenses: { orderBy: { issuedAt: "desc" }, take: 1 },
+      adverseActions: { where: OPEN_RESTRICTING_ENFORCEMENT_WHERE, select: { actionType: true, status: true, resolvedAt: true } },
+    },
   });
 
   return (
@@ -44,7 +48,7 @@ export default async function CentresPage() {
               lic ? (
                 <span key="l" className="flex flex-col gap-1">
                   <span className="tabular whitespace-nowrap">{lic.licenseNumber}</span>
-                  <LicenceBadge licence={lic} />
+                  <LicenceBadge licence={lic} enforcement={f.adverseActions} />
                 </span>
               ) : (
                 "—"

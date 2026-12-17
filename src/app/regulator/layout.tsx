@@ -14,13 +14,14 @@ import {
   Send,
   ShieldAlert,
 } from "lucide-react";
+import { loginWithNext } from "@/lib/login-redirect";
 import { getSession } from "@/lib/session";
 import { AppShell } from "@/components/AppShell";
 import { regionLabel } from "@/lib/guyana";
 
 export default async function RegulatorLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
-  if (!session) redirect("/login");
+  if (!session) redirect(loginWithNext());
   if (session.role === "APPLICANT") redirect("/applicant");
   if (session.role === "PARENT") redirect("/parent");
   if (session.role === "INSPECTOR") redirect("/inspector");

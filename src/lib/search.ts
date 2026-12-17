@@ -4,6 +4,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { isLicenceType, licenceTypeLabel, parseRegion, type LicenceType } from "./guyana";
+import { OPEN_RESTRICTING_ENFORCEMENT_WHERE, enforcementStanding, type LicenceStanding } from "./licence-status";
 
 export interface CentreSearchParams {
   /** Free text: centre name, village / town. */
@@ -37,6 +38,8 @@ export interface CentreSearchResult {
     issuedAt: Date;
     expiresAt: Date;
   } | null;
+  /** Open compliance case that limits the licence (wording only; no case details are public). */
+  standing: LicenceStanding | null;
 }
 
 /**
@@ -79,6 +82,7 @@ export async function searchLicensedCentres(params: CentreSearchParams = {}): Pr
     include: {
       region: true,
       licenses: { where: live, orderBy: { issuedAt: "desc" }, take: 1 },
+      adverseActions: { where: OPEN_RESTRICTING_ENFORCEMENT_WHERE, select: { actionType: true, status: true } },
     },
   });
 
@@ -102,6 +106,7 @@ export async function searchLicensedCentres(params: CentreSearchParams = {}): Pr
       licence: l
         ? { number: l.licenseNumber, provisional: l.provisional, issuedAt: l.issuedAt, expiresAt: l.expiresAt }
         : null,
+      standing: enforcementStanding(f.adverseActions),
     };
   });
 }
@@ -134,6 +139,7 @@ export async function getLicensedCentre(id: string): Promise<CentreDetail | null
     include: {
       region: true,
       licenses: { where: live, orderBy: { issuedAt: "desc" }, take: 1 },
+      adverseActions: { where: OPEN_RESTRICTING_ENFORCEMENT_WHERE, select: { actionType: true, status: true } },
       applications: {
         select: {
           inspections: {
@@ -170,6 +176,7 @@ export async function getLicensedCentre(id: string): Promise<CentreDetail | null
     licence: l
       ? { number: l.licenseNumber, provisional: l.provisional, issuedAt: l.issuedAt, expiresAt: l.expiresAt }
       : null,
+    standing: enforcementStanding(f.adverseActions),
     lastAssessment: last?.completedAt ? { completedAt: last.completedAt, outcome: last.outcome } : null,
   };
 }

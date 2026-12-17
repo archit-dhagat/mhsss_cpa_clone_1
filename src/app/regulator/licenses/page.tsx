@@ -6,6 +6,7 @@ import { fmtDate, fmtMoney } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { LicenceBadge } from "@/components/staff/LicenceBadge";
 import { RecordList } from "@/components/staff/RecordList";
+import { OPEN_RESTRICTING_ENFORCEMENT_WHERE } from "@/lib/licence-status";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,16 @@ export default async function LicencesPage() {
   const licences = await prisma.license.findMany({
     where: licenceScope(session),
     orderBy: { issuedAt: "desc" },
-    include: { facility: { select: { name: true, regionId: true, city: true } } },
+    include: {
+      facility: {
+        select: {
+          name: true,
+          regionId: true,
+          city: true,
+          adverseActions: { where: OPEN_RESTRICTING_ENFORCEMENT_WHERE, select: { actionType: true, status: true, resolvedAt: true } },
+        },
+      },
+    },
   });
 
   return (
@@ -30,7 +40,7 @@ export default async function LicencesPage() {
           subtitle: `${licenceTypeLabel(l.licenseType)} · Region ${findRegion(l.facility.regionId)?.number ?? "—"}`,
           cells: [
             <span key="n" className="tabular whitespace-nowrap">{l.licenseNumber}</span>,
-            <LicenceBadge key="s" licence={l} />,
+            <LicenceBadge key="s" licence={l} enforcement={l.facility.adverseActions} />,
             // A revoked licence has no expiry to watch and no fee falling due.
             <span key="e" className="whitespace-nowrap">{l.status === "REVOKED" ? "—" : fmtDate(l.expiresAt)}</span>,
             l.status === "REVOKED" && !l.feePaidAt ? (

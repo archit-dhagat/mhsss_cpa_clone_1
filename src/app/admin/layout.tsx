@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
+import { loginWithNext } from "@/lib/login-redirect";
 import { getSession } from "@/lib/session";
 import { LayoutDashboard, Banknote, Users, BookOpen, MapPinned, ScrollText, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
-  if (!session) redirect("/login");
+  if (!session) redirect(loginWithNext());
   if (session.role !== "ADMIN") redirect("/regulator");
 
   return (

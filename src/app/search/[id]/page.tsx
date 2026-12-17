@@ -16,7 +16,7 @@ import {
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
 import { Badge } from "@/components/ui/badge";
 import { fmtDate } from "@/lib/format";
-import { humanStatus } from "@/lib/statuses";
+import { OUTCOME_TONE, outcomeLabel, type AssessmentOutcome } from "@/lib/standards";
 import { getLicensedCentre } from "@/lib/search";
 
 export const dynamic = "force-dynamic";
@@ -30,12 +30,12 @@ export default async function CentreDetailPage({ params }: { params: { id: strin
   const c = await getLicensedCentre(params.id);
   if (!c) notFound();
 
-  const outcomeTone =
-    c.lastAssessment?.outcome === "PASSED"
-      ? "success"
-      : c.lastAssessment?.outcome === "PASSED_WITH_DEFICIENCIES"
-      ? "warn"
-      : "neutral";
+  const outcomeTone = OUTCOME_TONE[c.lastAssessment?.outcome as AssessmentOutcome] ?? "neutral";
+  const statusText = c.standing
+    ? `${c.standing.label}${c.standing.underAppeal ? " (under appeal)" : ""}`
+    : c.licence?.provisional
+    ? "Provisional"
+    : "Licensed";
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-background">
@@ -53,7 +53,11 @@ export default async function CentreDetailPage({ params }: { params: { id: strin
             </Link>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Badge tone="brand" className="bg-surface">{c.licenceTypeLabel}</Badge>
-              {c.licence?.provisional ? (
+              {c.standing ? (
+                <Badge tone={c.standing.tone} dot className="bg-surface">
+                  {c.standing.label}
+                </Badge>
+              ) : c.licence?.provisional ? (
                 <Badge tone="warn" dot className="bg-surface">
                   Provisional licence
                 </Badge>
@@ -93,7 +97,7 @@ export default async function CentreDetailPage({ params }: { params: { id: strin
               </h2>
               <dl className="grid grid-cols-1 gap-x-8 gap-y-4 p-5 sm:grid-cols-2 sm:p-6">
                 <Item label="Licence number" value={<span className="font-mono">{c.licence?.number ?? "—"}</span>} />
-                <Item label="Status" value={c.licence?.provisional ? "Provisional" : "Licensed"} />
+                <Item label="Status" value={statusText} />
                 <Item label="Issued" value={fmtDate(c.licence?.issuedAt)} />
                 <Item label="Expires" value={fmtDate(c.licence?.expiresAt)} />
                 <Item
@@ -122,7 +126,7 @@ export default async function CentreDetailPage({ params }: { params: { id: strin
                       {fmtDate(c.lastAssessment.completedAt)}
                     </span>
                     <Badge tone={outcomeTone} dot>
-                      {humanStatus(c.lastAssessment.outcome)}
+                      {outcomeLabel(c.lastAssessment.outcome)}
                     </Badge>
                   </div>
                 ) : (

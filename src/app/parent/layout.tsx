@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { Home, HandCoins, HeartHandshake, Search, HelpCircle } from "lucide-react";
+import { loginWithNext } from "@/lib/login-redirect";
 import { getSession } from "@/lib/session";
 import { AppShell } from "@/components/AppShell";
 
 export default async function ParentLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
-  if (!session) redirect("/login");
+  if (!session) redirect(loginWithNext());
   if (session.role !== "PARENT" && session.role !== "ADMIN") {
     if (session.role === "APPLICANT") redirect("/applicant");
     if (session.role === "INSPECTOR") redirect("/inspector");

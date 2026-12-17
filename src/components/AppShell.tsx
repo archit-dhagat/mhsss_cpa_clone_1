@@ -68,7 +68,7 @@ export interface AppShellProps {
    * replace them, or `false` to hide the bar.
    */
   breadcrumbs?: React.ReactNode | false;
-  /** Replaces the built-in sample notifications. */
+  /** Notifications for the bell; the bell is hidden when omitted. */
   notifications?: ShellNotification[];
 }
 
@@ -86,30 +86,6 @@ const ROLE_TONE: Record<string, BadgeTone> = {
   REGULATOR: "brand",
   INSPECTOR: "warn",
   ADMIN: "neutral",
-};
-
-/** Static, clearly-labelled sample notifications for the demonstration. */
-const SAMPLE_NOTIFICATIONS: Record<string, ShellNotification[]> = {
-  APPLICANT: [
-    { id: "a1", title: "Inspection visit proposed", time: "Today", unread: true },
-    { id: "a2", title: "Document accepted", time: "Yesterday", unread: true },
-    { id: "a3", title: "Licence renewal opens soon", time: "3 days ago" },
-  ],
-  PARENT: [
-    { id: "p1", title: "Subsidy application received", time: "Today", unread: true },
-    { id: "p2", title: "A document is needed", time: "2 days ago", unread: true },
-    { id: "p3", title: "Your centre renewed its licence", time: "Last week" },
-  ],
-  INSPECTOR: [
-    { id: "i1", title: "New visit assigned", time: "Today", unread: true },
-    { id: "i2", title: "Schedule changed", time: "Yesterday" },
-    { id: "i3", title: "Report returned", time: "4 days ago" },
-  ],
-  STAFF: [
-    { id: "s1", title: "New application submitted", time: "Today", unread: true },
-    { id: "s2", title: "Inspection report ready", time: "Today", unread: true },
-    { id: "s3", title: "Documents re-submitted", time: "Yesterday" },
-  ],
 };
 
 const MASTHEAD_BTN =
@@ -168,11 +144,8 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
   const roleLabel = ROLE_LABEL[session.role] ?? session.role;
   const roleTone = ROLE_TONE[session.role] ?? "neutral";
   const displayName = session.name || session.email;
-  const notes =
-    notifications ??
-    SAMPLE_NOTIFICATIONS[session.role === "REGULATOR" || session.role === "ADMIN" ? "STAFF" : session.role] ??
-    SAMPLE_NOTIFICATIONS.STAFF;
-  const unread = notes.filter((n) => n.unread).length;
+  // The bell shows only when a caller passes real notifications.
+  const unread = notifications?.filter((n) => n.unread).length ?? 0;
 
   const crumbs = useMemo(() => autoCrumbs(pathname, brandLine, flat), [pathname, brandLine, flat]);
   const crumbNode =
@@ -262,29 +235,27 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
 
             <ThemeToggle className="hidden sm:inline-flex" />
 
-            {/* Notifications (sample content) */}
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                className={cn(MASTHEAD_BTN, "relative w-12")}
-                aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-              >
-                <Bell className="h-5 w-5" aria-hidden="true" />
-                {unread > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-gold-500 ring-2 ring-masthead"
-                  />
+            {/* Notifications: hidden until a caller wires real ones in */}
+            {notifications && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  className={cn(MASTHEAD_BTN, "relative w-12")}
+                  aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+                >
+                  <Bell className="h-5 w-5" aria-hidden="true" />
+                  {unread > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-2.5 top-2.5 h-2.5 w-2.5 rounded-full bg-gold-500 ring-2 ring-masthead"
+                    />
                 )}
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-[22rem] p-0">
                 <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
                   <p className="text-base font-semibold">Notifications</p>
-                  <Badge tone="neutral" size="sm">
-                    Sample
-                  </Badge>
                 </div>
                 <div className="max-h-[min(24rem,60dvh)] overflow-y-auto py-1">
-                  {notes.map((n) => (
+                  {notifications.map((n) => (
                     <DropdownMenuItem key={n.id} asChild className="gap-3 rounded-none px-4">
                       <Link href={n.href ?? flat[0]?.href ?? "/"}>
                         <span
@@ -302,6 +273,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
                 </div>
               </DropdownMenuContent>
             </DropdownMenu>
+            )}
 
             {/* User menu */}
             <UserMenu
