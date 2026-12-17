@@ -199,8 +199,10 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
             <BrandMark variant="agency" size="sm" className="hidden xl:inline-flex" />
           </Link>
 
-          <span className="ml-1 hidden shrink-0 items-center rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-sm font-medium text-brand-800 2xl:inline-flex">
-            {brandLine}
+          {/* Workspace name: a quiet label after a hairline divider, read as part of the brand lockup. */}
+          <span className="hidden shrink-0 items-center gap-3 2xl:inline-flex">
+            <span aria-hidden="true" className="h-8 w-px bg-line" />
+            <span className="text-base font-semibold leading-tight text-foreground">{brandLine}</span>
           </span>
 
           <form action="/search" method="get" role="search" className="ml-auto hidden w-full min-w-0 max-w-xs md:block lg:max-w-sm">
