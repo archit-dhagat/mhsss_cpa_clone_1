@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { fmtDate, fmtMoney } from "@/lib/format";
-import { childAgeOk, SUBSIDY_DOC_LABEL, SUBSIDY_RULES } from "@/lib/subsidy";
+import { childAgeOk, SUBSIDY_DOC_ACCEPTED, SUBSIDY_DOC_LABEL, SUBSIDY_RULES } from "@/lib/subsidy";
 import { phoneError } from "@/lib/phone";
 import { SAMPLE_SUBSIDY_PARENT, sampleSubsidyChildren } from "@/lib/demo-samples";
 import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
@@ -26,7 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { InfoTip } from "@/components/ui/InfoTip";
+import { AcceptedTip, InfoTip } from "@/components/ui/InfoTip";
 import { StageTracker } from "@/components/ui/stage-tracker";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -479,14 +479,18 @@ export function SubsidyApplyWizard({
             <div className="space-y-4">
               <FilePick
                 id="idFile"
+                sample="parent_id"
                 label={SUBSIDY_DOC_LABEL.PARENT_ID}
+                accepted={SUBSIDY_DOC_ACCEPTED.PARENT_ID}
                 value={idFile}
                 onPick={setIdFile}
                 error={err("idFile")}
               />
               <FilePick
                 id="workFile"
+                sample="proof_of_work"
                 label={SUBSIDY_DOC_LABEL.PROOF_OF_WORK}
+                accepted={SUBSIDY_DOC_ACCEPTED.PROOF_OF_WORK}
                 value={workFile}
                 onPick={setWorkFile}
                 error={err("workFile")}
@@ -495,7 +499,9 @@ export function SubsidyApplyWizard({
                 <FilePick
                   key={i}
                   id={`b${i}`}
+                  sample={`birth_certificate_${i + 1}`}
                   label={`${SUBSIDY_DOC_LABEL.BIRTH_CERTIFICATE}: ${c.firstName.trim() || `child ${i + 1}`}`}
+                  accepted={SUBSIDY_DOC_ACCEPTED.BIRTH_CERTIFICATE}
                   value={birthFiles[i] ?? ""}
                   onPick={(f) => setBirthFiles((fs) => fs.map((x, j) => (j === i ? f : x)))}
                   error={err(`b${i}`)}
@@ -592,13 +598,18 @@ function fileValue(f: File): string {
 
 function FilePick({
   id,
+  sample,
   label,
+  accepted,
   value,
   onPick,
   error,
 }: {
   id: string;
+  /** Demo sample file name, kept independent of the label. */
+  sample: string;
   label: string;
+  accepted: string;
   value: string;
   onPick: (name: string) => void;
   error?: string;
@@ -611,9 +622,12 @@ function FilePick({
       )}
     >
       <div className="min-w-0">
-        <p className="text-lg font-medium text-foreground">
-          {label}
-          <RequiredMark />
+        <p className="flex items-center gap-0.5 text-lg font-medium text-foreground">
+          <span>
+            {label}
+            <RequiredMark />
+          </span>
+          <AcceptedTip name={label} accepted={accepted} className="-my-1" />
         </p>
         {value ? (
           <p className="flex min-w-0 items-center gap-1.5 text-[0.9375rem] text-brand-700">
@@ -630,7 +644,7 @@ function FilePick({
       </div>
       <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
       {value && <ViewDocumentButton name={`${label}: ${value}`} size="md" />}
-      {!value && <DemoUploadButton field={label} label={label} onFile={(f) => onPick(fileValue(f))} />}
+      {!value && <DemoUploadButton field={sample} label={label} onFile={(f) => onPick(fileValue(f))} />}
       <label
         htmlFor={id}
         className="btn-outline w-full cursor-pointer focus-within:ring-2 focus-within:ring-[rgb(var(--ring))] sm:w-auto"

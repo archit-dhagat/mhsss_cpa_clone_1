@@ -99,7 +99,7 @@ const COMPARE = [
 const NEEDS = [
   { icon: UserRound, title: "Applicant details", line: "You, and your spouse or partner if you apply together", adoptionOnly: false },
   { icon: ContactRound, title: "Two references", line: "Not related to you", adoptionOnly: false },
-  { icon: Stethoscope, title: "Medical certificate", line: "Form B from a doctor, for each applicant", adoptionOnly: false },
+  { icon: Stethoscope, title: "Medical fitness proof", line: "Form B from a doctor, for each applicant", adoptionOnly: false },
   {
     icon: Baby,
     title: "Child's details",

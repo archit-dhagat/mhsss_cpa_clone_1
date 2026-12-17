@@ -29,6 +29,8 @@ import { CaseStatusBadge, CaseTypeBadge, Facts } from "../_ui";
 import { CaseActions } from "./CaseActions";
 import { NoteForm } from "./NoteForm";
 import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
+import { AcceptedTip } from "@/components/ui/InfoTip";
+import { MEDICAL_FITNESS_ACCEPTED, MEDICAL_FITNESS_LABEL } from "@/lib/documents";
 
 export const dynamic = "force-dynamic";
 
@@ -303,7 +305,10 @@ export default async function AdoptionCaseFile({ params }: { params: { id: strin
 
             <TabsContent value="documents">
               <section className="card p-5 sm:p-6">
-                <h2 className="mb-3 text-xl font-semibold">Medical certificates (Form B)</h2>
+                <h2 className="mb-3 flex items-center gap-1 text-xl font-semibold">
+                  {MEDICAL_FITNESS_LABEL}
+                  <AcceptedTip name={MEDICAL_FITNESS_LABEL} accepted={MEDICAL_FITNESS_ACCEPTED} />
+                </h2>
                 {c.medicals.length === 0 ? (
                   <p className="text-base text-muted">None received</p>
                 ) : (

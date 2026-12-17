@@ -22,6 +22,7 @@ import { DemoSampleDataButton } from "@/components/ui/DemoSampleDataButton";
 import { Button } from "@/components/ui/button";
 import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { AcceptedTip } from "@/components/ui/InfoTip";
 import { StageTracker } from "@/components/ui/stage-tracker";
 import { LICENCE_TYPE_LABEL, type LicenceType } from "@/lib/guyana";
 import { requiredDocs } from "@/lib/documents";
@@ -473,6 +474,7 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
                   key={d.code}
                   code={d.code}
                   label={d.label}
+                  accepted={d.accepted}
                   file={files[d.code]}
                   locked={uploaded.has(d.code)}
                   onPick={(f) => pickFile(d.code, f)}
@@ -617,6 +619,7 @@ function Tile({
 function DocRow({
   code,
   label,
+  accepted,
   file,
   locked,
   onPick,
@@ -624,6 +627,7 @@ function DocRow({
 }: {
   code: string;
   label: string;
+  accepted: string;
   file?: ChosenFile;
   locked: boolean;
   onPick: (f: File) => void;
@@ -643,9 +647,12 @@ function DocRow({
           {file ? <Check className="h-4 w-4" strokeWidth={2.5} /> : <FileText className="h-4 w-4" />}
         </span>
         <div className="min-w-0">
-          <p className="text-base font-medium text-foreground">
-            {label}
-            <RequiredMark />
+          <p className="flex items-center gap-0.5 text-base font-medium text-foreground">
+            <span>
+              {label}
+              <RequiredMark />
+            </span>
+            <AcceptedTip name={label} accepted={accepted} className="-my-1" />
           </p>
           {file && <p className="truncate font-mono text-sm text-ink-700">{file.fileName}</p>}
         </div>

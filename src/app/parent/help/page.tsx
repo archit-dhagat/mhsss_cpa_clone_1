@@ -2,8 +2,8 @@ import Link from "next/link";
 import { ArrowRight, HandCoins, Search } from "lucide-react";
 import { fmtMoney } from "@/lib/format";
 import { Card, CardContent } from "@/components/ui/card";
-import { InfoTip } from "@/components/ui/InfoTip";
-import { SUBSIDY_DOC_LABEL } from "@/lib/subsidy";
+import { AcceptedTip, InfoTip } from "@/components/ui/InfoTip";
+import { SUBSIDY_DOC_ACCEPTED, SUBSIDY_DOC_LABEL, type SubsidyDocKind } from "@/lib/subsidy";
 import { getSubsidyTerms } from "@/lib/subsidy-server";
 
 // Facts only: what the portal itself does. Contact details and legal process
@@ -41,8 +41,13 @@ export default async function ParentHelpPage() {
               </InfoTip>
             </h2>
             <ul className="list-disc space-y-1 pl-5 text-lg">
-              {Object.values(SUBSIDY_DOC_LABEL).map((l) => (
-                <li key={l}>{l}</li>
+              {(Object.keys(SUBSIDY_DOC_LABEL) as SubsidyDocKind[]).map((k) => (
+                <li key={k}>
+                  <span className="inline-flex items-center gap-0.5 align-middle">
+                    {SUBSIDY_DOC_LABEL[k]}
+                    <AcceptedTip name={SUBSIDY_DOC_LABEL[k]} accepted={SUBSIDY_DOC_ACCEPTED[k]} className="-my-1" />
+                  </span>
+                </li>
               ))}
             </ul>
           </CardContent>

@@ -6,6 +6,7 @@ import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
 import { SECTION } from "@/components/landing/Section";
 import { ToBeConfirmed } from "@/components/landing/ToBeConfirmed";
 import { cn } from "@/lib/cn";
+import { AcceptedTip } from "@/components/ui/InfoTip";
 import type { Block, Section, ServiceDetail } from "@/lib/services";
 import { StickyAside } from "./StickyAside";
 
@@ -200,9 +201,12 @@ function ApplyPanel({ service }: { service: ServiceDetail }) {
           </h2>
           <ul className="mt-3 space-y-2">
             {service.documents.map((d) => (
-              <li key={d} className="flex items-start gap-3 text-base text-foreground">
+              <li key={d.label} className="flex items-start gap-3 text-base text-foreground">
                 <FileText className="mt-0.5 h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
-                {d}
+                <span className="min-w-0">
+                  {d.label}
+                  {d.accepted && <AcceptedTip name={d.label} accepted={d.accepted} className="-my-1 ml-0.5" />}
+                </span>
               </li>
             ))}
           </ul>

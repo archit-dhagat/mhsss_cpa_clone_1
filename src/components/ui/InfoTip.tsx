@@ -58,3 +58,12 @@ export function InfoTip({
     </Popover.Root>
   );
 }
+
+/** The "i" button beside a document name: lists the documents accepted for it. */
+export function AcceptedTip({ name, accepted, className }: { name: string; accepted: string; className?: string }) {
+  return (
+    <InfoTip label={`Accepted documents: ${name}`} className={className}>
+      Accepted: {accepted.replace(/\.$/, "")}.
+    </InfoTip>
+  );
+}

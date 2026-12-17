@@ -27,6 +27,7 @@ import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { InfoTip } from "@/components/ui/InfoTip";
+import { MEDICAL_FITNESS_ACCEPTED, MEDICAL_FITNESS_LABEL } from "@/lib/documents";
 import { StageTracker } from "@/components/ui/stage-tracker";
 import {
   DECLARATION_A,
@@ -859,9 +860,9 @@ export function AdoptionWizard({
           <div className="space-y-4">
             <div className="-mt-2 flex flex-wrap items-center justify-between gap-3">
               <p className="flex items-center gap-1 text-base text-muted">
-                Form B, from your doctor
-                <InfoTip label="About medical certificates">
-                  Each applicant{foster ? "" : " and each child"} needs a medical certificate (Form B) completed by a qualified medical practitioner. Add a photo or scan of each one.
+                {MEDICAL_FITNESS_LABEL}, for each person below
+                <InfoTip label={`Accepted documents: ${MEDICAL_FITNESS_LABEL}`}>
+                  Accepted: {MEDICAL_FITNESS_ACCEPTED}. One for each applicant{foster ? "" : " and each child"}. Add a photo or scan of each one.
                 </InfoTip>
               </p>
               {/* Demo helper: see DEMO_HELPERS in src/lib/demo.ts. */}
@@ -977,7 +978,7 @@ export function AdoptionWizard({
               }
             />
             <Summary
-              title="Medical certificates"
+              title={MEDICAL_FITNESS_LABEL}
               onEdit={() => setStep(5)}
               rows={medicalSlots.map((s) => [s.label, data.medicals[s.key]?.fileName || "Not added"])}
             />

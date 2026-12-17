@@ -200,10 +200,18 @@ export function ageLabel(dob: Date | string, at = new Date()): string {
 
 export type SubsidyDocKind = "PARENT_ID" | "PROOF_OF_WORK" | "BIRTH_CERTIFICATE";
 
+/** What each document proves (shown as the field name). */
 export const SUBSIDY_DOC_LABEL: Record<SubsidyDocKind, string> = {
+  PARENT_ID: "Identity proof",
+  PROOF_OF_WORK: "Employment proof",
+  BIRTH_CERTIFICATE: "Proof of child's age",
+};
+
+/** The documents accepted for each (shown in the "i" tip as "Accepted: …"). */
+export const SUBSIDY_DOC_ACCEPTED: Record<SubsidyDocKind, string> = {
   PARENT_ID: "ID card or passport",
   PROOF_OF_WORK: "Job letter or pay slip",
-  BIRTH_CERTIFICATE: "Birth certificate",
+  BIRTH_CERTIFICATE: "The child's birth certificate",
 };
 
 export function isDocKind(v: unknown): v is SubsidyDocKind {
@@ -232,8 +240,8 @@ export function eligibilityChecklist(c: {
   const birthCerts = new Set(c.documents.filter((d) => d.kind === "BIRTH_CERTIFICATE").map((d) => d.childId));
   return [
     { id: "work", label: "Working parent: employer given", ok: !!c.employerName?.trim() && !!c.jobTitle?.trim() },
-    { id: "proof", label: "Job letter or pay slip", ok: has("PROOF_OF_WORK") },
-    { id: "id", label: "ID card or passport", ok: has("PARENT_ID") },
+    { id: "proof", label: SUBSIDY_DOC_LABEL.PROOF_OF_WORK, ok: has("PROOF_OF_WORK") },
+    { id: "id", label: SUBSIDY_DOC_LABEL.PARENT_ID, ok: has("PARENT_ID") },
     {
       id: "ages",
       label: `Each child under ${SUBSIDY_RULES.CHILD_AGE_LIMIT_YEARS}`,
@@ -241,7 +249,7 @@ export function eligibilityChecklist(c: {
     },
     {
       id: "births",
-      label: "Birth certificate for each child",
+      label: "Proof of age for each child",
       ok: c.children.length > 0 && c.children.every((ch) => birthCerts.has(ch.id)),
     },
     {

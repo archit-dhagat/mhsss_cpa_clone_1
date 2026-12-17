@@ -12,6 +12,7 @@ import { toast } from "@/components/ui/toast";
 import { ConfirmAction, postJson } from "@/components/staff/ConfirmAction";
 import { fmtDate } from "@/lib/format";
 import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
+import { AcceptedTip } from "@/components/ui/InfoTip";
 
 interface Doc {
   id: string;
@@ -59,7 +60,10 @@ function DocRow({ doc, canReview }: { doc: Doc; canReview: boolean }) {
       <FileText className="hidden h-5 w-5 shrink-0 text-ink-400 sm:mt-1 sm:block" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-base font-semibold text-foreground">{name}</span>
+          <span className="flex items-center gap-0.5">
+            <span className="text-base font-semibold text-foreground">{name}</span>
+            {meta && <AcceptedTip name={name} accepted={meta.accepted} className="-my-1" />}
+          </span>
           {doc.status === "ACCEPTED" && <Badge tone="success" dot>Accepted</Badge>}
           {doc.status === "REJECTED" && <Badge tone="danger" dot>Returned</Badge>}
           {doc.status === "PENDING" && <Badge tone="warn" dot>To review</Badge>}

@@ -8,10 +8,10 @@
 // have no detail page, and report a concern has its own page.
 
 import { ADOPTION_STAGES, FOSTER_STAGES } from "./adoption-statuses";
-import { requiredDocs } from "./documents";
+import { MEDICAL_FITNESS_ACCEPTED, MEDICAL_FITNESS_LABEL, requiredDocs } from "./documents";
 import { fmtMoney } from "./format";
 import { CONFIG_DEFAULTS, LICENCE_TYPE_LABEL, LICENCE_TYPES, RATIO_DEFAULTS, type LicenceType } from "./guyana";
-import { SUBSIDY_DOC_LABEL, SUBSIDY_RULES, SUBSIDY_STAGES } from "./subsidy";
+import { SUBSIDY_DOC_ACCEPTED, SUBSIDY_DOC_LABEL, SUBSIDY_RULES, SUBSIDY_STAGES } from "./subsidy";
 
 export type ServiceSlug = "childcare-subsidy" | "day-care-licence" | "adoption" | "foster-care";
 
@@ -30,6 +30,10 @@ export type Section = { id: string; title: string; blocks: Block[] };
 
 export type Action = { label: string; href: string };
 
+/** A "What you'll need" item: what it proves, and the documents accepted for it (the "i" tip). */
+export type DocNeed = { label: string; accepted?: string };
+
+
 export interface ServiceDetail {
   slug: ServiceSlug;
   title: string;
@@ -43,7 +47,7 @@ export interface ServiceDetail {
   /** Official criteria not yet supplied: show "To be confirmed by the CPA". */
   eligibilityToConfirm?: boolean;
   steps: string[];
-  documents: string[];
+  documents: DocNeed[];
   primary: Action;
   secondary: Action[];
   /** Shows "Demonstration rules, to be confirmed by the CPA." once on the page. */
@@ -93,11 +97,12 @@ function familySteps(foster: boolean): string[] {
   ];
 }
 
-function familyDocuments(foster: boolean): string[] {
+function familyDocuments(foster: boolean): DocNeed[] {
+  const medical = (who: string): DocNeed => ({ label: `${MEDICAL_FITNESS_LABEL} for ${who}`, accepted: MEDICAL_FITNESS_ACCEPTED });
   return [
-    "Medical certificate (Form B) for each applicant",
-    "Names and contact details of two references",
-    ...(foster ? [] : ["The child's details, as on the birth certificate", "A medical certificate for each child"]),
+    medical("each applicant"),
+    { label: "Names and contact details of two references" },
+    ...(foster ? [] : [{ label: "The child's details, as on the birth certificate" }, medical("each child")]),
   ];
 }
 
@@ -203,7 +208,11 @@ export function getService(slug: ServiceSlug, v: ServiceValues = DEFAULT_SERVICE
           "Upload proof",
           "Check and submit",
         ],
-        documents: [SUBSIDY_DOC_LABEL.PARENT_ID, SUBSIDY_DOC_LABEL.PROOF_OF_WORK, `${SUBSIDY_DOC_LABEL.BIRTH_CERTIFICATE} for each child`],
+        documents: [
+          { label: SUBSIDY_DOC_LABEL.PARENT_ID, accepted: SUBSIDY_DOC_ACCEPTED.PARENT_ID },
+          { label: SUBSIDY_DOC_LABEL.PROOF_OF_WORK, accepted: SUBSIDY_DOC_ACCEPTED.PROOF_OF_WORK },
+          { label: "Proof of age for each child", accepted: SUBSIDY_DOC_ACCEPTED.BIRTH_CERTIFICATE },
+        ],
         // Signed out: the middleware sends this to /login?role=PARENT&next=… .
         primary: { label: "Apply for the subsidy", href: "/parent/subsidy/apply" },
         secondary: [{ label: "My applications", href: "/parent/subsidy" }, CONTACT],
@@ -295,9 +304,10 @@ export function getService(slug: ServiceSlug, v: ServiceValues = DEFAULT_SERVICE
           "Upload documents",
           "Check and submit",
         ],
-        documents: requiredDocs("DAY_CARE").map((d) =>
-          !homeBased.has(d.code) ? `${d.label} (not for home-based care)` : d.label
-        ),
+        documents: requiredDocs("DAY_CARE").map((d) => ({
+          label: !homeBased.has(d.code) ? `${d.label} (not for home-based care)` : d.label,
+          accepted: d.accepted,
+        })),
         primary: { label: "Start an application", href: "/register?as=APPLICANT&next=/applicant/apply" },
         // Signed out: the middleware sends this to sign-in and back.
         secondary: [{ label: "Track my application", href: "/applicant" }, CONTACT],
