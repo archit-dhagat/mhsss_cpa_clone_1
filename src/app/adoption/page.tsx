@@ -1,8 +1,22 @@
 import { telHref } from "@/lib/phone";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ClipboardCheck, HeartHandshake, House, ListChecks, Mail, MapPin, Phone } from "lucide-react";
+import {
+  ArrowRight,
+  Baby,
+  ContactRound,
+  HeartHandshake,
+  House,
+  ListChecks,
+  Mail,
+  MapPin,
+  Phone,
+  Stethoscope,
+  UserRound,
+  UsersRound,
+} from "lucide-react";
 import { SITE_CONTENT, headOffice } from "@/components/brand/site-content";
+import { IconCard } from "@/components/landing/IconCard";
 import { PageIntro } from "@/components/landing/PageIntro";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
 import { CARD_HOVER_GREEN, CARD_HOVER_ORANGE, CARD_TITLE, ICON, ICON_TILE, SECTION, SECTION_BODY, SectionHeading } from "@/components/landing/Section";
@@ -44,34 +58,72 @@ const PATHS = [
 ] as const;
 
 /** Adoption vs foster care: general facts only, plus what the CPA does in each. */
-const COMPARISON: { row: string; adoption: string; foster: string }[] = [
-  { row: "How long", adoption: "Permanent", foster: "Temporary, until the child can return home or another plan is made" },
+const COMPARE = [
   {
-    row: "Legal parent",
-    adoption: "You become the child's legal parent through a court adoption order",
-    foster: "The child remains in the care of the State through the CPA",
+    key: "adoption",
+    label: "Adoption",
+    icon: HeartHandshake,
+    band: "bg-brand-50",
+    tile: "bg-surface text-brand-700 ring-1 ring-inset ring-brand-200",
+    word: "text-brand-700",
+    howLong: "Permanent",
+    qualifier: "Give a child a permanent family.",
+    rows: [
+      { row: "Legal parent", value: "You become the child's legal parent through a court adoption order" },
+      { row: "Birth family", value: "Legal ties with the birth parents end" },
+      { row: "The CPA's role", value: "Assesses you and prepares your case for the Adoption Board and the court" },
+      { row: "Ends with", value: "Adoption order from the court" },
+    ],
   },
-  { row: "Birth family", adoption: "Legal ties with the birth parents end", foster: "Contact with the birth family often continues" },
   {
-    row: "The CPA's role",
-    adoption: "Assesses you and prepares your case for the Adoption Board and the court",
-    foster: "Assesses and approves you, then stays involved while a child is in your care",
+    key: "foster",
+    label: "Foster care",
+    icon: House,
+    band: "bg-gold-50",
+    tile: "bg-surface text-gold-700 ring-1 ring-inset ring-gold-200",
+    word: "text-gold-700",
+    howLong: "Temporary",
+    qualifier: "Until the child can return home or another plan is made.",
+    rows: [
+      { row: "Legal parent", value: "The child remains in the care of the State through the CPA" },
+      { row: "Birth family", value: "Contact with the birth family often continues" },
+      { row: "The CPA's role", value: "Assesses and approves you, then stays involved while a child is in your care" },
+      { row: "Ends with", value: "Approval and registration as a foster carer" },
+    ],
   },
-  { row: "Ends with", adoption: "Adoption order from the court", foster: "Approval and registration as a foster carer" },
-];
+] as const;
 
 /** What the application form asks for (see adoption/apply/AdoptionWizard). */
 const NEEDS = [
-  "Details of each applicant: you, and your spouse or partner if you apply together",
-  "Two references, not related to you",
-  "A medical certificate (Form B) from a doctor for each applicant",
-  "For adoption: each child's details as on the birth certificate, and a medical certificate for each child",
-  "What you know about the child's birth parents, if anything",
-];
+  { icon: UserRound, title: "Applicant details", line: "You, and your spouse or partner if you apply together", adoptionOnly: false },
+  { icon: ContactRound, title: "Two references", line: "Not related to you", adoptionOnly: false },
+  { icon: Stethoscope, title: "Medical certificate", line: "Form B from a doctor, for each applicant", adoptionOnly: false },
+  {
+    icon: Baby,
+    title: "Child's details",
+    line: "As on the birth certificate, with a medical certificate for each child",
+    adoptionOnly: true,
+  },
+  { icon: UsersRound, title: "Birth parents", line: "What you know about the child's birth parents, if anything", adoptionOnly: false },
+] as const;
 
-const COLS = [
-  { key: "adoption", label: "Adoption", dot: "bg-brand-600" },
-  { key: "foster", label: "Foster care", dot: "bg-gold-600" },
+const STEPPERS = [
+  {
+    title: "Adoption",
+    dot: "bg-brand-600",
+    stages: ADOPTION_STAGES,
+    ring: "border-brand-600 text-brand-700",
+    final: "border-brand-700 bg-brand-700 text-white",
+    line: "bg-brand-200",
+  },
+  {
+    title: "Foster care",
+    dot: "bg-gold-600",
+    stages: FOSTER_STAGES,
+    ring: "border-gold-600 text-gold-700",
+    final: "border-gold-600 bg-gold-600 text-[rgb(var(--on-gold))]",
+    line: "bg-gold-200",
+  },
 ] as const;
 
 function ColLabel({ label, dot }: { label: string; dot: string }) {
@@ -83,26 +135,42 @@ function ColLabel({ label, dot }: { label: string; dot: string }) {
   );
 }
 
-function Stepper({ title, dot, stages }: { title: string; dot: string; stages: { id: string; label: string }[] }) {
+/**
+ * One path's stages: vertical on phones and tablets, a horizontal stepper
+ * from lg up. The last stage is the outcome, so its circle is filled.
+ */
+function Stepper({ title, dot, stages, ring, final, line }: (typeof STEPPERS)[number]) {
   const headingId = `stages-${title.toLowerCase().replace(/\s+/g, "-")}`;
+  const last = stages.length - 1;
   return (
-    <section aria-labelledby={headingId} className="card p-6">
-      <h3 id={headingId} className={CARD_TITLE}>
+    <section
+      aria-labelledby={headingId}
+      className="grid grid-cols-1 gap-5 rounded-xl border border-line bg-surface p-6 shadow-xs lg:grid-cols-[9rem_1fr] lg:items-start lg:gap-8 lg:px-8 lg:py-7"
+    >
+      <h3 id={headingId} className={`${CARD_TITLE} lg:pt-1`}>
         <ColLabel label={title} dot={dot} />
       </h3>
-      <ol className="mt-4 flex flex-col">
+      <ol className="flex flex-col lg:flex-row">
         {stages.map((s, i) => (
-          <li key={s.id} className="relative flex items-center gap-3 pb-4 last:pb-0">
-            {i < stages.length - 1 && (
-              <span aria-hidden="true" className="absolute left-4 top-8 h-[calc(100%-2rem)] w-px -translate-x-1/2 bg-line" />
+          <li
+            key={s.id}
+            className="relative flex items-center gap-4 pb-5 last:pb-0 lg:flex-1 lg:flex-col lg:items-center lg:gap-3 lg:pb-0 lg:text-center"
+          >
+            {i < last && (
+              <span
+                aria-hidden="true"
+                className={`absolute left-[1.125rem] top-9 h-[calc(100%-2.25rem)] w-0.5 -translate-x-1/2 lg:left-1/2 lg:top-[1.125rem] lg:h-0.5 lg:w-full lg:translate-x-0 lg:-translate-y-1/2 ${line}`}
+              />
             )}
             <span
               aria-hidden="true"
-              className="tabular relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-semibold text-foreground ring-1 ring-inset ring-line"
+              className={`tabular relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 text-base font-semibold ${
+                i === last ? final : `bg-surface ${ring}`
+              }`}
             >
               {i + 1}
             </span>
-            <span className="text-base text-foreground">
+            <span className={`text-base text-balance lg:max-w-[9rem] ${i === last ? "font-semibold text-foreground" : "text-foreground"}`}>
               <span className="sr-only">Stage {i + 1}: </span>
               {s.label}
             </span>
@@ -169,71 +237,51 @@ export default function AdoptionPage() {
           </Link>
         </section>
 
-        {/* Adoption or foster care: the differences */}
+        {/* Adoption or foster care: the differences. Rows line up across the two cards (subgrid). */}
         <section aria-labelledby="compare-heading" className="bg-surface">
           <div className={SECTION}>
             <SectionHeading id="compare-heading" title="Adoption or foster care?" />
-
-            {/* Desktop: table with row headers */}
-            <div className={`${SECTION_BODY} hidden overflow-hidden rounded-xl border border-line bg-background lg:block`}>
-              <table className="w-full table-fixed text-left">
-                <caption className="sr-only">Differences between adoption and foster care</caption>
-                <colgroup>
-                  <col className="w-1/5" />
-                  <col />
-                  <col />
-                </colgroup>
-                <thead>
-                  <tr className="border-b border-line">
-                    <td className="px-6 py-4" />
-                    {COLS.map((c) => (
-                      <th key={c.key} scope="col" className="px-6 py-4 text-lg font-semibold text-foreground">
-                        <ColLabel label={c.label} dot={c.dot} />
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {COMPARISON.map((r) => (
-                    <tr key={r.row} className="border-b border-line last:border-b-0">
-                      <th scope="row" className="px-6 py-4 align-top text-base font-semibold text-foreground">
-                        {r.row}
-                      </th>
-                      <td className="px-6 py-4 align-top text-base text-foreground">{r.adoption}</td>
-                      <td className="px-6 py-4 align-top text-base text-foreground">{r.foster}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Phones and tablets: one card per difference */}
-            <ul className={`${SECTION_BODY} grid grid-cols-1 gap-4 md:grid-cols-2 lg:hidden`}>
-              {COMPARISON.map((r) => (
-                <li key={r.row} className="rounded-xl border border-line bg-background p-5">
-                  <h3 className={CARD_TITLE}>{r.row}</h3>
-                  <dl className="mt-3 flex flex-col gap-3">
-                    {COLS.map((c) => (
-                      <div key={c.key}>
-                        <dt className="text-sm font-semibold text-muted">
-                          <ColLabel label={c.label} dot={c.dot} />
-                        </dt>
-                        <dd className="mt-0.5 pl-[1.125rem] text-base text-foreground">{r[c.key]}</dd>
+            <div className={`${SECTION_BODY} grid grid-cols-1 gap-x-6 gap-y-6 md:grid-cols-2 md:gap-y-0`}>
+              {COMPARE.map(({ key, label, icon: Icon, band, tile, word, howLong, qualifier, rows }) => (
+                <article
+                  key={key}
+                  aria-labelledby={`compare-${key}`}
+                  className="row-span-5 grid grid-rows-subgrid gap-0 overflow-hidden rounded-xl border border-line bg-surface shadow-sm"
+                >
+                  <header className={`border-b border-line px-6 py-6 lg:px-8 ${band}`}>
+                    <div className="flex items-center gap-3">
+                      <span aria-hidden="true" className={`${ICON_TILE} ${tile}`}>
+                        <Icon className={ICON} />
+                      </span>
+                      <h3 id={`compare-${key}`} className="text-xl font-semibold text-foreground">
+                        {label}
+                      </h3>
+                    </div>
+                    <p className="mt-6 text-sm font-semibold uppercase tracking-wide text-muted">How long</p>
+                    <p className={`mt-1 text-display-sm font-semibold ${word}`}>{howLong}</p>
+                    <p className="mt-2 max-w-md text-base text-muted">{qualifier}</p>
+                  </header>
+                  <dl className="row-span-4 grid grid-rows-subgrid">
+                    {rows.map((r) => (
+                      <div key={r.row} className="border-b border-line px-6 py-5 last:border-b-0 lg:px-8">
+                        <dt className="text-sm font-semibold text-muted">{r.row}</dt>
+                        <dd className="mt-1 text-base text-foreground">{r.value}</dd>
                       </div>
                     ))}
                   </dl>
-                </li>
+                </article>
               ))}
-            </ul>
+            </div>
           </div>
         </section>
 
         {/* What happens after you apply: the tracker's stages */}
         <section aria-labelledby="stages-heading" className={SECTION}>
           <SectionHeading id="stages-heading" title="What happens after you apply" />
-          <div className={`${SECTION_BODY} grid grid-cols-1 gap-6 md:grid-cols-2`}>
-            <Stepper title="Adoption" dot="bg-brand-600" stages={ADOPTION_STAGES} />
-            <Stepper title="Foster care" dot="bg-gold-600" stages={FOSTER_STAGES} />
+          <div className={`${SECTION_BODY} flex flex-col gap-6`}>
+            {STEPPERS.map((s) => (
+              <Stepper key={s.title} {...s} />
+            ))}
           </div>
           <p className="mt-4 text-base text-muted">These are the stages you&rsquo;ll see when you track your application.</p>
 
@@ -261,23 +309,24 @@ export default function AdoptionPage() {
         {/* What you'll need: what the application form asks for */}
         <section aria-labelledby="needs-heading" className="bg-surface">
           <div className={SECTION}>
-            <SectionHeading id="needs-heading" title="What you&rsquo;ll need" />
-            <div className={`${SECTION_BODY} flex max-w-3xl items-start gap-4 rounded-xl border border-line bg-background p-5 shadow-xs`}>
-              <span aria-hidden="true" className={`${ICON_TILE} bg-brand-50 text-brand-700`}>
-                <ClipboardCheck className={ICON} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <h3 className={CARD_TITLE}>For your application</h3>
-                <ul className="mt-3 flex flex-col gap-2">
-                  {NEEDS.map((n) => (
-                    <li key={n} className="flex items-start gap-2 text-base text-foreground">
-                      <span aria-hidden="true" className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-600" />
-                      {n}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+            <SectionHeading id="needs-heading" title="What you&rsquo;ll need" lead="The application form asks for these details." />
+            <ul className={`${SECTION_BODY} grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6`}>
+              {NEEDS.map(({ icon, title, line, adoptionOnly }) => (
+                <IconCard
+                  key={title}
+                  icon={icon}
+                  tint="green"
+                  className="items-start shadow-sm"
+                  title={
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      {title}
+                      {adoptionOnly && <span className="badge-brand">Adoption only</span>}
+                    </span>
+                  }
+                  line={line}
+                />
+              ))}
+            </ul>
           </div>
         </section>
 
