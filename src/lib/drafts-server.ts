@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { fmtDateTime } from "@/lib/format";
 import { DRAFT_KIND_INFO, draftKey, type DraftKind, type DraftSummary } from "@/lib/drafts";
 
 /** The signed-in user's draft of this kind as a dashboard summary (no answers), or null. */
@@ -16,5 +17,6 @@ export async function getDraftSummary(userId: string, kind: DraftKind): Promise<
     label: info.label,
     href: info.href,
     updatedAt: d.updatedAt.toISOString(),
+    savedLabel: fmtDateTime(d.updatedAt),
   };
 }

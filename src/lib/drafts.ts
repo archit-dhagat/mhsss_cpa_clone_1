@@ -94,4 +94,6 @@ export interface DraftSummary {
   label: string;
   href: string;
   updatedAt: string;
+  /** Saved time formatted on the server, like the rest of the page (avoids a hydration mismatch). */
+  savedLabel: string;
 }

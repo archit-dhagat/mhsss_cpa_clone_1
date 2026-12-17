@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, FilePen, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { fmtDateTime } from "@/lib/format";
 import type { DraftSummary } from "@/lib/drafts";
 import { DeleteDraftDialog } from "./DraftControls";
 
@@ -44,7 +43,7 @@ export function DraftCard({ draft }: { draft: DraftSummary }) {
             Continue your draft
           </h2>
           <p className="text-base text-muted">
-            {draft.label} · Step {draft.step + 1} of {draft.steps} · Saved {fmtDateTime(draft.updatedAt)}
+            {draft.label} · Step {draft.step + 1} of {draft.steps} · Saved {draft.savedLabel}
           </p>
           {error && (
             <p role="alert" className="mt-1 text-sm font-medium text-danger-700">
