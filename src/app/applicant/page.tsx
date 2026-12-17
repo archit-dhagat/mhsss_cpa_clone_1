@@ -35,16 +35,18 @@ export default async function ApplicantDashboard() {
     <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <h1 className="text-display-sm">Welcome, {session.name.split(" ")[0]}</h1>
-        <Link href="/applicant/apply" className="btn-primary h-12 w-full sm:w-auto">
-          <FilePlus className="h-5 w-5" aria-hidden="true" />
-          Apply for a licence
-        </Link>
+        {applications.length > 0 && !draft && (
+          <Link href="/applicant/apply" className="btn-primary h-12 w-full sm:w-auto">
+            <FilePlus className="h-5 w-5" aria-hidden="true" />
+            Apply for a licence
+          </Link>
+        )}
       </div>
 
       {draft && <DraftCard draft={draft} />}
 
       {applications.length === 0 ? (
-        <EmptyState
+        !draft && <EmptyState
           icon={<FileText />}
           title="No applications yet"
           info="Apply for a licence to run a day care, night care or home-based care service. You can save a draft and finish later."

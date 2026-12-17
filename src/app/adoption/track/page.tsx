@@ -50,16 +50,18 @@ export default async function AdoptionTrackPage() {
     <div className="mx-auto w-full max-w-4xl space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <h1 className="text-display-sm">My applications</h1>
-        <Link href="/adoption/apply" className="btn-primary w-full sm:w-auto">
-          <FilePlus className="h-5 w-5" aria-hidden="true" />
-          New application
-        </Link>
+        {apps.length > 0 && !draft && (
+          <Link href="/adoption/apply" className="btn-primary w-full sm:w-auto">
+            <FilePlus className="h-5 w-5" aria-hidden="true" />
+            New application
+          </Link>
+        )}
       </div>
 
       {draft && <DraftCard draft={draft} />}
 
       {apps.length === 0 ? (
-        <EmptyState
+        !draft && <EmptyState
           icon={<HeartHandshake />}
           title="No applications yet"
           action={
