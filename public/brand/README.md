@@ -33,5 +33,6 @@ is one (fonts are set in `src/app/layout.tsx`).
 - `logo.png`: CPA logo, cropped from `CPA_logo.jpg`.
 - `ministry-logo.png`: MHSSS seal from `mhsss_logo.jpg`, shown left of the CPA logo (hidden on phones).
 - `favicon.png`: CPA logo, 128 px square.
+- `ksquare-logo.png`: Ksquare horizontal logo (blue), used only on the demo sample PDF (`public/samples/`).
 
 Both are JPEG-derived with a white background, so on the green masthead they sit on a white plate. Transparent PNG or SVG versions would look sharper.

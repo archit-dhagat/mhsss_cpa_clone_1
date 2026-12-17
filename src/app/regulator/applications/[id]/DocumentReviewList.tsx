@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { ConfirmAction, postJson } from "@/components/staff/ConfirmAction";
 import { fmtDate } from "@/lib/format";
+import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
 
 interface Doc {
   id: string;
@@ -70,8 +71,10 @@ function DocRow({ doc, canReview }: { doc: Doc; canReview: boolean }) {
           <p className="mt-2 rounded-md border border-line bg-ink-50 px-3 py-2 text-[0.9375rem] text-ink-700">{doc.reviewerNote}</p>
         )}
       </div>
-      {canReview && (
-        <div className="flex shrink-0 gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <ViewDocumentButton name={name} />
+        {canReview && (
+          <>
           {doc.status !== "ACCEPTED" && (
             <Button variant="secondary" size="sm" onClick={accept} loading={busy} aria-label={`Accept ${name}`}>
               <Check className="text-success-700" aria-hidden="true" /> Accept
@@ -98,8 +101,9 @@ function DocRow({ doc, canReview }: { doc: Doc; canReview: boolean }) {
               </div>
             </ConfirmAction>
           )}
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </li>
   );
 }

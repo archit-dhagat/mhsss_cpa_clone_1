@@ -1,6 +1,7 @@
 import { Baby, Building2, FileText, Paperclip, UserRound } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { regionLabel } from "@/lib/guyana";
+import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
 import { ageLabel, isDocKind, SUBSIDY_DOC_LABEL } from "@/lib/subsidy";
 import type { ScopedCase } from "@/lib/subsidy-server";
 import { Card, CardContent } from "@/components/ui/card";
@@ -90,9 +91,12 @@ export function DocumentsSection({ c }: { c: ScopedCase }) {
                 {isDocKind(d.kind) ? SUBSIDY_DOC_LABEL[d.kind] : d.kind}
                 {d.childId && childName.get(d.childId) ? `: ${childName.get(d.childId)}` : ""}
               </span>
-              <span className="flex min-w-0 items-center gap-1.5 text-[0.9375rem] text-ink-700">
-                <Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="truncate">{d.fileName}</span>
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="flex min-w-0 items-center gap-1.5 text-[0.9375rem] text-ink-700">
+                  <Paperclip className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{d.fileName}</span>
+                </span>
+                <ViewDocumentButton name={d.fileName} />
               </span>
             </li>
           ))}

@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
 import { Button } from "@/components/ui/button";
 import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -772,10 +773,13 @@ export function AdoptionWizard({
                         {m?.fileName && <p className="truncate font-mono text-sm text-ink-700">{m.fileName}</p>}
                       </div>
                       {m?.fileName ? (
-                        <Button variant="ghost" className="text-brand-700" onClick={() => setMedical(s.key, "fileName", "")} aria-label={`Remove file: ${s.label}`}>
-                          <X aria-hidden="true" />
-                          Remove
-                        </Button>
+                        <div className="flex items-center gap-2">
+                          <ViewDocumentButton name={`${s.label}: ${m.fileName}`} size="md" />
+                          <Button variant="ghost" className="text-brand-700" onClick={() => setMedical(s.key, "fileName", "")} aria-label={`Remove file: ${s.label}`}>
+                            <X aria-hidden="true" />
+                            Remove
+                          </Button>
+                        </div>
                       ) : (
                         <label
                           htmlFor={fid}

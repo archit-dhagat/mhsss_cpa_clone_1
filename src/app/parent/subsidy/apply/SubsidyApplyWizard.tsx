@@ -18,6 +18,7 @@ import { cn } from "@/lib/cn";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { childAgeOk, SUBSIDY_DOC_LABEL, SUBSIDY_RULES } from "@/lib/subsidy";
 import { phoneError } from "@/lib/phone";
+import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
@@ -557,6 +558,8 @@ function FilePick({
           )
         )}
       </div>
+      <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+      {value && <ViewDocumentButton name={`${label}: ${value}`} size="md" />}
       <label
         htmlFor={id}
         className="btn-outline w-full cursor-pointer focus-within:ring-2 focus-within:ring-[rgb(var(--ring))] sm:w-auto"
@@ -576,6 +579,7 @@ function FilePick({
           }}
         />
       </label>
+      </div>
     </div>
   );
 }

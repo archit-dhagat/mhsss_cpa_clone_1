@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, Upload, FileText, AlertCircle, Trash2 } from "lucide-react";
 import { DOC_GROUPS, DOCUMENT_KINDS, requiredDocs, type LicenseType } from "@/lib/documents";
 import { GenericBadge } from "./StatusBadge";
+import { ViewDocumentButton } from "./ui/ViewDocumentButton";
 
 interface UploadedDoc {
   id: string;
@@ -96,6 +97,11 @@ export function DocumentChecklist({
                                     {u.fileName}
                                   </span>
                                   <DocReviewBadge status={u.status} />
+                                  <ViewDocumentButton
+                                    name={`${doc.label}: ${u.fileName}`}
+                                    variant="ghost"
+                                    className="min-h-0 h-7 px-2 text-sm text-brand-700"
+                                  />
                                   {!readOnly && (
                                     <DeleteBtn
                                       docId={u.id}

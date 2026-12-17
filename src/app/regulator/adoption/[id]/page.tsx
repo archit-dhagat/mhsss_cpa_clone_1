@@ -28,6 +28,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CaseStatusBadge, CaseTypeBadge, Facts } from "../_ui";
 import { CaseActions } from "./CaseActions";
 import { NoteForm } from "./NoteForm";
+import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
 
 export const dynamic = "force-dynamic";
 
@@ -317,6 +318,7 @@ export default async function AdoptionCaseFile({ params }: { params: { id: strin
                           <p className="text-base text-muted">{m.doctorName} · examined {fmtDate(m.examinedOn)}</p>
                           <p className="truncate font-mono text-sm text-ink-700">{m.fileName}</p>
                         </div>
+                        <ViewDocumentButton name={m.fileName} className="self-center" />
                       </li>
                     ))}
                   </ul>

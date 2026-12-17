@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
 import { Button } from "@/components/ui/button";
 import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -576,12 +577,15 @@ function DocRow({
         </div>
       </div>
       {file ? (
-        !locked && (
-          <Button variant="ghost" onClick={onClear} className="ml-auto text-brand-700" aria-label={`Remove ${label}`}>
-            <X aria-hidden="true" />
-            Remove
-          </Button>
-        )
+        <div className="ml-auto flex items-center gap-2">
+          <ViewDocumentButton name={`${label}: ${file.fileName}`} size="md" />
+          {!locked && (
+            <Button variant="ghost" onClick={onClear} className="text-brand-700" aria-label={`Remove ${label}`}>
+              <X aria-hidden="true" />
+              Remove
+            </Button>
+          )}
+        </div>
       ) : (
         <label
           htmlFor={inputId}
