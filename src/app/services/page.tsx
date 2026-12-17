@@ -278,7 +278,6 @@ export default async function ServicesPage() {
   const values = await liveValues();
   const svc = (slug: ServiceSlug) => getService(slug, values);
   const bands: { id: string; title: string; body: React.ReactNode }[] = [
-    { id: "protection", title: "Child protection", body: <ReportCard /> },
     {
       id: "childcare",
       title: "Childcare",
@@ -357,6 +356,7 @@ export default async function ServicesPage() {
         </ul>
       ),
     },
+    { id: "protection", title: "Child protection", body: <ReportCard /> },
   ];
 
   return (
