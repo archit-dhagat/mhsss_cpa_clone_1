@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   BadgeCheck,
+  BookOpen,
   Building2,
   Flag,
   HandCoins,
@@ -105,6 +106,13 @@ const SERVICES: LinkCard[] = [
     tint: "green",
     hover: CARD_HOVER_GREEN,
     title: "Licence a day care centre",
+  },
+  {
+    href: "/articles",
+    icon: BookOpen,
+    tint: "green",
+    hover: CARD_HOVER_GREEN,
+    title: "Advice and articles",
   },
   {
     href: "/public/report-concern",
