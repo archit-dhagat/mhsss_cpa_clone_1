@@ -113,12 +113,12 @@ export default function ContactPage() {
                       <ul
                         className={
                           wide
-                            ? "mt-4 grid grid-cols-1 gap-x-8 border-t border-line xl:grid-cols-3"
+                            ? "mt-4 grid grid-cols-1 border-t border-line xl:grid-cols-3"
                             : "mt-4 divide-y divide-line border-t border-line"
                         }
                       >
                         {offices.map((office) => (
-                          <li key={office.name} className={wide ? "border-b border-line py-3 last:border-b-0 last:pb-0 xl:[&:nth-last-child(-n+3)]:border-b-0 xl:[&:nth-last-child(-n+3)]:pb-0" : "py-3 last:pb-0"}>
+                          <li key={office.name} className={wide ? "border-b border-line py-3 xl:pr-8 last:border-b-0 last:pb-0 xl:[&:nth-last-child(-n+3)]:border-b-0 xl:[&:nth-last-child(-n+3)]:pb-0" : "py-3 last:pb-0"}>
                             <OfficeDetails office={office} siblings={offices} headingLevel="h4" />
                           </li>
                         ))}
