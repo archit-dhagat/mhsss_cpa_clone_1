@@ -245,7 +245,7 @@ export function getService(slug: ServiceSlug, v: ServiceValues = DEFAULT_SERVICE
                   {
                     label: "Provisional licence",
                     value: `Up to ${CONFIG_DEFAULTS.LICENCE.PROVISIONAL_MAX_MONTHS} months`,
-                    line: "While you put right what the assessment found.",
+                    line: "Given while you fix problems found at your assessment.",
                   },
                 ],
               },
