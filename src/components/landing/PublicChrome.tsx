@@ -21,7 +21,7 @@ const ACCOUNT_LINK = { href: "/register", label: "Create account" };
 /** Agency pages: an "About" menu in the wide header, a group in the small-screen menu and footer. */
 export const AGENCY_LINKS = [
   { href: "/about", label: "About us" },
-  { href: "/news", label: "News" },
+  { href: "/articles", label: "Articles" },
   { href: "/media", label: "Media" },
   { href: "/contact", label: "Contact us" },
 ];

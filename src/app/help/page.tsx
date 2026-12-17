@@ -8,6 +8,7 @@ import { PageIntro } from "@/components/landing/PageIntro";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
 import { CONTAINER, SECTION_Y } from "@/components/landing/Section";
 import { PROVIDER_NAV } from "@/app/applicant/nav";
+import { RelatedArticles } from "@/components/articles/RelatedArticles";
 
 export const metadata: Metadata = { title: "Help" };
 
@@ -42,7 +43,7 @@ const FAQ: Faq[] = [
         </Link>
         , that the premises are clean and safe, that staff are trained, and that there are enough staff for the number
         of children.{" "}
-        <Link href="/childcare/safe-day-care" className="font-medium text-brand-700 underline underline-offset-4">
+        <Link href="/articles/safe-day-care-checklist" className="font-medium text-brand-700 underline underline-offset-4">
           See the checklist
         </Link>
         .
@@ -122,6 +123,7 @@ export default async function HelpPage() {
             </h2>
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
               <div className="lg:col-span-2">{faqList(FAQ.filter((f) => f.provider))}</div>
+              <div className="flex flex-col gap-4">
               <div className="card card-body flex flex-col gap-3">
                 <div className="flex items-center gap-3">
                   <span
@@ -139,6 +141,8 @@ export default async function HelpPage() {
                 >
                   Learn more <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
+              </div>
+              <RelatedArticles topics={["provider", "licence"]} />
               </div>
             </div>
           </section>

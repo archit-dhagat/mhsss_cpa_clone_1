@@ -68,8 +68,6 @@ export interface SiteContent {
       whatsapp: string;
     };
   };
-  /** News list. Items with `sample: true` show a "Sample" badge until the CPA replaces them. */
-  news: NewsItem[];
   /** Media page. */
   media: {
     /** Published press releases. Empty: "To be confirmed by the CPA". */
@@ -111,21 +109,6 @@ export interface Office {
 }
 
 const HEAD_OFFICE_STREET = "357 Lamaha & East Streets, Georgetown";
-
-export interface NewsItem {
-  slug: string;
-  title: string;
-  /** One-line summary for the list. */
-  summary: string;
-  /** Body paragraphs for the detail page. */
-  body: string[];
-  /** Date as the CPA wants it shown. null: no date is shown. Never invent one. */
-  dateLabel: string | null;
-  /** true: placeholder written for the demonstration; shows a "Sample" badge. */
-  sample: boolean;
-  /** Optional link to the portal area the item is about. */
-  link?: { href: string; label: string };
-}
 
 export const SITE_CONTENT: SiteContent = {
   minister: {
@@ -297,44 +280,6 @@ export const SITE_CONTENT: SiteContent = {
     },
     hotlines: { mhsss: "914", cpa: "227-0979", police: "911", whatsapp: "+592 640-1011" },
   },
-  // SAMPLE items written for the demonstration. They describe only what this
-  // portal does. Replace them with the CPA's own news and set sample: false.
-  news: [
-    {
-      slug: "licence-applications-online",
-      title: "Day care licence applications are online",
-      summary: "Providers can apply for a licence through the Childcare Portal.",
-      body: [
-        "Day care centres, night care centres and home-based services can create a provider account and apply for a licence online.",
-        "You can save a draft and finish later. The application lists the documents for your type of care, and your dashboard shows each stage after you submit.",
-      ],
-      dateLabel: null,
-      sample: true,
-      link: { href: "/register?as=APPLICANT", label: "Create a provider account" },
-    },
-    {
-      slug: "childcare-subsidy-online",
-      title: "Apply for the childcare subsidy online",
-      summary: "Working parents can apply for the childcare subsidy through the portal.",
-      body: [
-        "Parents can create an account, apply for the childcare subsidy and see how their application is going.",
-      ],
-      dateLabel: null,
-      sample: true,
-      link: { href: "/register?as=PARENT", label: "Create a parent account" },
-    },
-    {
-      slug: "find-a-licensed-centre",
-      title: "Find a licensed day care near you",
-      summary: "Search the public list of licensed centres by name, town or region.",
-      body: [
-        "The public directory lists licensed centres. Search by centre name, town or village, or choose a region.",
-      ],
-      dateLabel: null,
-      sample: true,
-      link: { href: "/search", label: "Find a day care" },
-    },
-  ],
   media: {
     pressReleases: [], // to be supplied by the CPA
     enquiries: { phone: null, email: null }, // to be supplied by the CPA
@@ -369,10 +314,6 @@ export function regionOffices(regionId: string, content: SiteContent = SITE_CONT
   if (regionId !== "R4") return offices;
   const head = headOffice(content);
   return [{ name: "Head office", address: HEAD_OFFICE_STREET, phones: head.phones.length ? [{ numbers: head.phones }] : [] }, ...offices];
-}
-
-export function findNewsItem(slug: string, content: SiteContent = SITE_CONTENT): NewsItem | undefined {
-  return content.news.find((n) => n.slug === slug);
 }
 
 /** Caption for the Office of the President slide: the approved caption, else the name, else nothing. */

@@ -219,7 +219,7 @@ const TOOLS: Tool[] = [
     icon: ClipboardCheck,
     title: "What to look for in a safe day care",
     line: "A checklist for your visit.",
-    href: "/childcare/safe-day-care",
+    href: "/articles/safe-day-care-checklist",
   },
   { icon: ClipboardCheck, title: "Track my application", line: "See where your application is.", href: "/adoption/track" },
 ];

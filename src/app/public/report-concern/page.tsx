@@ -17,6 +17,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { IconCard, TINT } from "@/components/landing/IconCard";
 import { telHref, whatsAppHref } from "@/lib/phone";
 import { getLicensedCentre } from "@/lib/search";
+import { RelatedArticles } from "@/components/articles/RelatedArticles";
 import { ReportConcernForm } from "./ReportConcernForm";
 
 export const metadata: Metadata = { title: "Report a concern" };
@@ -238,6 +239,7 @@ export default async function ReportConcernPage({ searchParams }: { searchParams
                 </ul>
               </div>
             </div>
+            <RelatedArticles topics={["report"]} className="mt-4 bg-background lg:w-[calc(50%-0.5rem)]" />
           </div>
         </section>
       </main>

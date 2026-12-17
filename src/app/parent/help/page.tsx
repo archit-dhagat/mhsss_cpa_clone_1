@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { fmtMoney } from "@/lib/format";
 import { HelpContact } from "@/components/help/HelpContact";
+import { RelatedArticles } from "@/components/articles/RelatedArticles";
 import { getSubsidyTerms } from "@/lib/subsidy-server";
 
 const ICON_TILE = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full";
@@ -45,7 +46,7 @@ export default async function ParentHelpPage() {
   const dayCare = [
     { href: "/search", label: "Find a licensed centre", icon: <Search className="h-5 w-5" /> },
     {
-      href: "/childcare/safe-day-care",
+      href: "/articles/safe-day-care-checklist",
       label: "What to look for in a safe day care",
       icon: <ClipboardCheck className="h-5 w-5" />,
     },
@@ -104,6 +105,8 @@ export default async function ParentHelpPage() {
           ))}
         </ul>
       </section>
+
+      <RelatedArticles topics={["parenting", "search"]} title="Articles for parents" />
     </div>
   );
 }

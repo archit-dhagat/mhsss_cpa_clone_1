@@ -115,8 +115,8 @@ export default function AboutPage() {
             <Link href="/contact" className="btn-primary h-12">
               Contact us
             </Link>
-            <Link href="/news" className="btn-outline h-12">
-              News
+            <Link href="/articles" className="btn-outline h-12">
+              Articles
             </Link>
           </div>
         </section>

@@ -7,7 +7,9 @@ import { SECTION } from "@/components/landing/Section";
 import { ToBeConfirmed } from "@/components/landing/ToBeConfirmed";
 import { cn } from "@/lib/cn";
 import { AcceptedTip } from "@/components/ui/InfoTip";
-import type { Block, Section, ServiceDetail } from "@/lib/services";
+import type { Block, Section, ServiceDetail, ServiceSlug } from "@/lib/services";
+import { RelatedArticles } from "@/components/articles/RelatedArticles";
+import type { ArticleTopic } from "@/content/articles";
 import { StickyAside } from "./StickyAside";
 
 /*
@@ -151,6 +153,13 @@ function BlockView({ block }: { block: Block }) {
       );
   }
 }
+
+/** Article topics shown as "Read more" under a service, if any. */
+const SERVICE_TOPICS: Partial<Record<ServiceSlug, ArticleTopic[]>> = {
+  adoption: ["adoption"],
+  "foster-care": ["foster"],
+  "day-care-licence": ["licence", "provider"],
+};
 
 function ContentSection({ section, className }: { section: Section; className?: string }) {
   const id = `${section.id}-heading`;
@@ -311,6 +320,7 @@ export function ServicePage({ service }: { service: ServiceDetail }) {
               <ContentSection key={s.id} section={s} />
             ))}
             {service.illustrative && <p className="text-sm text-muted">Demonstration rules, to be confirmed by the CPA.</p>}
+            {SERVICE_TOPICS[service.slug] && <RelatedArticles topics={SERVICE_TOPICS[service.slug]!} />}
           </div>
         </div>
       </main>

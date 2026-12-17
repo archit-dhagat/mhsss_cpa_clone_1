@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   BadgeCheck,
   Building2,
-  ClipboardCheck,
   Flag,
   HandCoins,
   HeartHandshake,
@@ -85,13 +84,6 @@ const SERVICES: LinkCard[] = [
     tint: "orange",
     hover: CARD_HOVER_ORANGE,
     title: "Childcare subsidy",
-  },
-  {
-    href: "/childcare/safe-day-care",
-    icon: ClipboardCheck,
-    tint: "green",
-    hover: CARD_HOVER_GREEN,
-    title: "What to look for in a safe day care",
   },
   {
     href: "/services/adoption",

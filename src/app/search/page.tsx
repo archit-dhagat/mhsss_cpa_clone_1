@@ -5,6 +5,7 @@ import { PageIntro } from "@/components/landing/PageIntro";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
 import { RegionOffices } from "@/components/landing/RegionOffices";
 import { CARD_TITLE, CONTAINER, SECTION, SECTION_TITLE } from "@/components/landing/Section";
+import { RelatedArticles } from "@/components/articles/RelatedArticles";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LICENCE_TYPES, isLicenceType, parseRegion } from "@/lib/guyana";
@@ -142,6 +143,7 @@ export default async function PublicSearch({
               ))}
             </ul>
           )}
+          <RelatedArticles topics={["search"]} className="mt-12 max-w-2xl" />
         </section>
       </main>
 
