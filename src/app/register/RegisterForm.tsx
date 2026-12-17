@@ -136,7 +136,7 @@ export function RegisterForm() {
         label="Password"
         htmlFor="register-password"
         required
-        info={`Use at least ${MIN_PASSWORD} characters. A short sentence you can remember works well.`}
+        info={`Use at least ${MIN_PASSWORD} characters.`}
         error={passwordError}
       >
         <Input
