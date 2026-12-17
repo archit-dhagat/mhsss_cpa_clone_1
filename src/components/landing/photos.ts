@@ -84,11 +84,14 @@ export const MINISTER_PHOTOS: PhotoSource[] = [
 ];
 
 /**
- * Hero slideshow: full-bleed behind the agency card (about 600 pixels tall on
- * a wide screen, 280 on a phone), so every crop is wide and short. The card
- * covers the left of the photograph on wide screens: focal points keep faces
- * right of centre where they can. The first slide is the default.
+ * Landing hero: one static photograph in its own column beside the agency
+ * card (never under it). Faces fill the top half of the frame from edge to
+ * edge; the focal point keeps the girl in the denim hat (right) in frame
+ * when the column is narrow.
  */
+export const HERO_PHOTO: PhotoSource = { ...PHOTOS.seatedTogether, position: "72% 30%" };
+
+/** Example slides for the /design gallery's slideshow component. */
 export const HERO_SLIDES: PhotoSource[] = [
   { ...MINISTER_PHOTOS[1], position: "55% 30%" },
   { ...PHOTOS.celebration, position: "68% 35%" },
@@ -97,3 +100,16 @@ export const HERO_SLIDES: PhotoSource[] = [
   { ...PHOTOS.classroomTable, position: "50% 35%" },
   { ...PHOTOS.staffWalking, position: "100% 50%" },
 ];
+
+/**
+ * Media page gallery: every MHSSS photograph supplied so far, each with a
+ * one-line description shown under the enlarged photograph.
+ * PLACEHOLDER: the captions are lorem ipsum; the CPA will replace each with
+ * real context for the photograph (event, place, date). Never name a person
+ * here without the CPA's approval.
+ */
+const LOREM_CAPTION = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor.";
+export const GALLERY_PHOTOS: PhotoSource[] = [...Object.values(PHOTOS), ...MINISTER_PHOTOS].map((photo) => ({
+  ...photo,
+  caption: LOREM_CAPTION,
+}));

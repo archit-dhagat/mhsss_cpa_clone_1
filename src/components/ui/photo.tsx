@@ -7,7 +7,7 @@ export interface PhotoSource {
   alt: string;
   /** CSS object-position focal point, e.g. "60% 30%". */
   position?: string;
-  /** Optional caption (slideshow only). Comes from client-supplied content, never invented. */
+  /** Optional caption (slideshow, Media gallery). Comes from client-supplied content, never invented. */
   caption?: string;
 }
 

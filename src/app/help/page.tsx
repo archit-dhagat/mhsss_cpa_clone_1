@@ -3,7 +3,9 @@ import Link from "next/link";
 import { ChevronDown, FilePlus, Search } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { AppShell } from "@/components/AppShell";
+import { PageIntro } from "@/components/landing/PageIntro";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
+import { CONTAINER, SECTION_Y } from "@/components/landing/Section";
 import { PROVIDER_NAV } from "@/app/applicant/nav";
 
 export const metadata: Metadata = { title: "Help" };
@@ -12,7 +14,7 @@ export const metadata: Metadata = { title: "Help" };
  * Short FAQ. Answers describe only how this portal works; no official
  * timelines, fees, phone numbers or legal steps are stated here.
  */
-const FAQ: { q: string; a: React.ReactNode }[] = [
+const FAQ: { id?: string; q: string; a: React.ReactNode }[] = [
   {
     q: "How do I find a licensed day care?",
     a: (
@@ -22,6 +24,21 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
           Find a day care
         </Link>
         . Search by centre name, town or village, or choose a region.
+      </>
+    ),
+  },
+  {
+    id: "choosing-a-day-care",
+    q: "What should I look for in a day care?",
+    a: (
+      <>
+        General guidance only, not the agency&rsquo;s official standards: check that the centre&rsquo;s licence is on
+        display and that it is listed in{" "}
+        <Link href="/search" className="font-medium text-brand-700 underline underline-offset-4">
+          Find a day care
+        </Link>
+        , that the premises are clean and safe, that staff are trained, and that there are enough staff for the number
+        of children.
       </>
     ),
   },
@@ -51,12 +68,12 @@ export default async function HelpPage() {
   const session = await getSession();
   const isProvider = session?.role === "APPLICANT";
 
-  const body = (
-    <div className="mx-auto w-full max-w-3xl">
-      <h1 className="text-display-sm">Help</h1>
-      <ul className="mt-6 space-y-3">
-        {FAQ.map(({ q, a }) => (
-          <li key={q}>
+  const body = (showTitle: boolean) => (
+    <div className="w-full max-w-3xl">
+      {showTitle && <h1 className="mb-6 text-display-sm">Help</h1>}
+      <ul className="space-y-3">
+        {FAQ.map(({ id, q, a }) => (
+          <li key={q} id={id} className="scroll-mt-6">
             <details className="card group">
               <summary className="flex min-h-[3.5rem] cursor-pointer list-none items-center justify-between gap-4 px-5 py-3 text-lg font-semibold text-foreground [&::-webkit-details-marker]:hidden sm:px-6">
                 {q}
@@ -89,7 +106,7 @@ export default async function HelpPage() {
   if (session && isProvider) {
     return (
       <AppShell session={session} brandLine="Provider Portal" nav={PROVIDER_NAV}>
-        {body}
+        <div className="mx-auto w-full max-w-3xl">{body(true)}</div>
       </AppShell>
     );
   }
@@ -97,8 +114,11 @@ export default async function HelpPage() {
   return (
     <div className="relative flex min-h-dvh flex-col bg-background">
       <PublicHeader />
-      <main id="main-content" className="flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-        {body}
+      <main id="main-content" className="flex flex-1 flex-col">
+        <PageIntro id="help-heading" title="Help" />
+        <section aria-labelledby="help-heading" className={`${CONTAINER} ${SECTION_Y}`}>
+          {body(false)}
+        </section>
       </main>
       <PublicFooter />
     </div>

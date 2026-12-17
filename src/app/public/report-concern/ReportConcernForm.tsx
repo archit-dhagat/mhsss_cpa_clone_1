@@ -1,0 +1,188 @@
+"use client";
+
+import * as React from "react";
+import { CircleAlert, CircleCheck } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field, RequiredLegend } from "@/components/ui/label";
+import { REGIONS } from "@/lib/guyana";
+
+/*
+ * DEMONSTRATION ONLY. This form never calls an API and never stores
+ * anything: on submit it validates in the browser and shows a confirmation
+ * that says the report was not sent.
+ */
+
+const EITHER = "Give the child's approximate age, or where they live or go to school. At least one is needed.";
+
+type Errors = Partial<Record<"rc-region" | "rc-what" | "rc-where" | "rc-age", string>>;
+
+function tel(phone: string) {
+  return `tel:${phone.replace(/[^+\d]/g, "")}`;
+}
+
+export function ReportConcernForm({ hotlines }: { hotlines: { mhsss: string; cpa: string; police: string } }) {
+  const [anonymous, setAnonymous] = React.useState(false);
+  const [errors, setErrors] = React.useState<Errors>({});
+  const [reference, setReference] = React.useState<string | null>(null);
+  const summary = React.useRef<HTMLDivElement | null>(null);
+  const done = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    if (reference) done.current?.focus();
+  }, [reference]);
+
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const value = (k: string) => String(data.get(k) ?? "").trim();
+    const next: Errors = {};
+    if (!value("region")) next["rc-region"] = "Choose a region.";
+    if (!value("what")) next["rc-what"] = "Tell us what happened or what you are worried about.";
+    if (!value("age") && !value("where")) {
+      next["rc-age"] = "Give the child's approximate age, or where they live or go to school.";
+      next["rc-where"] = "Give where the child lives or goes to school, or their approximate age.";
+    }
+    setErrors(next);
+    if (Object.keys(next).length > 0) {
+      requestAnimationFrame(() => summary.current?.focus());
+      return;
+    }
+    setReference(`DEMO-${Math.floor(100000 + Math.random() * 900000)}`);
+  }
+
+  const inv = (id: keyof Errors) =>
+    errors[id] ? { "aria-invalid": true as const, "aria-describedby": `${id}-error` } : {};
+  const errorList = Object.entries(errors) as [keyof Errors, string][];
+
+  if (reference) {
+    return (
+      <div ref={done} tabIndex={-1} role="status" className="card p-5 outline-none sm:p-6">
+        <div className="flex items-start gap-3">
+          <CircleCheck className="mt-0.5 h-6 w-6 shrink-0 text-warning-700" aria-hidden="true" />
+          <div className="min-w-0">
+            <h3 className="text-lg font-semibold text-foreground">Demonstration only — this report was not sent.</h3>
+            <p className="mt-2 text-base text-foreground">
+              Example reference: <span className="font-mono font-semibold">{reference}</span>
+            </p>
+            <p className="mt-4 text-base text-foreground">To report a real concern, call:</p>
+            <ul className="mt-2 space-y-1 text-base text-foreground">
+              <li>
+                MHSSS hotline:{" "}
+                <a href={tel(hotlines.mhsss)} className="font-semibold underline underline-offset-4">
+                  {hotlines.mhsss}
+                </a>{" "}
+                (free, 24 hours)
+              </li>
+              <li>
+                CPA hotline:{" "}
+                <a href={tel(hotlines.cpa)} className="font-semibold underline underline-offset-4">
+                  {hotlines.cpa}
+                </a>
+              </li>
+              <li>
+                Police:{" "}
+                <a href={tel(hotlines.police)} className="font-semibold underline underline-offset-4">
+                  {hotlines.police}
+                </a>
+              </li>
+            </ul>
+            <button type="button" className="btn-outline mt-6 h-12" onClick={() => setReference(null)}>
+              Start again
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form noValidate onSubmit={onSubmit} className="card space-y-5 p-5 sm:p-6" aria-label="Report a concern (demonstration)">
+      {errorList.length > 0 && (
+        <div
+          ref={summary}
+          tabIndex={-1}
+          role="alert"
+          className="flex items-start gap-3 rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-base text-danger-700 outline-none"
+        >
+          <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">Check the form</p>
+            <ul className="mt-1 list-disc pl-5">
+              {errorList.map(([id, msg]) => (
+                <li key={id}>
+                  <a href={`#${id}`} className="underline underline-offset-4">
+                    {msg}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      <RequiredLegend />
+
+      <fieldset className="space-y-5">
+        <legend className="text-lg font-semibold text-foreground">About the child</legend>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Field label="Child's name" htmlFor="rc-name" optional>
+            <input id="rc-name" name="name" className="input" autoComplete="off" />
+          </Field>
+          <Field label="Approximate age" htmlFor="rc-age" info={EITHER} error={errors["rc-age"]}>
+            <input id="rc-age" name="age" inputMode="numeric" className="input" {...inv("rc-age")} />
+          </Field>
+        </div>
+        <Field label="Region" htmlFor="rc-region" required error={errors["rc-region"]}>
+          <select id="rc-region" name="region" defaultValue="" className="input" {...inv("rc-region")}>
+            <option value="">Choose a region</option>
+            {REGIONS.map((r) => (
+              <option key={r.id} value={r.id}>
+                Region {r.number} · {r.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Where the child lives or goes to school" htmlFor="rc-where" info={EITHER} error={errors["rc-where"]}>
+          <input id="rc-where" name="where" className="input" {...inv("rc-where")} />
+        </Field>
+      </fieldset>
+
+      <fieldset className="space-y-5">
+        <legend className="text-lg font-semibold text-foreground">Your concern</legend>
+        <Field label="What happened, or what you're worried about, and when" htmlFor="rc-what" required error={errors["rc-what"]}>
+          <textarea id="rc-what" name="what" rows={5} className="input min-h-[8rem]" {...inv("rc-what")} />
+        </Field>
+        <Field label="Name or description of the suspected abuser" htmlFor="rc-abuser" optional>
+          <input id="rc-abuser" name="abuser" className="input" autoComplete="off" />
+        </Field>
+      </fieldset>
+
+      <fieldset className="space-y-5">
+        <legend className="text-lg font-semibold text-foreground">About you</legend>
+        <label htmlFor="rc-anon" className="flex min-h-[3rem] cursor-pointer items-center gap-3 text-base text-foreground">
+          <Checkbox id="rc-anon" checked={anonymous} onCheckedChange={(c) => setAnonymous(c === true)} />
+          Report anonymously
+        </label>
+        {!anonymous && (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Field label="Your name" htmlFor="rc-you" optional className="sm:col-span-2">
+              <input id="rc-you" name="reporterName" className="input" autoComplete="name" />
+            </Field>
+            <Field label="Phone" htmlFor="rc-phone" optional>
+              <input id="rc-phone" name="reporterPhone" type="tel" className="input" autoComplete="tel" />
+            </Field>
+            <Field label="Email" htmlFor="rc-email" optional>
+              <input id="rc-email" name="reporterEmail" type="email" className="input" autoComplete="email" />
+            </Field>
+          </div>
+        )}
+      </fieldset>
+
+      <div className="pt-2">
+        <button type="submit" className="btn-accent h-12 px-6 text-lg font-semibold">
+          Submit report
+        </button>
+      </div>
+    </form>
+  );
+}

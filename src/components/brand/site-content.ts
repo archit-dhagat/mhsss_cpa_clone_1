@@ -17,6 +17,15 @@ export interface SiteContent {
     /** Caption for the slideshow photograph taken at the Office of the President event. */
     caption: string;
   };
+  /** Location shown on the "Find us" map (landing page and Contact us). */
+  location: {
+    /** Head-office coordinates, "lat,lng". */
+    coordinates: string;
+    /** Keyless Google Maps embed for the map. */
+    embedUrl: string;
+    /** Google Maps directions from the visitor's current location. */
+    directionsUrl: string;
+  };
   /** One-line strapline under the agency name in the landing hero. */
   agencyStrapline: string;
   /** Agency contact details for the adoption page. Empty fields render nothing. */
@@ -39,10 +48,12 @@ export interface SiteContent {
   contact: {
     /** Head office. Falls back to agencyPhone / agencyEmail / agencyAddress when those are set. */
     headOffice: ContactPoint;
-    /** Regional offices keyed by region id ("R1" … "R10", see src/lib/guyana). Missing or null: to be confirmed. */
-    regionalOffices: Partial<Record<string, ContactPoint | null>>;
+    /** Regional office locations keyed by region id ("R1" … "R10", see src/lib/guyana), one line each. */
+    regionalOffices: Partial<Record<string, string[]>>;
     /** Child at risk / emergency line. */
     emergency: { phone: string | null; label: string | null };
+    /** Hotlines for the "Report a concern" banner and page. */
+    hotlines: { mhsss: string; cpa: string; police: string };
   };
   /** News list. Items with `sample: true` show a "Sample" badge until the CPA replaces them. */
   news: NewsItem[];
@@ -77,17 +88,23 @@ export interface NewsItem {
   link?: { href: string; label: string };
 }
 
-const EMPTY_CONTACT: ContactPoint = { address: null, phone: null, email: null, hours: null };
-
 export const SITE_CONTENT: SiteContent = {
   minister: {
     title: "Minister of Human Services and Social Security",
-    name: "", // to be supplied by the Ministry
-    message: "", // to be supplied by the Ministry
+    name: "Dr. Vindhya Vasini Persaud",
+    // PLACEHOLDER (lorem ipsum) until MHSSS supplies the Minister's approved message.
+    message:
+      "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.",
   },
   president: {
     name: "", // to be supplied
     caption: "", // to be supplied
+  },
+  location: {
+    // CPA head office, 357 Lamaha & East Streets, Georgetown (supplied by the CPA).
+    coordinates: "6.8085,-58.168051",
+    embedUrl: "https://maps.google.com/maps?q=6.8085,-58.168051&z=16&output=embed",
+    directionsUrl: "https://www.google.com/maps/dir/?api=1&destination=6.8085,-58.168051",
   },
   // Draft wording for the demonstration: the CPA must confirm or replace it.
   agencyStrapline:
@@ -101,9 +118,34 @@ export const SITE_CONTENT: SiteContent = {
     history: null, // to be supplied by the CPA
   },
   contact: {
-    headOffice: { ...EMPTY_CONTACT }, // to be supplied by the CPA
-    regionalOffices: {}, // to be supplied by the CPA, e.g. R4: { address, phone, email, hours }
-    emergency: { phone: null, label: null }, // to be supplied by the CPA
+    // Supplied by the CPA. Opening hours are still to be confirmed.
+    headOffice: {
+      address: "CPA Head Office\n357 Lamaha & East Streets, Georgetown",
+      phone: "227-0979",
+      email: "childcaregy@gmail.com",
+      hours: null,
+    },
+    // Supplied by the CPA. Phone numbers and opening hours not yet supplied.
+    regionalOffices: {
+      R1: ["RDC buildings in Mabaruma and Port Kaituma", "Rural extension centre in Moruca"],
+      R2: ["Anna Regina RDC Building"],
+      R3: ["Pouderoyen, West Bank Demerara"],
+      R4: [
+        "26 Brickdam, Georgetown",
+        "Lot 1 Water and Cornhill Streets, Stabroek, Georgetown",
+        "Enmore (next to the Post Office), East Coast Demerara",
+        "RDC Building, Triumph, East Coast Demerara",
+      ],
+      R5: ["Mahaicony", "Fort Wellington"],
+      R6: ["Lot 7 Strand and Matthew Allen Road, New Amsterdam", "Whim", "Skeldon DC office, Corriverton"],
+      R7: ["Bartica Regional Building", "Kamarang RDC Building"],
+      R8: ["Department of Education Building, Mahdia", "Paramakatoi RDC Building"],
+      R9: ["Lethem Regional Building", "Annai Village Office"],
+      R10: ["Linden", "Kwakwani RDC Building"],
+    },
+    // Supplied by the CPA.
+    emergency: { phone: "914", label: "MHSSS hotline: free, 24 hours. You can stay anonymous." },
+    hotlines: { mhsss: "914", cpa: "227-0979", police: "911" },
   },
   // SAMPLE items written for the demonstration. They describe only what this
   // portal does. Replace them with the CPA's own news and set sample: false.

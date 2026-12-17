@@ -3,6 +3,7 @@ import { BrandMark } from "@/components/brand/BrandMark";
 import { BRAND } from "@/components/brand/brand";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { AboutMenu } from "./AboutMenu";
+import { ConcernBanner } from "./ConcernBanner";
 import { LandingMenu } from "./LandingMenu";
 
 /** Public header links: the wide nav row, the small-screen menu and the footer. */
@@ -29,8 +30,11 @@ const NAV_LINK =
 const FOOTER_LINK =
   "inline-flex min-h-[3rem] items-center rounded underline-offset-4 hover:underline focus-visible:outline-paper";
 
-/** Skip link, government bar and white masthead shared by the public pages. */
-export function PublicHeader() {
+/**
+ * Skip link and white masthead shared by the public pages, with the
+ * "Report a concern" banner below (off on the Report a concern page).
+ */
+export function PublicHeader({ concernBanner = true }: { concernBanner?: boolean } = {}) {
   return (
     <>
       <a
@@ -40,13 +44,6 @@ export function PublicHeader() {
         Skip to main content
       </a>
       <header className="relative z-10 bg-masthead text-masthead-fg shadow-sm">
-        <div className="bg-brand-950 text-paper">
-          <div className="mx-auto flex min-h-8 w-full max-w-page items-center px-4 py-1.5 sm:px-6 lg:px-8">
-            <p className="text-[0.8125rem] leading-snug">
-              Government of {BRAND.country} <span aria-hidden="true" className="mx-1">·</span> {BRAND.ministry}
-            </p>
-          </div>
-        </div>
         <div className="mx-auto flex h-[4.5rem] w-full max-w-page items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
           <Link href="/" className="flex min-h-[3rem] min-w-0 shrink items-center rounded-md" aria-label="Childcare Portal home">
             <BrandMark variant="product" size="sm" compact className="sm:hidden" />
@@ -71,6 +68,7 @@ export function PublicHeader() {
         </div>
         <div className="flag-rule" aria-hidden="true" />
       </header>
+      {concernBanner && <ConcernBanner />}
     </>
   );
 }

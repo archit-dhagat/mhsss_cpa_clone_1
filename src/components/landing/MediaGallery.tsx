@@ -2,57 +2,149 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Photo } from "@/components/ui/photo";
-import { PHOTOS } from "./photos";
+import { Photo, type PhotoSource } from "@/components/ui/photo";
+import { cn } from "@/lib/cn";
+import { galleryView, parseGalleryPage } from "@/lib/gallery-pages";
+import { GALLERY_PHOTOS } from "./photos";
 
 /*
- * MHSSS photographs with an enlarged view. Alt text only, no visible captions:
- * the gallery never names a person. Arrow keys move between photographs;
- * Esc closes and focus returns to the photograph that opened it.
+ * MHSSS photographs with an enlarged view. The grid starts with two rows;
+ * "View more photos" opens up to 16 per page, with pagination (?page=) when
+ * there are more. The enlarged view shows a one-line description under the
+ * photograph, which is also the dialog's accessible description. Arrow keys move between photographs; Esc closes and focus
+ * returns to the photograph that opened it.
  */
-const GALLERY = Object.values(PHOTOS);
 
 const NAV_BUTTON =
-  "inline-flex h-12 w-12 items-center justify-center rounded-md border border-line bg-surface text-foreground transition-colors hover:bg-ink-100";
+  "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-foreground transition-colors hover:bg-ink-100";
+const PAGE_BUTTON =
+  "inline-flex h-12 min-w-[3rem] items-center justify-center gap-1 rounded-md border border-line bg-surface px-3 text-base font-medium text-foreground transition-colors hover:bg-ink-100 disabled:pointer-events-none disabled:opacity-50";
 
-export function MediaGallery() {
+export function MediaGallery({
+  photos = GALLERY_PHOTOS,
+  page,
+}: {
+  photos?: PhotoSource[];
+  /** The ?page= value, read by the server page. */
+  page?: string;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const requested = parseGalleryPage(page);
+
+  const [expanded, setExpanded] = React.useState(false);
   const [index, setIndex] = React.useState<number | null>(null);
   const opener = React.useRef<HTMLButtonElement | null>(null);
-  const count = GALLERY.length;
-  const open = index !== null;
-  const current = index !== null ? GALLERY[index] : null;
+  const top = React.useRef<HTMLDivElement | null>(null);
+  const firstNew = React.useRef<number | null>(null);
+  const gridRef = React.useRef<HTMLUListElement | null>(null);
 
-  const step = React.useCallback((delta: number) => {
-    setIndex((i) => (i === null ? i : (i + delta + count) % count));
-  }, [count]);
+  const count = photos.length;
+  const view = galleryView(count, requested, expanded);
+  const shown = photos.slice(view.start, view.end);
+  const current = index !== null ? photos[index] : null;
+
+  const step = React.useCallback(
+    (delta: number) => setIndex((i) => (i === null ? i : (i + delta + count) % count)),
+    [count]
+  );
+
+  // After "View more", move focus to the first newly shown photograph.
+  React.useEffect(() => {
+    if (firstNew.current === null || !gridRef.current) return;
+    const button = gridRef.current.querySelectorAll<HTMLButtonElement>("button")[firstNew.current];
+    firstNew.current = null;
+    button?.focus();
+  }, [expanded]);
+
+  function goToPage(target: number) {
+    setExpanded(true);
+    router.push(target <= 1 ? pathname : `${pathname}?page=${target}`, { scroll: false });
+    top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   return (
-    <>
-      <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-        {GALLERY.map((photo, i) => (
-          <li key={photo.src.src}>
-            <button
-              type="button"
-              onClick={(e) => {
-                opener.current = e.currentTarget;
-                setIndex(i);
-              }}
-              aria-label={`Enlarge photograph ${i + 1} of ${count}: ${photo.alt}`}
-              className="group block w-full rounded-xl focus-visible:outline-offset-4"
-            >
-              <Photo
-                photo={photo}
-                sizes="(min-width: 1400px) 330px, (min-width: 1024px) 24vw, (min-width: 768px) 32vw, 48vw"
-                className="aspect-[4/3] w-full transition-opacity duration-150 group-hover:opacity-90 motion-reduce:transition-none"
-              />
-            </button>
-          </li>
-        ))}
+    <div ref={top} className="scroll-mt-6">
+      <ul ref={gridRef} className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+        {shown.map((photo, i) => {
+          const at = view.start + i;
+          return (
+            <li key={photo.src.src}>
+              <button
+                type="button"
+                onClick={(e) => {
+                  opener.current = e.currentTarget;
+                  setIndex(at);
+                }}
+                aria-label={`Enlarge photograph: ${photo.alt}`}
+                className="group block w-full rounded-xl focus-visible:outline-offset-4"
+              >
+                <Photo
+                  photo={photo}
+                  sizes="(min-width: 1400px) 330px, (min-width: 1024px) 24vw, (min-width: 768px) 32vw, 48vw"
+                  className="aspect-[4/3] w-full transition-opacity duration-150 group-hover:opacity-90 motion-reduce:transition-none"
+                />
+              </button>
+            </li>
+          );
+        })}
       </ul>
 
-      <Dialog open={open} onOpenChange={(o) => !o && setIndex(null)}>
+      {view.showMore && (
+        <div className="mt-6">
+          <button
+            type="button"
+            className="btn-outline h-12"
+            onClick={() => {
+              firstNew.current = view.end;
+              setExpanded(true);
+            }}
+          >
+            View more photos
+            <ChevronDown className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {view.showPagination && (
+        <nav aria-label="Photograph pages" className="mt-6 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className={PAGE_BUTTON}
+            onClick={() => goToPage(view.page - 1)}
+            disabled={view.page <= 1}
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            Previous
+          </button>
+          {Array.from({ length: view.totalPages }, (_, i) => i + 1).map((p) => (
+            <button
+              key={p}
+              type="button"
+              className={cn(PAGE_BUTTON, "tabular", p === view.page && "border-primary bg-primary text-paper hover:bg-primary")}
+              aria-current={p === view.page ? "page" : undefined}
+              aria-label={`Page ${p}`}
+              onClick={() => goToPage(p)}
+            >
+              {p}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={PAGE_BUTTON}
+            onClick={() => goToPage(view.page + 1)}
+            disabled={view.page >= view.totalPages}
+          >
+            Next
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </nav>
+      )}
+
+      <Dialog open={index !== null} onOpenChange={(o) => !o && setIndex(null)}>
         <DialogContent
           className="max-w-5xl gap-4 p-4 sm:p-6"
           onCloseAutoFocus={(e) => {
@@ -69,12 +161,9 @@ export function MediaGallery() {
             }
           }}
         >
-          {current && index !== null && (
+          {current && (
             <>
-              <DialogTitle className="sr-only">
-                Photograph {index + 1} of {count}
-              </DialogTitle>
-              <DialogDescription className="sr-only">{current.alt}</DialogDescription>
+              <DialogTitle className="sr-only">{current.alt}</DialogTitle>
               <div className="mt-8 flex justify-center">
                 <Image
                   key={current.src.src}
@@ -91,9 +180,13 @@ export function MediaGallery() {
                 <button type="button" onClick={() => step(-1)} className={NAV_BUTTON} aria-label="Previous photograph">
                   <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                 </button>
-                <p className="tabular text-base text-muted" aria-live="polite">
-                  {index + 1} / {count}
-                </p>
+                <DialogDescription
+                  aria-live="polite"
+                  title={current.caption}
+                  className="min-w-0 flex-1 text-center text-base text-foreground sm:truncate"
+                >
+                  {current.caption ?? <span className="sr-only">{current.alt}</span>}
+                </DialogDescription>
                 <button type="button" onClick={() => step(1)} className={NAV_BUTTON} aria-label="Next photograph">
                   <ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -102,6 +195,6 @@ export function MediaGallery() {
           )}
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 }

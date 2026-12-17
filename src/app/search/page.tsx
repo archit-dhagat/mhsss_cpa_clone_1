@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Award, ChevronRight, MapPin, Search as SearchIcon, ScrollText, Users } from "lucide-react";
+import { PageIntro } from "@/components/landing/PageIntro";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
+import { CARD_TITLE, SECTION, SECTION_TITLE } from "@/components/landing/Section";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LICENCE_TYPES, isLicenceType, parseRegion } from "@/lib/guyana";
@@ -36,14 +38,7 @@ export default async function PublicSearch({
       <PublicHeader />
 
       <main id="main-content" className="flex flex-1 flex-col">
-        <div className="border-b border-brand-100 bg-brand-50">
-          <section
-            aria-labelledby="search-heading"
-            className="mx-auto w-full max-w-page px-4 py-8 sm:px-6 sm:py-10 lg:px-8"
-          >
-            <h1 id="search-heading" className="text-display-sm">
-              Find a licensed day care
-            </h1>
+        <PageIntro id="search-heading" title="Find a licensed day care">
 
             <form
               action="/search"
@@ -108,15 +103,11 @@ export default async function PublicSearch({
                 </button>
               </div>
             </form>
-          </section>
-        </div>
+        </PageIntro>
 
-        <section
-          aria-labelledby="results-heading"
-          className="mx-auto w-full max-w-page px-4 py-8 sm:px-6 lg:px-8 lg:py-10"
-        >
-          <div className="mb-5 flex min-h-[3rem] flex-wrap items-center justify-between gap-3">
-            <h2 id="results-heading" className="text-lg font-semibold text-foreground" aria-live="polite">
+        <section aria-labelledby="results-heading" className={SECTION}>
+          <div className="mb-8 flex min-h-[3rem] flex-wrap items-center justify-between gap-3">
+            <h2 id="results-heading" className={SECTION_TITLE} aria-live="polite">
               {centres.length} licensed {centres.length === 1 ? "centre" : "centres"}
               {region ? ` in Region ${region.number}` : ""}
             </h2>
@@ -187,7 +178,7 @@ function CentreCard({ centre: c }: { centre: CentreSearchResult }) {
       </div>
 
       <div className="min-w-0">
-        <h3 className="text-xl font-semibold leading-snug text-foreground group-hover:text-brand-800">{c.name}</h3>
+        <h3 className={`${CARD_TITLE} group-hover:text-brand-800`}>{c.name}</h3>
         <p className="mt-1.5 flex items-start gap-2 text-base text-ink-700">
           <MapPin className="mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
           <span className="min-w-0">

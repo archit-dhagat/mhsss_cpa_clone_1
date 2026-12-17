@@ -6,6 +6,7 @@ import { SITE_CONTENT, confirmed } from "@/components/brand/site-content";
 import { MediaGallery } from "@/components/landing/MediaGallery";
 import { PageIntro } from "@/components/landing/PageIntro";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
+import { SECTION, SECTION_BODY, SectionHeading } from "@/components/landing/Section";
 import { ToBeConfirmed } from "@/components/landing/ToBeConfirmed";
 import { InfoTip } from "@/components/ui/InfoTip";
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: { absolute: agencyPageTitle("Media") 
  * releases and the media contact come from SITE_CONTENT.media and show
  * "To be confirmed by the CPA" until supplied.
  */
-export default function MediaPage() {
+export default function MediaPage({ searchParams }: { searchParams: { page?: string } }) {
   const releases = SITE_CONTENT.media.pressReleases.filter((r) => r.title.trim() && r.href.trim());
   const phone = confirmed(SITE_CONTENT.media.enquiries.phone);
   const email = confirmed(SITE_CONTENT.media.enquiries.email);
@@ -27,26 +28,29 @@ export default function MediaPage() {
       <main id="main-content" className="flex flex-1 flex-col">
         <PageIntro id="media-heading" title="Media" />
 
-        <section aria-labelledby="photos-heading" className="mx-auto w-full max-w-page px-4 pb-12 sm:px-6 lg:px-8 lg:pb-16">
-          <h2 id="photos-heading" className="flex items-center gap-1 text-display-sm">
-            Photographs
-            <InfoTip label="About the photographs">Supplied by the {BRAND.ministry}. Select a photograph to see it larger.</InfoTip>
-          </h2>
-          <div className="mt-6">
-            <MediaGallery />
+        <section aria-labelledby="photos-heading" className={SECTION}>
+          <SectionHeading
+            id="photos-heading"
+            title="Photographs"
+            info={
+              <InfoTip label="About the photographs">
+                Supplied by the {BRAND.ministry}. Select a photograph to see it larger.
+              </InfoTip>
+            }
+          />
+          <div className={SECTION_BODY}>
+            <MediaGallery page={searchParams.page} />
           </div>
         </section>
 
         <div className="bg-surface">
-          <div className="mx-auto grid w-full max-w-page grid-cols-1 gap-10 px-4 py-12 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-16">
+          <div className={`${SECTION} grid grid-cols-1 gap-x-10 gap-y-12 lg:grid-cols-2`}>
             <section aria-labelledby="releases-heading">
-              <h2 id="releases-heading" className="text-display-sm">
-                Press releases
-              </h2>
+              <SectionHeading id="releases-heading" title="Press releases" />
               {releases.length === 0 ? (
-                <ToBeConfirmed className="mt-6 bg-background" />
+                <ToBeConfirmed className={`${SECTION_BODY} bg-background`} />
               ) : (
-                <ul className="mt-6 flex flex-col gap-2">
+                <ul className={`${SECTION_BODY} flex flex-col gap-2`}>
                   {releases.map((r) => {
                     const date = confirmed(r.dateLabel);
                     return (
@@ -67,11 +71,9 @@ export default function MediaPage() {
             </section>
 
             <section aria-labelledby="enquiries-heading">
-              <h2 id="enquiries-heading" className="text-display-sm">
-                Media enquiries
-              </h2>
+              <SectionHeading id="enquiries-heading" title="Media enquiries" />
               {phone || email ? (
-                <ul className="mt-6 flex flex-col gap-1 text-lg text-foreground">
+                <ul className={`${SECTION_BODY} flex flex-col gap-1 text-lg text-foreground`}>
                   {phone && (
                     <li className="flex min-h-[3rem] items-center gap-3">
                       <Phone className="h-5 w-5 shrink-0 text-brand-700" aria-hidden="true" />
@@ -90,7 +92,7 @@ export default function MediaPage() {
                   )}
                 </ul>
               ) : (
-                <ToBeConfirmed className="mt-6 bg-background" />
+                <ToBeConfirmed className={`${SECTION_BODY} bg-background`} />
               )}
             </section>
           </div>
