@@ -14,7 +14,7 @@ import { BRAND } from "@/components/brand/brand";
 import { SITE_CONTENT, confirmed } from "@/components/brand/site-content";
 import { FindUs } from "@/components/landing/FindUs";
 import { IconCard } from "@/components/landing/IconCard";
-import { HERO_PHOTO, MINISTER_PHOTOS } from "@/components/landing/photos";
+import { HERO_PHOTO, MINISTER_PHOTOS, PHOTOS } from "@/components/landing/photos";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
 import { REGIONS } from "@/components/landing/regions";
 import {
@@ -30,6 +30,30 @@ import { Photo } from "@/components/ui/photo";
 import { WaveDivider } from "@/components/ui/WaveDivider";
 
 type IconType = typeof Search;
+
+/* Sign in: one entry per kind of account. The sign-in form works out the portal from the account itself. */
+const SIGN_IN = [
+  {
+    title: "Providers",
+    hover: CARD_HOVER_ORANGE,
+    photo: PHOTOS.earlyChildhood,
+    primary: { href: "/login?role=APPLICANT", label: "Provider sign in" },
+    secondary: { href: "/register?as=APPLICANT", label: "Create an account" },
+  },
+  {
+    title: "Parents",
+    hover: CARD_HOVER_GREEN,
+    photo: PHOTOS.reading,
+    primary: { href: "/login?role=PARENT", label: "Parent sign in" },
+    secondary: { href: "/register?as=PARENT", label: "Create an account" },
+  },
+  {
+    title: "CPA staff",
+    hover: CARD_HOVER_GREEN,
+    photo: PHOTOS.staffWalking,
+    primary: { href: "/login?role=REGULATOR", label: "Staff sign in" },
+  },
+];
 
 interface LinkCard {
   href: string;
@@ -191,7 +215,49 @@ export default function Landing() {
             </ul>
           </div>
         </section>
-        <WaveDivider from="--background" to="--gold-50" />
+        <WaveDivider from="--background" to="--surface" />
+
+        {/* -------------------------------------------------------------- */}
+        {/* Sign in: providers, parents and CPA staff                       */}
+        {/* -------------------------------------------------------------- */}
+        <section id="sign-in" aria-labelledby="sign-in-heading" className="scroll-mt-6 bg-surface">
+          <div className={SECTION}>
+            <SectionHeading id="sign-in-heading" title="Sign in" />
+            <ul className={`${SECTION_BODY} grid grid-cols-1 gap-6 md:grid-cols-3`}>
+              {SIGN_IN.map((a) => (
+                <li
+                  key={a.title}
+                  className={`card flex h-full flex-col overflow-hidden transition-[border-color,box-shadow] duration-150 hover:shadow-md motion-reduce:transition-none ${a.hover}`}
+                >
+                  <Photo
+                    photo={a.photo}
+                    sizes="(min-width: 1500px) 460px, (min-width: 768px) 31vw, 92vw"
+                    className="aspect-[16/9] w-full rounded-none"
+                  />
+                  <div className="flex flex-1 flex-col items-center p-5 text-center">
+                    <h3 className="text-xl font-semibold text-foreground">{a.title}</h3>
+                    <div className="mt-auto flex w-full flex-col items-center gap-1 pt-4">
+                      <Link href={a.primary.href} className="btn-outline h-12 w-full sm:w-auto sm:min-w-[13rem]">
+                        {a.primary.label}
+                      </Link>
+                      {a.secondary ? (
+                        <Link
+                          href={a.secondary.href}
+                          className="inline-flex min-h-[3rem] items-center rounded px-2 text-base font-medium text-brand-700 underline underline-offset-4 hover:no-underline"
+                        >
+                          {a.secondary.label}
+                        </Link>
+                      ) : (
+                        <span aria-hidden="true" className="hidden min-h-[3rem] md:block" />
+                      )}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+        <WaveDivider from="--surface" to="--gold-50" flip />
 
         {/* -------------------------------------------------------------- */}
         {/* From the Ministry: one photograph, then heading, quote,         */}
