@@ -32,7 +32,7 @@ export default async function InspectorLayout({ children }: { children: React.Re
         { href: "/inspector", label: "My assessments", icon: <ClipboardCheck className="h-4 w-4" /> },
         { href: "/inspector/schedule", label: "Schedule", icon: <CalendarDays className="h-4 w-4" /> },
         { href: "/inspector/history", label: "Completed", icon: <History className="h-4 w-4" /> },
-        { href: "/help", label: "Help", icon: <HelpCircle className="h-4 w-4" /> },
+        { href: "/inspector/help", label: "Help", icon: <HelpCircle className="h-4 w-4" /> },
       ]}
     >
       {children}
