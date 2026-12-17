@@ -22,6 +22,25 @@ const ASIDE_H2 = "text-lg font-semibold leading-snug text-foreground";
 
 function Facts({ items }: { items: Extract<Block, { kind: "facts" }>["items"] }) {
   const big = items.every((f) => f.value.length <= 14);
+  // Short figures (amounts, periods, counts) read best as one panel split by dividers.
+  if (big) {
+    return (
+      <dl
+        className={cn(
+          "grid grid-cols-1 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-xs sm:divide-x sm:divide-y-0",
+          items.length === 3 ? "sm:grid-cols-3" : items.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-2"
+        )}
+      >
+        {items.map((f) => (
+          <div key={f.label} className="flex flex-col gap-1 px-6 py-5">
+            <dt className="text-sm font-semibold text-muted">{f.label}</dt>
+            <dd className="tabular text-2xl font-semibold text-brand-800">{f.value}</dd>
+            {f.line && <dd className="text-sm text-muted">{f.line}</dd>}
+          </div>
+        ))}
+      </dl>
+    );
+  }
   return (
     <dl className={cn("grid grid-cols-1 gap-4", items.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
       {items.map((f) => (

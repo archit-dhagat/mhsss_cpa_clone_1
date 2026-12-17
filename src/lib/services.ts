@@ -140,7 +140,7 @@ export function getService(slug: ServiceSlug, v: ServiceValues = DEFAULT_SERVICE
                 items: [
                   { label: "Per child", value: fmtMoney(v.subsidyPerChild) },
                   { label: "For", value: `${v.subsidyMonths} months` },
-                  { label: "Children", value: `Up to ${SUBSIDY_RULES.MAX_CHILDREN}`, line: "On one application" },
+                  { label: "Children per application", value: `Up to ${SUBSIDY_RULES.MAX_CHILDREN}` },
                 ],
               },
               {
