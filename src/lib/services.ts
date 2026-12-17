@@ -289,7 +289,7 @@ export function getService(slug: ServiceSlug, v: ServiceValues = DEFAULT_SERVICE
           },
         ],
         eligibility: [
-          "You apply as an individual, a business, or a church, NGO or community group",
+          "Individuals, businesses, churches, NGOs and community groups",
           "You own or lease the premises",
           "An early childhood development (ECD) qualification",
           "Police clearance for the owner and every staff member",
