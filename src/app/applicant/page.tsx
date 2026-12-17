@@ -80,6 +80,15 @@ export default async function ApplicantDashboard() {
                           <StatusBadge status={a.status} />
                         </div>
                         <p className="mt-1 flex flex-col gap-y-0.5 text-base text-muted sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-2">
+                          {a.caseNumber && (
+                            <>
+                              <span className="font-mono">
+                                <span className="sr-only">Case number </span>
+                                {a.caseNumber}
+                              </span>
+                              <span aria-hidden="true" className="hidden sm:inline">·</span>
+                            </>
+                          )}
                           <span>{licenceTypeLabel(a.licenseType)}</span>
                           <span aria-hidden="true" className="hidden sm:inline">·</span>
                           <span className="inline-flex items-center gap-1">
@@ -125,6 +134,15 @@ export default async function ApplicantDashboard() {
                         <StatusBadge status={a.status} />
                       </div>
                       <p className="text-base text-muted">
+                        {a.caseNumber && (
+                          <>
+                            <span className="font-mono">
+                              <span className="sr-only">Case number </span>
+                              {a.caseNumber}
+                            </span>
+                            {" · "}
+                          </>
+                        )}
                         {licenceTypeLabel(a.licenseType)}
                         {a.region ? ` · Region ${a.region.number}` : ""}
                       </p>

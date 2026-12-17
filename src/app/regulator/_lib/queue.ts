@@ -25,6 +25,7 @@ export async function loadQueue(session: SessionPayload, where: Prisma.Applicati
     }
     return {
       id: a.id,
+      caseNumber: a.caseNumber,
       centre: a.centerName,
       provider: a.applicant.name,
       type: licenceTypeLabel(a.licenseType),

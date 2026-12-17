@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/session";
+import { nextCaseNumber } from "@/lib/case-number";
 import { findRegion, normaliseLicenceType, parseRegion } from "@/lib/guyana";
 
 const Schema = z.object({
@@ -46,41 +47,41 @@ export async function POST(req: NextRequest) {
   const region =
     findRegion(d.regionId) ?? parseRegion(d.county) ?? parseRegion(d.state) ?? findRegion(session.regionId);
   if (!region) {
-    return NextResponse.json(
-      { error: "Region is required (Region 1–10)" },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Region is required (Region 1–10)" }, { status: 400 });
   }
 
-  const a = await prisma.application.create({
-    data: {
-      applicantId: session.userId,
-      licenseType,
-      centerName: d.centerName,
-      addressLine1: d.addressLine1,
-      addressLine2: d.addressLine2 || null,
-      city: d.city,
-      regionId: region.id,
-      state: `Region ${region.number}`,
-      zip: d.zip,
-      county: region.name,
-      ownershipType: d.ownershipType,
-      proposedCapacity: d.proposedCapacity,
-      proposedAges: d.proposedAges,
-      hoursOfOperation: d.hoursOfOperation,
-      daysOfOperation: d.daysOfOperation,
-      contactPhone: d.contactPhone,
-      contactEmail: d.contactEmail,
-      status: "DRAFT",
-      events: {
-        create: {
-          eventType: "STATUS_CHANGE",
-          toStatus: "DRAFT",
-          actorId: session.userId,
-          note: "Application started",
+  const a = await prisma.$transaction(async (tx) =>
+    tx.application.create({
+      data: {
+        caseNumber: await nextCaseNumber(tx, "LC"),
+        applicantId: session.userId,
+        licenseType,
+        centerName: d.centerName,
+        addressLine1: d.addressLine1,
+        addressLine2: d.addressLine2 || null,
+        city: d.city,
+        regionId: region.id,
+        state: `Region ${region.number}`,
+        zip: d.zip,
+        county: region.name,
+        ownershipType: d.ownershipType,
+        proposedCapacity: d.proposedCapacity,
+        proposedAges: d.proposedAges,
+        hoursOfOperation: d.hoursOfOperation,
+        daysOfOperation: d.daysOfOperation,
+        contactPhone: d.contactPhone,
+        contactEmail: d.contactEmail,
+        status: "DRAFT",
+        events: {
+          create: {
+            eventType: "STATUS_CHANGE",
+            toStatus: "DRAFT",
+            actorId: session.userId,
+            note: "Application started",
+          },
         },
       },
-    },
-  });
-  return NextResponse.json({ id: a.id });
+    }),
+  );
+  return NextResponse.json({ id: a.id, caseNumber: a.caseNumber });
 }

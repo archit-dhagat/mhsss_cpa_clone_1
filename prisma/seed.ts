@@ -24,6 +24,7 @@ import { requiredDocs } from "../src/lib/documents";
 import { calcLicenseFee, fmtMoney, formatLicenceNumber } from "../src/lib/format";
 import { ageGroupFor, computeAward } from "../src/lib/subsidy";
 import type { AppStatus } from "../src/lib/statuses";
+import { backfillLicenceCaseNumbers } from "../src/lib/case-number";
 
 const prisma = new PrismaClient();
 
@@ -816,6 +817,10 @@ async function main() {
 
   // ── Phase 6: adoption, foster, referrals, protection (see seedPhase6) ──
   await seedPhase6({ passwordHash, regulator, officer2, parent, parent2 });
+
+  // Case numbers (CPA-LC-YYYY-NNNN) for every licence application, oldest first.
+  const numbered = await backfillLicenceCaseNumbers(prisma);
+  console.log(`  ✓ Licence case numbers (${numbered})`);
 
   console.log("\nDemo accounts (password demo1234):");
   console.log("  applicant@demo.gov  Savitri Ramdeen   provider, Region 4");

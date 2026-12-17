@@ -6,6 +6,7 @@ import { prisma } from "./db";
 import { requireRole } from "./session";
 import type { Role, SessionPayload } from "./session";
 import { clearanceFlags, normaliseEmail, type ClearanceFlag } from "./adoption-clearance";
+import { nextCaseNumber, type CaseCode } from "./case-number";
 
 type ScopeSession = Pick<SessionPayload, "role" | "userId" | "regionIds">;
 
@@ -35,17 +36,11 @@ export function canStaffAccessRegion(s: ScopeSession, regionId: string | null | 
 }
 
 /**
- * Next reference number for a prefix, e.g. ("AD", 2026) → "CPA-AD-2026-0001".
+ * Next case number for a prefix, e.g. ("AD", 2026) → "CPA-AD-2026-0001".
  * Must be called inside the transaction that creates the record.
  */
-export async function nextReference(tx: Prisma.TransactionClient, code: "AD" | "FC" | "RF" | "CP", year = new Date().getFullYear()) {
-  const id = `${code}-${year}`;
-  const row = await tx.adoptionSequence.upsert({
-    where: { id },
-    create: { id, lastValue: 1 },
-    update: { lastValue: { increment: 1 } },
-  });
-  return `CPA-${code}-${year}-${String(row.lastValue).padStart(4, "0")}`;
+export async function nextReference(tx: Prisma.TransactionClient, code: CaseCode, year = new Date().getFullYear()) {
+  return nextCaseNumber(tx, code, year);
 }
 
 /**

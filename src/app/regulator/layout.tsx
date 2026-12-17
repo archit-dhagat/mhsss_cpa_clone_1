@@ -13,6 +13,7 @@ import {
   HeartHandshake,
   Send,
   ShieldAlert,
+  FileSearch,
 } from "lucide-react";
 import { loginWithNext } from "@/lib/login-redirect";
 import { getSession } from "@/lib/session";
@@ -37,7 +38,10 @@ export default async function RegulatorLayout({ children }: { children: React.Re
       region={region}
       nav={[
         {
-          items: [{ href: "/regulator", label: "Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> }],
+          items: [
+            { href: "/regulator", label: "Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
+            { href: "/regulator/cases", label: "Case search", icon: <FileSearch className="h-4 w-4" /> },
+          ],
         },
         {
           label: "Licensing",

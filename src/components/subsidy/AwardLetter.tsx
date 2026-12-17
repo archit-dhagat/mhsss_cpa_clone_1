@@ -47,7 +47,7 @@ export function AwardLetter({ data }: { data: AwardLetterData }) {
           <p className="text-lg font-semibold text-foreground">Childcare and Protection Agency</p>
           <h1 className="mt-5 text-2xl font-semibold text-foreground sm:text-3xl">{SUBSIDY_NAME}: award</h1>
           <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 text-base sm:grid-cols-2">
-            <Row label="Case">{data.caseNumber}</Row>
+            <Row label="Case number">{data.caseNumber}</Row>
             <Row label="Date">{fmtDate(data.decidedAt)}</Row>
             <Row label="Parent or guardian">{data.parentName}</Row>
           </dl>

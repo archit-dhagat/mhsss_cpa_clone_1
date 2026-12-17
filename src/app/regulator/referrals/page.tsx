@@ -95,7 +95,7 @@ export default async function ReferralsList({ searchParams }: { searchParams: { 
               <caption className="sr-only">Referrals</caption>
               <thead>
                 <tr>
-                  <th scope="col">Reference</th>
+                  <th scope="col">Case number</th>
                   <th scope="col">Child</th>
                   <th scope="col">Reason</th>
                   <th scope="col">Centre</th>

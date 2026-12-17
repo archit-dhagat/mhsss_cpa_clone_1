@@ -142,7 +142,7 @@ export default async function AdoptionCaseList({
               <caption className="sr-only">Cases: {stage.label}</caption>
               <thead>
                 <tr>
-                  <th scope="col">Reference</th>
+                  <th scope="col">Case number</th>
                   <th scope="col">Applicants</th>
                   <th scope="col">Children</th>
                   {showRegion && <th scope="col">Region</th>}

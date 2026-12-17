@@ -77,6 +77,12 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <h1 className="text-2xl font-semibold leading-tight sm:text-3xl">{app.centerName}</h1>
+              {app.caseNumber && (
+                <p className="mt-1 font-mono text-base text-muted" data-testid="case-number">
+                  <span className="sr-only">Case number </span>
+                  {app.caseNumber}
+                </p>
+              )}
               <p className="mt-1 text-base text-muted">
                 {licenceTypeLabel(app.licenseType)} · {regionLabel(app.regionId)}
               </p>

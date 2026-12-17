@@ -84,7 +84,10 @@ export default async function AdoptionTrackPage() {
                     <CaseStatusBadge status={a.status} />
                   </div>
                   <p className="flex flex-col gap-y-0.5 text-base text-muted sm:flex-row sm:flex-wrap sm:gap-x-2">
-                    <span className="font-mono">{a.reference}</span>
+                    <span className="font-mono">
+                      <span className="sr-only">Case number </span>
+                      {a.reference}
+                    </span>
                     <span aria-hidden="true" className="hidden sm:inline">·</span>
                     <span>{regionLabel(a.regionId)}</span>
                     <span aria-hidden="true" className="hidden sm:inline">·</span>

@@ -594,7 +594,7 @@ export function AdoptionWizard({
           <CheckCircle2 className="h-8 w-8" />
         </span>
         <h2 className="mt-4 text-2xl font-semibold text-foreground" role="status">Application sent</h2>
-        <p className="mt-2 text-lg text-muted">Your reference</p>
+        <p className="mt-2 text-lg text-muted">Your case number</p>
         <p className="mt-1 font-mono text-2xl font-semibold text-foreground">{done.reference}</p>
         <Link href="/adoption/track" className="btn-primary mt-8 w-full sm:w-auto">
           <ListChecks className="h-5 w-5" aria-hidden="true" />

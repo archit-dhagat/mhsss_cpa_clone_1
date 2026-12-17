@@ -12,6 +12,7 @@ import { REGIONS } from "@/lib/guyana";
 
 export interface QueueRow {
   id: string;
+  caseNumber: string | null;
   centre: string;
   provider: string;
   type: string;
@@ -79,7 +80,12 @@ export function WorkQueue({
     if (!inGroup(r, group)) return false;
     const t = q.trim().toLowerCase();
     if (!t) return true;
-    return r.centre.toLowerCase().includes(t) || r.provider.toLowerCase().includes(t) || r.type.toLowerCase().includes(t);
+    return (
+      r.centre.toLowerCase().includes(t) ||
+      r.provider.toLowerCase().includes(t) ||
+      r.type.toLowerCase().includes(t) ||
+      (r.caseNumber ?? "").toLowerCase().includes(t)
+    );
   });
 
   const groups = [{ id: "all", label: showClosedInAll ? "All" : "Open" }, ...STATUS_GROUPS].map((g) => ({
@@ -99,14 +105,14 @@ export function WorkQueue({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative w-full sm:max-w-md sm:flex-1">
             <label htmlFor={searchId} className="sr-only">
-              Search centres or providers
+              Search centre, provider or case number
             </label>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
             <input
               id={searchId}
               type="search"
               className="input min-h-[2.75rem] py-2 pl-9 text-[0.9375rem]"
-              placeholder="Search centre or provider"
+              placeholder="Centre, provider or case number"
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
@@ -156,6 +162,7 @@ export function WorkQueue({
               <table className="table">
                 <thead>
                   <tr>
+                    <th>Case number</th>
                     <th>Centre</th>
                     <th>Region</th>
                     <th>Status</th>
@@ -168,6 +175,7 @@ export function WorkQueue({
                 <tbody>
                   {visible.map((r) => (
                     <tr key={r.id}>
+                      <td className="whitespace-nowrap font-mono text-sm text-muted">{r.caseNumber ?? "—"}</td>
                       <td>
                         <Link href={`${hrefBase}/${r.id}`} className="font-semibold text-foreground hover:text-brand-700 hover:underline">
                           {r.centre}
@@ -206,6 +214,7 @@ export function WorkQueue({
                   <Link href={`${hrefBase}/${r.id}`} className="card flex items-center gap-3 px-4 py-4 active:bg-ink-50">
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <p className="text-base font-semibold text-foreground">{r.centre}</p>
+                      {r.caseNumber && <p className="font-mono text-sm text-muted">{r.caseNumber}</p>}
                       <p className="text-sm text-muted">
                         Region {r.regionNumber} · {r.type}
                       </p>

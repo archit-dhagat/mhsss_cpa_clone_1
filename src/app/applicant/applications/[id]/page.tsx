@@ -91,6 +91,12 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
             <h1 className="text-display-sm">{app.centerName}</h1>
             <StatusBadge status={app.status} />
           </div>
+          {app.caseNumber && (
+            <p className="mt-1 font-mono text-base text-muted">
+              <span className="sr-only">Case number </span>
+              {app.caseNumber}
+            </p>
+          )}
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-muted">
             <span>{licenceTypeLabel(app.licenseType)}</span>
             <span className="inline-flex items-center gap-1">
@@ -261,7 +267,7 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
               Details
             </h2>
             <dl className="space-y-3 p-5 text-base sm:p-6">
-              <Detail label="Reference" value={app.id.slice(-8).toUpperCase()} />
+              <Detail label="Case number" value={<span className="font-mono">{app.caseNumber ?? "—"}</span>} />
               <Detail label="Region" value={app.region ? `Region ${app.region.number} · ${app.region.name}` : "—"} />
               <Detail label="Age groups" value={app.proposedAges || "—"} />
               <Detail label="Days" value={app.daysOfOperation || "—"} />
@@ -358,7 +364,7 @@ function Item({ label, value, info }: { label: string; value: React.ReactNode; i
   );
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
+function Detail({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-3 border-b border-line pb-3 last:border-0 last:pb-0">
       <dt className="shrink-0 text-muted">{label}</dt>

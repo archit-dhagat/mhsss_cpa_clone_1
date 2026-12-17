@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/session";
+import { CASE_STAFF_ROLES } from "@/lib/adoption";
+import { parseCaseQuery } from "@/lib/case-number";
 import Link from "next/link";
 import { Award, ChevronRight, MapPin, Search as SearchIcon, ScrollText, Users } from "lucide-react";
 import { PageIntro } from "@/components/landing/PageIntro";
@@ -25,6 +29,11 @@ export default async function PublicSearch({
   searchParams: { q?: string; region?: string; type?: string };
 }) {
   const q = searchParams.q?.trim() ?? "";
+  // CPA staff who type a case number into the header search go to case search.
+  if (parseCaseQuery(q)?.exact) {
+    const session = await getSession();
+    if (session && CASE_STAFF_ROLES.includes(session.role)) redirect(`/regulator/cases?q=${encodeURIComponent(q)}`);
+  }
   const regionParam = searchParams.region?.trim() ?? "";
   const region = regionParam ? parseRegion(regionParam) : undefined;
   const type = isLicenceType(searchParams.type) ? searchParams.type : "";
