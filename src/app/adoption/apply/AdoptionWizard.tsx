@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/label";
+import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { InfoTip } from "@/components/ui/InfoTip";
@@ -459,6 +459,7 @@ export function AdoptionWizard({
         <h2 ref={headingRef} tabIndex={-1} className="mb-5 text-xl font-semibold text-foreground outline-none">
           {HEADINGS[step]}
         </h2>
+        {step !== 4 && !(step === 3 && foster) && <RequiredLegend className="-mt-3 mb-5" />}
 
         {err && !err.field && (
           <div role="alert" className="mb-5 flex items-start gap-3 rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-base text-danger-700">
@@ -470,7 +471,7 @@ export function AdoptionWizard({
         {step === 0 && (
           <div className="space-y-6">
             <fieldset>
-              <legend id="w-type" tabIndex={-1} className="mb-2 text-base font-medium text-foreground outline-none">Type</legend>
+              <legend id="w-type" tabIndex={-1} className="mb-2 text-base font-medium text-foreground outline-none">Type<RequiredMark /></legend>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Tile large selected={data.type === "ADOPTION"} onClick={() => set("type", "ADOPTION")} icon={<HeartHandshake className="h-6 w-6" />} label="Adoption" />
                 <Tile large selected={data.type === "FOSTER"} onClick={() => set("type", "FOSTER")} icon={<House className="h-6 w-6" />} label="Foster care" />
@@ -478,7 +479,7 @@ export function AdoptionWizard({
               <FieldError id="w-type" error={fe("w-type")} />
             </fieldset>
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <Field label="Region" htmlFor="w-region" error={fe("w-region")}>
+              <Field label="Region" htmlFor="w-region" required error={fe("w-region")}>
                 <select id="w-region" className="input" value={data.regionId} onChange={(e) => set("regionId", e.target.value)} {...inv("w-region")}>
                   <option value="">Choose</option>
                   {regions.map((r) => (
@@ -486,7 +487,7 @@ export function AdoptionWizard({
                   ))}
                 </select>
               </Field>
-              <Field label="Marital status" htmlFor="w-marital" error={fe("w-marital")}>
+              <Field label="Marital status" htmlFor="w-marital" required error={fe("w-marital")}>
                 <select id="w-marital" className="input" value={data.maritalStatus} onChange={(e) => set("maritalStatus", e.target.value)} {...inv("w-marital")}>
                   <option value="">Choose</option>
                   {MARITAL_STATUSES.map((m) => (
@@ -503,7 +504,7 @@ export function AdoptionWizard({
             {data.applicants.map((p, a) => {
               const id = (f: string) => `a${a}-${f}`;
               const text = (f: keyof Person, label: string, extra?: { optional?: boolean; type?: string; placeholder?: string; className?: string; autoComplete?: string }) => (
-                <Field label={label} htmlFor={id(f)} error={fe(id(f))} optional={extra?.optional} className={extra?.className}>
+                <Field label={label} htmlFor={id(f)} error={fe(id(f))} optional={extra?.optional} required={!extra?.optional} className={extra?.className}>
                   <Input
                     id={id(f)}
                     type={extra?.type ?? "text"}
@@ -532,7 +533,7 @@ export function AdoptionWizard({
                   <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                     {text("firstName", "First name", { autoComplete: "given-name" })}
                     {text("surname", "Surname", { autoComplete: "family-name" })}
-                    <Field label="Sex" htmlFor={id("sex")} error={fe(id("sex"))}>
+                    <Field label="Sex" htmlFor={id("sex")} required error={fe(id("sex"))}>
                       <select id={id("sex")} className="input" value={p.sex} onChange={(e) => setPerson(a, "sex", e.target.value)} {...inv(id("sex"))}>
                         <option value="">Choose</option>
                         {SEX_OPTIONS.map((s) => (
@@ -576,7 +577,7 @@ export function AdoptionWizard({
               const x = data.references[r];
               const id = (f: string) => `r${r}-${f}`;
               const text = (f: keyof Ref, label: string, extra?: { optional?: boolean; type?: string; className?: string; placeholder?: string }) => (
-                <Field label={label} htmlFor={id(f)} error={fe(id(f))} optional={extra?.optional} className={extra?.className}>
+                <Field label={label} htmlFor={id(f)} error={fe(id(f))} optional={extra?.optional} required={!extra?.optional} className={extra?.className}>
                   <Input id={id(f)} type={extra?.type ?? "text"} value={x[f]} placeholder={extra?.placeholder} onChange={(e) => setRef(r, f, e.target.value)} {...inv(id(f))} />
                 </Field>
               );
@@ -625,13 +626,13 @@ export function AdoptionWizard({
                     )}
                   </div>
                   <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                    <Field label="First name" htmlFor={id("firstName")} error={fe(id("firstName"))}>
+                    <Field label="First name" htmlFor={id("firstName")} required={!foster} error={fe(id("firstName"))}>
                       <Input id={id("firstName")} autoComplete="off" value={c.firstName} onChange={(e) => setKid(k, "firstName", e.target.value)} {...inv(id("firstName"))} />
                     </Field>
-                    <Field label="Surname" htmlFor={id("surname")} error={fe(id("surname"))}>
+                    <Field label="Surname" htmlFor={id("surname")} required={!foster} error={fe(id("surname"))}>
                       <Input id={id("surname")} autoComplete="off" value={c.surname} onChange={(e) => setKid(k, "surname", e.target.value)} {...inv(id("surname"))} />
                     </Field>
-                    <Field label="Gender" htmlFor={id("gender")} error={fe(id("gender"))}>
+                    <Field label="Gender" htmlFor={id("gender")} required={!foster} error={fe(id("gender"))}>
                       <select id={id("gender")} className="input" value={c.gender} onChange={(e) => setKid(k, "gender", e.target.value)} {...inv(id("gender"))}>
                         <option value="">Choose</option>
                         {SEX_OPTIONS.map((s) => (
@@ -639,7 +640,7 @@ export function AdoptionWizard({
                         ))}
                       </select>
                     </Field>
-                    <Field label="Date of birth" htmlFor={id("dateOfBirth")} error={fe(id("dateOfBirth"))}>
+                    <Field label="Date of birth" htmlFor={id("dateOfBirth")} required={!foster} error={fe(id("dateOfBirth"))}>
                       <Input id={id("dateOfBirth")} type="date" max={todayIso()} value={c.dateOfBirth} onChange={(e) => setKid(k, "dateOfBirth", e.target.value)} {...inv(id("dateOfBirth"))} />
                     </Field>
                     <Field label="Country of birth, if not Guyana" htmlFor={id("countryOfBirth")} optional className="md:col-span-2">
@@ -667,7 +668,7 @@ export function AdoptionWizard({
                 <Field label="Child's current address" htmlFor="w-childaddr" optional className="md:col-span-2">
                   <Input id="w-childaddr" value={data.childCurrentAddress} onChange={(e) => set("childCurrentAddress", e.target.value)} />
                 </Field>
-                <Field label={foster ? "Reason for fostering" : "Reason for adoption"} htmlFor="w-reason" optional={foster} error={fe("w-reason")} className="md:col-span-2">
+                <Field label={foster ? "Reason for fostering" : "Reason for adoption"} htmlFor="w-reason" optional={foster} required={!foster} error={fe("w-reason")} className="md:col-span-2">
                   <Textarea id="w-reason" rows={3} value={data.reasonForApplication} onChange={(e) => set("reasonForApplication", e.target.value)} {...inv("w-reason")} />
                 </Field>
               </div>
@@ -765,6 +766,7 @@ export function AdoptionWizard({
                       <div className="min-w-0 flex-1">
                         <p className="text-base font-semibold text-foreground">
                           {s.label}
+                          {s.required && <RequiredMark />}
                           {!s.required && <span className="ml-2 text-sm font-normal text-muted">Optional</span>}
                         </p>
                         {m?.fileName && <p className="truncate font-mono text-sm text-ink-700">{m.fileName}</p>}
@@ -802,10 +804,10 @@ export function AdoptionWizard({
                     </div>
                     <FieldError id={fid} error={fe(fid)} />
                     <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <Field label="Doctor's name" htmlFor={`m-${s.key}-doctor`} error={fe(`m-${s.key}-doctor`)}>
+                      <Field label="Doctor's name" htmlFor={`m-${s.key}-doctor`} required={s.required} error={fe(`m-${s.key}-doctor`)}>
                         <Input id={`m-${s.key}-doctor`} value={m?.doctorName ?? ""} onChange={(e) => setMedical(s.key, "doctorName", e.target.value)} {...inv(`m-${s.key}-doctor`)} />
                       </Field>
-                      <Field label="Date of examination" htmlFor={`m-${s.key}-date`} error={fe(`m-${s.key}-date`)}>
+                      <Field label="Date of examination" htmlFor={`m-${s.key}-date`} required={s.required} error={fe(`m-${s.key}-date`)}>
                         <Input id={`m-${s.key}-date`} type="date" max={todayIso()} value={m?.examinedOn ?? ""} onChange={(e) => setMedical(s.key, "examinedOn", e.target.value)} {...inv(`m-${s.key}-date`)} />
                       </Field>
                     </div>
@@ -851,6 +853,7 @@ export function AdoptionWizard({
             <fieldset className="rounded-lg border border-line p-4 sm:p-5">
               <legend id="w-decl" tabIndex={-1} className="px-1 text-lg font-semibold text-foreground outline-none">
                 I/We declare that
+                <RequiredMark />
               </legend>
               <label htmlFor="decl-a" className="mt-2 flex min-h-[3rem] cursor-pointer items-start gap-3 py-3 text-base text-foreground">
                 <input

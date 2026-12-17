@@ -57,7 +57,7 @@ export function LoginForm({ error, next }: { error?: string; next?: string | nul
           <span>{err}</span>
         </div>
       )}
-      <Field label="Email" htmlFor="login-email">
+      <Field label="Email" htmlFor="login-email" required>
         <Input
           id="login-email"
           type="email"
@@ -73,7 +73,7 @@ export function LoginForm({ error, next }: { error?: string; next?: string | nul
           aria-invalid={err ? true : undefined}
         />
       </Field>
-      <Field label="Password" htmlFor="login-password">
+      <Field label="Password" htmlFor="login-password" required>
         <div className="relative">
           <Input
             id="login-password"

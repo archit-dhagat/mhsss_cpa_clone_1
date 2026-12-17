@@ -38,6 +38,7 @@ export function NoteForm({ caseId }: { caseId: string }) {
       <Textarea
         id="case-note"
         rows={3}
+        aria-required="true"
         value={body}
         onChange={(e) => setBody(e.target.value)}
         aria-invalid={!!error}

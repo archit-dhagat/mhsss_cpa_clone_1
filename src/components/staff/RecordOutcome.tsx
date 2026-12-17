@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { ClipboardCheck } from "lucide-react";
-import { Label } from "@/components/ui/label";
+import { Label, RequiredLegend } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmAction } from "@/components/staff/ConfirmAction";
 import { Choice } from "@/components/staff/Choice";
@@ -40,8 +40,10 @@ export function RecordOutcome({
         }
       }}
     >
+      <RequiredLegend />
       <Choice
         label="Outcome"
+        required
         name="outcome"
         value={outcome}
         onChange={(v) => setOutcome(v as AssessmentOutcome)}
@@ -57,10 +59,14 @@ export function RecordOutcome({
         </p>
       )}
       <div>
-        <Label htmlFor="outcome-note" optional={outcome === "PASSED" || outcome === ""}>
+        <Label
+          htmlFor="outcome-note"
+          optional={outcome === "PASSED" || outcome === ""}
+          required={outcome !== "PASSED" && outcome !== ""}
+        >
           Note
         </Label>
-        <Textarea id="outcome-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Textarea id="outcome-note" rows={3} aria-required={outcome !== "PASSED" && outcome !== ""} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
     </ConfirmAction>
   );

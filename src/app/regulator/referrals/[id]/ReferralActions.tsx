@@ -135,7 +135,7 @@ export function ReferralActions({
           <DialogHeader>
             <DialogTitle>Close referral</DialogTitle>
           </DialogHeader>
-          <Field label="Reason" htmlFor="ref-close" error={error ?? undefined}>
+          <Field label="Reason" htmlFor="ref-close" required error={error ?? undefined}>
             <Textarea id="ref-close" rows={3} value={note} onChange={(e) => setNote(e.target.value)} aria-invalid={!!error || undefined} />
           </Field>
           <DialogFooter>

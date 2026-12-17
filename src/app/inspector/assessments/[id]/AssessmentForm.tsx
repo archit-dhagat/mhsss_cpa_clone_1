@@ -4,7 +4,7 @@ import * as React from "react";
 import { CheckCircle2, Plus, Trash2, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { InfoTip } from "@/components/ui/InfoTip";
-import { Label } from "@/components/ui/label";
+import { Label, RequiredLegend } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmAction, postJson } from "@/components/staff/ConfirmAction";
 import { Choice } from "@/components/staff/Choice";
@@ -151,8 +151,10 @@ function AreaRow({
               }
             }}
           >
+            <RequiredLegend />
             <Choice
               label="Level"
+              required
               name={`level-${area.code}`}
               value={level}
               onChange={(v) => setLevel(v as "MINOR" | "SERIOUS")}
@@ -162,8 +164,10 @@ function AreaRow({
               ]}
             />
             <div>
-              <Label htmlFor={`finding-${area.code}`}>What was found</Label>
-              <Textarea id={`finding-${area.code}`} rows={3} value={text} onChange={(e) => setText(e.target.value)} />
+              <Label htmlFor={`finding-${area.code}`} required>
+                What was found
+              </Label>
+              <Textarea id={`finding-${area.code}`} rows={3} aria-required="true" value={text} onChange={(e) => setText(e.target.value)} />
             </div>
           </ConfirmAction>
         )}

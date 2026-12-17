@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/label";
+import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { StageTracker } from "@/components/ui/stage-tracker";
 import { LICENCE_TYPE_LABEL, type LicenceType } from "@/lib/guyana";
@@ -235,6 +235,7 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
             ][step]
           }
         </h2>
+        {step >= 1 && step <= 4 && <RequiredLegend className="-mt-3 mb-5" />}
 
         {err && (
           <div
@@ -263,7 +264,7 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
 
         {step === 1 && (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <Field label="Centre name" htmlFor="w-name" className="md:col-span-2">
+            <Field label="Centre name" htmlFor="w-name" required className="md:col-span-2">
               <Input
                 id="w-name"
                 value={data.centerName}
@@ -271,7 +272,7 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
                 autoComplete="organization"
               />
             </Field>
-            <Field label="Region" htmlFor="w-region">
+            <Field label="Region" htmlFor="w-region" required>
               <select
                 id="w-region"
                 className="input"
@@ -286,10 +287,10 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
                 ))}
               </select>
             </Field>
-            <Field label="Town or village" htmlFor="w-city">
+            <Field label="Town or village" htmlFor="w-city" required>
               <Input id="w-city" value={data.city} onChange={(e) => set("city", e.target.value)} />
             </Field>
-            <Field label="Address" htmlFor="w-address" info="Lot number and street, as on your proof of ownership or lease." className="md:col-span-2">
+            <Field label="Address" htmlFor="w-address" required info="Lot number and street, as on your proof of ownership or lease." className="md:col-span-2">
               <Input
                 id="w-address"
                 value={data.addressLine1}
@@ -302,7 +303,7 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
 
         {step === 2 && (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <Field label="Number of children" htmlFor="w-capacity" info="The most children in your care at one time.">
+            <Field label="Number of children" htmlFor="w-capacity" required info="The most children in your care at one time.">
               <Input
                 id="w-capacity"
                 type="number"
@@ -316,6 +317,7 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
             <div role="group" aria-labelledby="w-ages-label" className="md:col-span-2">
               <p id="w-ages-label" className="mb-1.5 text-base font-medium text-foreground">
                 Age groups
+                <RequiredMark />
               </p>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {AGE_GROUPS.map((a) => (
@@ -360,7 +362,7 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
                 ))}
               </select>
             </Field>
-            <Field label="Phone" htmlFor="w-phone">
+            <Field label="Phone" htmlFor="w-phone" required>
               <Input
                 id="w-phone"
                 type="tel"
@@ -568,6 +570,7 @@ function DocRow({
         <div className="min-w-0">
           <p className="text-base font-medium text-foreground">
             {label}
+            <RequiredMark />
           </p>
           {file && <p className="truncate font-mono text-sm text-ink-700">{file.fileName}</p>}
         </div>

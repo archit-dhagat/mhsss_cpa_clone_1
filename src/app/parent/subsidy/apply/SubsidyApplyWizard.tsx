@@ -20,7 +20,7 @@ import { childAgeOk, SUBSIDY_DOC_LABEL, SUBSIDY_RULES } from "@/lib/subsidy";
 import { phoneError } from "@/lib/phone";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Field } from "@/components/ui/label";
+import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { StageTracker } from "@/components/ui/stage-tracker";
@@ -220,6 +220,7 @@ export function SubsidyApplyWizard({
           <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold outline-none">
             {["About you", "Your children", "Choose a centre", "Upload proof", "Check and submit"][step]}
           </h2>
+          {(step === 0 || step === 1 || step === 3) && <RequiredLegend className="-mt-4" />}
 
           {/* ── Step 1: parent and work ── */}
           {step === 0 && (
@@ -227,7 +228,7 @@ export function SubsidyApplyWizard({
               <Field label="Name" htmlFor="name" className="sm:col-span-2">
                 <Input id="name" value={parentName} readOnly disabled />
               </Field>
-              <Field label="Phone" htmlFor="phone" error={err("phone")}>
+              <Field label="Phone" htmlFor="phone" required error={err("phone")}>
                 <Input
                   id="phone"
                   type="tel"
@@ -242,6 +243,7 @@ export function SubsidyApplyWizard({
               <Field
                 label="Employer"
                 htmlFor="employer"
+                required
                 error={err("employer")}
                 info="The subsidy is for working parents. Self-employed? Enter your business name."
               >
@@ -253,7 +255,7 @@ export function SubsidyApplyWizard({
                   {...invalid("employer")}
                 />
               </Field>
-              <Field label="Job" htmlFor="jobTitle" error={err("jobTitle")}>
+              <Field label="Job" htmlFor="jobTitle" required error={err("jobTitle")}>
                 <Input
                   id="jobTitle"
                   autoComplete="organization-title"
@@ -262,7 +264,7 @@ export function SubsidyApplyWizard({
                   {...invalid("jobTitle")}
                 />
               </Field>
-              <Field label="Hours worked per week" htmlFor="hours" error={err("hours")}>
+              <Field label="Hours worked per week" htmlFor="hours" required error={err("hours")}>
                 <Input
                   id="hours"
                   type="number"
@@ -291,7 +293,7 @@ export function SubsidyApplyWizard({
                     )}
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <Field label="First name" htmlFor={`c${i}first`} error={err(`c${i}first`)}>
+                    <Field label="First name" htmlFor={`c${i}first`} required error={err(`c${i}first`)}>
                       <Input
                         id={`c${i}first`}
                         value={c.firstName}
@@ -299,7 +301,7 @@ export function SubsidyApplyWizard({
                         {...invalid(`c${i}first`)}
                       />
                     </Field>
-                    <Field label="Last name" htmlFor={`c${i}last`} error={err(`c${i}last`)}>
+                    <Field label="Last name" htmlFor={`c${i}last`} required error={err(`c${i}last`)}>
                       <Input
                         id={`c${i}last`}
                         value={c.lastName}
@@ -307,7 +309,7 @@ export function SubsidyApplyWizard({
                         {...invalid(`c${i}last`)}
                       />
                     </Field>
-                    <Field label="Date of birth" htmlFor={`c${i}dob`} error={err(`c${i}dob`)}>
+                    <Field label="Date of birth" htmlFor={`c${i}dob`} required error={err(`c${i}dob`)}>
                       <Input
                         id={`c${i}dob`}
                         type="date"
@@ -369,7 +371,7 @@ export function SubsidyApplyWizard({
               {filtered.length === 0 ? (
                 <EmptyState icon={<Building2 />} title="No licensed centres found" />
               ) : (
-                <div role="radiogroup" aria-label="Licensed centres" className="space-y-3">
+                <div role="radiogroup" aria-label="Licensed centres" aria-required="true" className="space-y-3">
                   {filtered.map((c) => {
                     const selected = c.id === centreId;
                     return (
@@ -538,7 +540,10 @@ function FilePick({
       )}
     >
       <div className="min-w-0">
-        <p className="text-lg font-medium text-foreground">{label}</p>
+        <p className="text-lg font-medium text-foreground">
+          {label}
+          <RequiredMark />
+        </p>
         {value ? (
           <p className="flex min-w-0 items-center gap-1.5 text-[0.9375rem] text-brand-700">
             <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -563,6 +568,7 @@ function FilePick({
           type="file"
           accept="image/*,.pdf"
           className="sr-only"
+          aria-required="true"
           aria-invalid={error ? true : undefined}
           onChange={(e) => {
             const f = e.target.files?.[0];

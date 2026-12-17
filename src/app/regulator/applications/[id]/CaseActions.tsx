@@ -14,7 +14,7 @@ import {
   PlayCircle,
   Send,
 } from "lucide-react";
-import { Label } from "@/components/ui/label";
+import { Label, RequiredLegend } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmAction, postJson } from "@/components/staff/ConfirmAction";
@@ -234,8 +234,10 @@ type Post = { ok: true; data: any } | { ok: false; error: string };
 function ReasonField({ id, value, onChange, label = "Reason" }: { id: string; value: string; onChange: (v: string) => void; label?: string }) {
   return (
     <div>
-      <Label htmlFor={id}>{label}</Label>
-      <Textarea id={id} rows={3} value={value} onChange={(e) => onChange(e.target.value)} />
+      <Label htmlFor={id} required>
+        {label}
+      </Label>
+      <Textarea id={id} rows={3} aria-required="true" value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }
@@ -367,9 +369,12 @@ function RecordCheck({
       }
       onOpenChange={reset}
     >
+      <RequiredLegend />
       <div>
-        <Label htmlFor="check-agency">Check</Label>
-        <select id="check-agency" className="input" value={agency} onChange={(e) => setAgency(e.target.value)}>
+        <Label htmlFor="check-agency" required>
+          Check
+        </Label>
+        <select id="check-agency" className="input" aria-required="true" value={agency} onChange={(e) => setAgency(e.target.value)}>
           {agencies.map((a) => (
             <option key={a} value={a}>
               {AGENCY_LABEL[a] ?? a}
@@ -380,6 +385,7 @@ function RecordCheck({
       <Choice
         label="Result"
         name="check-result"
+        required
         value={result}
         onChange={(v) => setResult(v as "PASSED" | "FAILED")}
         options={[
@@ -389,8 +395,10 @@ function RecordCheck({
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <Label htmlFor="check-date">Date of check</Label>
-          <Input id="check-date" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} />
+          <Label htmlFor="check-date" required>
+            Date of check
+          </Label>
+          <Input id="check-date" type="date" aria-required="true" max={today()} value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
         <div>
           <Label htmlFor="check-ref" optional>
@@ -400,12 +408,13 @@ function RecordCheck({
         </div>
       </div>
       <div>
-        <Label htmlFor="check-note" optional={result !== "FAILED"}>
+        <Label htmlFor="check-note" optional={result !== "FAILED"} required={result === "FAILED"}>
           Note
         </Label>
         <Textarea
           id="check-note"
           rows={2}
+          aria-required={result === "FAILED"}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           aria-describedby={noteMissing ? "check-note-error" : undefined}
@@ -449,14 +458,19 @@ function ScheduleAssessment({
         }
       }}
     >
+      <RequiredLegend />
       <div>
-        <Label htmlFor="sched-when">Date and time</Label>
-        <Input id="sched-when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+        <Label htmlFor="sched-when" required>
+          Date and time
+        </Label>
+        <Input id="sched-when" type="datetime-local" aria-required="true" value={when} onChange={(e) => setWhen(e.target.value)} />
       </div>
       <div>
-        <Label htmlFor="sched-inspector">Inspector</Label>
+        <Label htmlFor="sched-inspector" required>
+          Inspector
+        </Label>
         {inspectors.length ? (
-          <select id="sched-inspector" className="input" value={inspectorId} onChange={(e) => setInspectorId(e.target.value)}>
+          <select id="sched-inspector" className="input" aria-required="true" value={inspectorId} onChange={(e) => setInspectorId(e.target.value)}>
             {inspectors.map((i) => (
               <option key={i.id} value={i.id}>
                 {i.name}

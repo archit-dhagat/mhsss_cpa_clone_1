@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { RequiredMark } from "@/components/ui/label";
 
 type Tone = "success" | "warn" | "danger" | "neutral";
 
@@ -19,8 +20,11 @@ export function Choice({
   value,
   onChange,
   options,
+  required,
 }: {
   label: string;
+  /** Red asterisk after the legend. */
+  required?: boolean;
   name: string;
   value: string;
   onChange: (v: string) => void;
@@ -28,7 +32,10 @@ export function Choice({
 }) {
   return (
     <fieldset>
-      <legend className="mb-1.5 text-base font-medium text-foreground">{label}</legend>
+      <legend className="mb-1.5 text-base font-medium text-foreground">
+        {label}
+        {required && <RequiredMark />}
+      </legend>
       <div className={cn("grid gap-2", options.length === 3 ? "sm:grid-cols-3" : "grid-cols-2")}>
         {options.map((o) => {
           const on = value === o.value;

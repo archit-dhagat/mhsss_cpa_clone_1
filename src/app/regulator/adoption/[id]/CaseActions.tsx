@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Check, Gavel, Home, Landmark, Save, XCircle, Archive, ShieldAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/label";
+import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
@@ -196,7 +196,7 @@ export function CaseActions({
               {mode === "reject" ? "The applicant will see that the application was not approved." : "The case will be closed."}
             </DialogDescription>
           </DialogHeader>
-          <Field label="Reason" htmlFor="r-note" error={error && !note.trim() ? error : undefined}>
+          <Field label="Reason" htmlFor="r-note" required error={error && !note.trim() ? error : undefined}>
             <Textarea id="r-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} aria-invalid={!!error && !note.trim()} />
           </Field>
           {error && note.trim() && <InlineError error={error} />}
@@ -223,17 +223,18 @@ export function CaseActions({
             <DialogTitle>Record home study</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <Field label="Visit date" htmlFor="hs-date">
+            <RequiredLegend />
+            <Field label="Visit date" htmlFor="hs-date" required>
               <Input id="hs-date" type="date" max={today()} value={visitDate} onChange={(e) => setVisitDate(e.target.value)} />
             </Field>
             <fieldset>
-              <legend className="mb-1.5 text-base font-medium text-foreground">Recommendation</legend>
+              <legend className="mb-1.5 text-base font-medium text-foreground">Recommendation<RequiredMark /></legend>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Choice selected={recommendation === "RECOMMEND"} onClick={() => setRecommendation("RECOMMEND")} label="Recommend" />
                 <Choice selected={recommendation === "NOT_RECOMMEND"} onClick={() => setRecommendation("NOT_RECOMMEND")} label="Do not recommend" />
               </div>
             </fieldset>
-            <Field label="Summary" htmlFor="hs-sum" error={error && !summary.trim() ? error : undefined}>
+            <Field label="Summary" htmlFor="hs-sum" required error={error && !summary.trim() ? error : undefined}>
               <Textarea id="hs-sum" rows={5} value={summary} onChange={(e) => setSummary(e.target.value)} aria-invalid={!!error && !summary.trim()} />
             </Field>
             {error && summary.trim() && <InlineError error={error} />}
@@ -261,21 +262,23 @@ export function CaseActions({
             <DialogTitle>Record Board decision</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            <RequiredLegend />
             <fieldset>
-              <legend className="mb-1.5 text-base font-medium text-foreground">Decision</legend>
+              <legend className="mb-1.5 text-base font-medium text-foreground">Decision<RequiredMark /></legend>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <Choice selected={decision === "APPROVE"} onClick={() => setDecision("APPROVE")} label="Approve" />
                 <Choice selected={decision === "DEFER"} onClick={() => setDecision("DEFER")} label="Defer" />
                 <Choice selected={decision === "REJECT"} onClick={() => setDecision("REJECT")} label="Reject" />
               </div>
             </fieldset>
-            <Field label="Meeting date" htmlFor="b-date">
+            <Field label="Meeting date" htmlFor="b-date" required>
               <Input id="b-date" type="date" max={today()} value={meetingDate} onChange={(e) => setMeetingDate(e.target.value)} />
             </Field>
             <Field
               label="Reason"
               htmlFor="b-reason"
               optional={decision === "APPROVE"}
+              required={decision !== "APPROVE"}
               error={error && decision !== "APPROVE" && !note.trim() ? error : undefined}
             >
               <Textarea id="b-reason" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
@@ -312,13 +315,14 @@ export function CaseActions({
             <DialogTitle>Record court order</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <Field label="Court" htmlFor="c-court" error={error && !court.trim() ? error : undefined}>
+            <RequiredLegend />
+            <Field label="Court" htmlFor="c-court" required error={error && !court.trim() ? error : undefined}>
               <Input id="c-court" value={court} placeholder="High Court" onChange={(e) => setCourt(e.target.value)} />
             </Field>
-            <Field label="Order number" htmlFor="c-num" error={error && court.trim() && !orderNumber.trim() ? error : undefined}>
+            <Field label="Order number" htmlFor="c-num" required error={error && court.trim() && !orderNumber.trim() ? error : undefined}>
               <Input id="c-num" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} />
             </Field>
-            <Field label="Order date" htmlFor="c-date">
+            <Field label="Order date" htmlFor="c-date" required>
               <Input id="c-date" type="date" max={today()} value={orderDate} onChange={(e) => setOrderDate(e.target.value)} />
             </Field>
             {error && court.trim() && orderNumber.trim() && <InlineError error={error} />}

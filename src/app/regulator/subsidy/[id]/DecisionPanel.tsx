@@ -83,7 +83,7 @@ export function DecisionPanel({
         )}
 
         {(mode === "decline" || mode === "end") && (
-          <Field label={mode === "decline" ? "Reason for declining" : "Reason"} htmlFor="reason" optional={mode === "end"}>
+          <Field label={mode === "decline" ? "Reason for declining" : "Reason"} htmlFor="reason" optional={mode === "end"} required={mode === "decline"}>
             <Textarea id="reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} />
           </Field>
         )}

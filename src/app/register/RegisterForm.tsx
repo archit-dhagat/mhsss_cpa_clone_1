@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Input } from "@/components/ui/input";
-import { Field } from "@/components/ui/label";
+import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { safeNext } from "@/lib/safe-next";
 
 type RoleChoice = "APPLICANT" | "PARENT";
@@ -68,6 +68,7 @@ export function RegisterForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
+      <RequiredLegend />
       {err && (
         <div
           role="alert"
@@ -82,6 +83,7 @@ export function RegisterForm() {
         <div className="mb-1.5 flex items-center gap-1">
           <span id="register-role-label" className="text-base font-medium text-foreground">
             I am a
+            <RequiredMark />
           </span>
           <InfoTip label="About the two account types">
             Choose Provider if you run, or plan to open, a day care centre. Choose Parent if you want to apply for
@@ -104,7 +106,7 @@ export function RegisterForm() {
         </div>
       </div>
 
-      <Field label="Full name" htmlFor="register-name">
+      <Field label="Full name" htmlFor="register-name" required>
         <Input
           id="register-name"
           type="text"
@@ -116,7 +118,7 @@ export function RegisterForm() {
           onChange={(e) => setName(e.target.value)}
         />
       </Field>
-      <Field label="Email" htmlFor="register-email">
+      <Field label="Email" htmlFor="register-email" required>
         <Input
           id="register-email"
           type="email"
@@ -133,6 +135,7 @@ export function RegisterForm() {
       <Field
         label="Password"
         htmlFor="register-password"
+        required
         info={`Use at least ${MIN_PASSWORD} characters. A short sentence you can remember works well.`}
         error={passwordError}
       >

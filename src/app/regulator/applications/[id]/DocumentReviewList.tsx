@@ -91,8 +91,10 @@ function DocRow({ doc, canReview }: { doc: Doc; canReview: boolean }) {
               onOpenChange={(o) => !o && setNote("")}
             >
               <div>
-                <Label htmlFor={`note-${doc.id}`}>Reason</Label>
-                <Textarea id={`note-${doc.id}`} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+                <Label htmlFor={`note-${doc.id}`} required>
+                  Reason
+                </Label>
+                <Textarea id={`note-${doc.id}`} rows={3} aria-required="true" value={note} onChange={(e) => setNote(e.target.value)} />
               </div>
             </ConfirmAction>
           )}

@@ -46,7 +46,7 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Input } from "@/components/ui/input";
-import { Field, Label } from "@/components/ui/label";
+import { Field, Label, RequiredLegend } from "@/components/ui/label";
 import { Photo } from "@/components/ui/photo";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetBody, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -758,10 +758,11 @@ function FormDemo() {
   const [agree, setAgree] = React.useState<boolean | "indeterminate">(true);
   return (
     <form className="grid grid-cols-1 gap-5 md:grid-cols-2" onSubmit={(e) => e.preventDefault()}>
-      <Field label="Centre name" htmlFor="demo-name" info="Write it as it appears on your business registration.">
+      <RequiredLegend className="md:col-span-2" />
+      <Field label="Centre name" htmlFor="demo-name" required info="Write it as it appears on your business registration.">
         <Input id="demo-name" />
       </Field>
-      <Field label="Contact email" htmlFor="demo-email" error="Enter an email address, like name@example.com.">
+      <Field label="Contact email" htmlFor="demo-email" required error="Enter an email address, like name@example.com.">
         <Input id="demo-email" type="email" defaultValue="sunrise@" aria-invalid="true" aria-describedby="demo-email-error" />
       </Field>
       <div>

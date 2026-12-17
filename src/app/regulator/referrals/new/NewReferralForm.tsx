@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/label";
+import { Field, RequiredLegend } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
@@ -77,7 +77,7 @@ export function NewReferralForm({ regions }: { regions: { id: string; number: nu
   }
 
   const select = (k: "regionId" | "careType" | "reasonCategory" | "referrerSource", label: string, options: { value: string; label: string }[]) => (
-    <Field label={label} htmlFor={`ref-${k}`} error={fe(k)}>
+    <Field label={label} htmlFor={`ref-${k}`} required error={fe(k)}>
       <select id={`ref-${k}`} className="input" value={f[k]} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errors[k] || undefined}>
         {k !== "referrerSource" && <option value="">Choose</option>}
         {options.map((o) => (
@@ -90,19 +90,20 @@ export function NewReferralForm({ regions }: { regions: { id: string; number: nu
   return (
     <div className="card">
       <div className="grid grid-cols-1 gap-5 p-5 sm:p-6 md:grid-cols-2">
+        <RequiredLegend className="md:col-span-2" />
         {formErr && (
           <p role="alert" className="flex items-start gap-2 rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-base text-danger-700 md:col-span-2">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             {formErr}
           </p>
         )}
-        <Field label="Child's first name" htmlFor="ref-childFirstName" error={fe("childFirstName")}>
+        <Field label="Child's first name" htmlFor="ref-childFirstName" required error={fe("childFirstName")}>
           <Input id="ref-childFirstName" autoComplete="off" value={f.childFirstName} onChange={(e) => set("childFirstName", e.target.value)} aria-invalid={!!errors.childFirstName || undefined} />
         </Field>
-        <Field label="Child's surname" htmlFor="ref-childSurname" error={fe("childSurname")}>
+        <Field label="Child's surname" htmlFor="ref-childSurname" required error={fe("childSurname")}>
           <Input id="ref-childSurname" autoComplete="off" value={f.childSurname} onChange={(e) => set("childSurname", e.target.value)} aria-invalid={!!errors.childSurname || undefined} />
         </Field>
-        <Field label="Date of birth" htmlFor="ref-childDateOfBirth" error={fe("childDateOfBirth")}>
+        <Field label="Date of birth" htmlFor="ref-childDateOfBirth" required error={fe("childDateOfBirth")}>
           <Input id="ref-childDateOfBirth" type="date" max={today()} value={f.childDateOfBirth} onChange={(e) => set("childDateOfBirth", e.target.value)} aria-invalid={!!errors.childDateOfBirth || undefined} />
         </Field>
         {select("regionId", "Region", regions.map((r) => ({ value: r.id, label: `Region ${r.number} · ${r.name}` })))}
