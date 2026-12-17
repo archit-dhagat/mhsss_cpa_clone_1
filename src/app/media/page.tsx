@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FileText, Mail, Phone } from "lucide-react";
-import { BRAND, agencyPageTitle } from "@/components/brand/brand";
+import { agencyPageTitle } from "@/components/brand/brand";
 import { SITE_CONTENT, confirmed } from "@/components/brand/site-content";
 import { MediaGallery } from "@/components/landing/MediaGallery";
 import { PageIntro } from "@/components/landing/PageIntro";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
 import { SECTION, SECTION_BODY, SectionHeading } from "@/components/landing/Section";
 import { ToBeConfirmed } from "@/components/landing/ToBeConfirmed";
-import { InfoTip } from "@/components/ui/InfoTip";
 
 export const metadata: Metadata = { title: { absolute: agencyPageTitle("Media") } };
 
@@ -29,15 +28,7 @@ export default function MediaPage({ searchParams }: { searchParams: { page?: str
         <PageIntro id="media-heading" title="Media" />
 
         <section aria-labelledby="photos-heading" className={SECTION}>
-          <SectionHeading
-            id="photos-heading"
-            title="Photographs"
-            info={
-              <InfoTip label="About the photographs">
-                Supplied by the {BRAND.ministry}. Select a photograph to see it larger.
-              </InfoTip>
-            }
-          />
+          <SectionHeading id="photos-heading" title="Photographs" />
           <div className={SECTION_BODY}>
             <MediaGallery page={searchParams.page} />
           </div>
