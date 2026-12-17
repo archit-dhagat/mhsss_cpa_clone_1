@@ -1,16 +1,26 @@
-# Weekly dependency update pull requests. Minor and patch npm updates are grouped
-# into one PR so the queue stays short; majors arrive one by one.
+# Dependency update pull requests, kept to at most one per ecosystem per month.
+# Major upgrades (Next 16, React 19, zod 4, Prisma, Tailwind ...) are ignored here: they are
+# breaking changes, planned by hand (see docs/SECURITY-NOTES.md). Dependabot security alerts
+# still appear in the repository's Security tab.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
+      interval: monthly
+    open-pull-requests-limit: 1
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-and-patch:
+        patterns: ["*"]
         update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      github-actions:
+        patterns: ["*"]
