@@ -203,6 +203,29 @@ export default function Landing() {
         </section>
 
         {/* -------------------------------------------------------------- */}
+        {/* Quick start: every service, one card each                       */}
+        {/* -------------------------------------------------------------- */}
+        <section id="quick-start" aria-labelledby="quick-start-heading" className="scroll-mt-6">
+          <div className={SECTION}>
+            <SectionHeading id="quick-start-heading" title="Quick start" />
+            <ul className={`${SECTION_BODY} grid auto-rows-fr grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4`}>
+              {SERVICES.map((card) => (
+                <IconCard
+                  key={card.title}
+                  icon={card.icon}
+                  tint={card.tint}
+                  title={<span className="block [text-wrap:balance]">{card.title}</span>}
+                  href={card.href}
+                  hover={card.hover}
+                  className="min-h-[4.75rem] gap-3 px-4 py-3"
+                />
+              ))}
+            </ul>
+          </div>
+        </section>
+        <WaveDivider from="--background" to="--gold-50" />
+
+        {/* -------------------------------------------------------------- */}
         {/* From the Ministry: one photograph, then heading, quote,         */}
         {/* attribution and link on one shared left edge.                   */}
         {/* -------------------------------------------------------------- */}
@@ -242,30 +265,7 @@ export default function Landing() {
             </div>
           </div>
         </section>
-        <WaveDivider from="--gold-50" to="--background" />
-
-        {/* -------------------------------------------------------------- */}
-        {/* Quick start: every service, one card each                       */}
-        {/* -------------------------------------------------------------- */}
-        <section id="quick-start" aria-labelledby="quick-start-heading" className="scroll-mt-6">
-          <div className={SECTION}>
-            <SectionHeading id="quick-start-heading" title="Quick start" />
-            <ul className={`${SECTION_BODY} grid auto-rows-fr grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4`}>
-              {SERVICES.map((card) => (
-                <IconCard
-                  key={card.title}
-                  icon={card.icon}
-                  tint={card.tint}
-                  title={<span className="block [text-wrap:balance]">{card.title}</span>}
-                  href={card.href}
-                  hover={card.hover}
-                  className="min-h-[4.75rem] gap-3 px-4 py-3"
-                />
-              ))}
-            </ul>
-          </div>
-        </section>
-        <WaveDivider from="--background" to="--surface" />
+        <WaveDivider from="--gold-50" to="--surface" flip />
 
         {/* -------------------------------------------------------------- */}
         {/* Sign in: providers, parents and CPA staff                       */}
