@@ -259,7 +259,7 @@ export function getService(slug: ServiceSlug, v: ServiceValues = DEFAULT_SERVICE
                 kind: "stages",
                 stages: [
                   { label: "Submitted" },
-                  { label: "Under review", line: "The CPA checks your documents and may ask for more." },
+                  { label: "Under review", line: "The CPA reviews your documents and requests any that are missing or incomplete." },
                   { label: "External checks", line: "Guyana Fire Service and public health." },
                   { label: "Registered" },
                   { label: "Assessment", line: "Performance Monitoring Assessment of the centre." },
