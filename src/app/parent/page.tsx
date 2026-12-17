@@ -37,6 +37,10 @@ export default async function ParentHome() {
     cases.find((c) => effectiveStatus(c, now) === "APPROVED") ??
     cases[0];
   const renewal = current ? isRenewalDue(current, now) : false;
+  const adoptionCount =
+    session.role === "PARENT"
+      ? await prisma.adoptionApplication.count({ where: { applicantUserId: session.userId } })
+      : 0;
   // Unsent forms saved by this parent. The subsidy draft is offered only while a new application is allowed.
   const [subsidyDraft, adoptionDraft] = await Promise.all([
     mayApply ? getDraftSummary(session.userId, "SUBSIDY") : null,
@@ -116,42 +120,57 @@ export default async function ParentHome() {
         </section>
       )}
 
-      <section aria-labelledby="adoption-heading" className="card card-body space-y-4">
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"
-          >
-            <HeartHandshake className="h-6 w-6" />
-          </span>
-          <h2 id="adoption-heading" className="text-2xl font-semibold">
-            Adoption and foster care
-          </h2>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Button asChild variant="secondary" size="lg" className="w-full sm:w-auto">
-            <Link href="/adoption/track">
-              <ListChecks aria-hidden="true" /> My applications
-            </Link>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <section aria-labelledby="adoption-heading" className="card card-body flex flex-col gap-4">
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"
+            >
+              <HeartHandshake className="h-6 w-6" />
+            </span>
+            <h2 id="adoption-heading" className="text-xl font-semibold">
+              Adoption and foster care
+            </h2>
+          </div>
+          <p className="text-base text-muted">
+            {adoptionCount > 0
+              ? `${adoptionCount} application${adoptionCount === 1 ? "" : "s"} with the CPA.`
+              : "Adopt a child or become a foster parent."}
+          </p>
+          <Button asChild variant="secondary" size="lg" className="mt-auto w-full sm:w-auto sm:self-start">
+            {adoptionCount > 0 ? (
+              <Link href="/adoption/track">
+                <ListChecks aria-hidden="true" /> My applications
+              </Link>
+            ) : (
+              <Link href="/adoption/apply">
+                <FilePlus aria-hidden="true" /> Apply to adopt or foster
+              </Link>
+            )}
           </Button>
-          <Button asChild variant="secondary" size="lg" className="w-full sm:w-auto">
-            <Link href="/adoption/apply">
-              <FilePlus aria-hidden="true" /> Apply to adopt or foster
-            </Link>
-          </Button>
-        </div>
-      </section>
+        </section>
 
-      <section aria-labelledby="find-heading">
-        <h2 id="find-heading" className="sr-only">
-          Find a centre
-        </h2>
-        <Button asChild variant="secondary" size="lg" className="w-full sm:w-auto">
-          <Link href="/search">
-            <Search aria-hidden="true" /> Find a licensed centre
-          </Link>
-        </Button>
-      </section>
+        <section aria-labelledby="find-heading" className="card card-body flex flex-col gap-4">
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"
+            >
+              <Search className="h-6 w-6" />
+            </span>
+            <h2 id="find-heading" className="text-xl font-semibold">
+              Find a licensed centre
+            </h2>
+          </div>
+          <p className="text-base text-muted">Search by name, town or region.</p>
+          <Button asChild variant="secondary" size="lg" className="mt-auto w-full sm:w-auto sm:self-start">
+            <Link href="/search">
+              <Search aria-hidden="true" /> Search centres
+            </Link>
+          </Button>
+        </section>
+      </div>
     </div>
   );
 }
