@@ -330,7 +330,7 @@ export function getService(slug: ServiceSlug, v: ServiceValues = DEFAULT_SERVICE
               {
                 kind: "facts",
                 items: [
-                  { label: "How long", value: "Permanent", line: "Ends with an adoption order from the court." },
+                  { label: "How long", value: "Permanent" },
                   { label: "Legal parent", value: "You become the child's legal parent through a court adoption order" },
                   { label: "Birth family", value: "Legal ties with the birth parents end" },
                   {
