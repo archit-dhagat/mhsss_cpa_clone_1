@@ -11,7 +11,6 @@ import { LandingMenu } from "./LandingMenu";
 
 /** Public header links: the wide nav row, the small-screen menu and the footer. */
 const PUBLIC_LINKS = [
-  { href: "/public/report-concern", label: "Child protection" },
   { href: "/search", label: "Childcare" },
   { href: "/adoption", label: "Adoption and foster care" },
 ];
