@@ -25,8 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -43,8 +43,8 @@ jobs:
     timeout-minutes: 20
     needs: check
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -77,8 +77,8 @@ jobs:
       PORT: "4018"
       BASE_URL: http://localhost:4018
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -111,7 +111,7 @@ jobs:
     timeout-minutes: 25
     needs: check
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: docker/setup-buildx-action@v3
       - name: Build (not pushed)
         uses: docker/build-push-action@v6
@@ -127,12 +127,16 @@ jobs:
     name: Dependency audit
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Reports known vulnerabilities in production dependencies without blocking merges.
-    continue-on-error: true
+    # Reports known vulnerabilities in production dependencies without blocking merges:
+    # findings show as a warning on the run, and the full report is in the job log.
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - run: npm audit --omit=dev --audit-level=high
+      - name: npm audit (production dependencies)
+        run: |
+          if ! npm audit --omit=dev --audit-level=high; then
+            echo "::warning title=Dependency audit::High or critical advisories in production dependencies. See this job's log and docs/SECURITY-NOTES.md."
+          fi
