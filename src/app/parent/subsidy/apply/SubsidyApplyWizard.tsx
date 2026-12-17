@@ -26,7 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, RequiredLegend, RequiredMark } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { AcceptedTip, InfoTip } from "@/components/ui/InfoTip";
+import { AcceptedTip, InfoTip, TipLabel } from "@/components/ui/InfoTip";
 import { StageTracker } from "@/components/ui/stage-tracker";
 import { EmptyState } from "@/components/ui/empty-state";
 import { isPlainObject } from "@/lib/drafts";
@@ -736,13 +736,9 @@ function FilePick({
       )}
     >
       <div className="min-w-0">
-        <p className="flex items-center gap-0.5 text-lg font-medium text-foreground">
-          <span>
-            {label}
-            <RequiredMark />
-          </span>
-          <AcceptedTip name={label} accepted={accepted} className="-my-1" />
-        </p>
+        <p className="text-lg font-medium text-foreground">
+            <TipLabel text={label} after={<RequiredMark />} tip={<AcceptedTip name={label} accepted={accepted} className="-my-1 ml-0.5" />} />
+          </p>
         {value ? (
           <p className="flex min-w-0 items-center gap-1.5 text-[0.9375rem] text-brand-700">
             <Check className="h-4 w-4 shrink-0" aria-hidden="true" />

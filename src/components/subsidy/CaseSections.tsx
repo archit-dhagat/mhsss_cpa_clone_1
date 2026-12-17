@@ -3,7 +3,7 @@ import { fmtDate } from "@/lib/format";
 import { regionLabel } from "@/lib/guyana";
 import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
 import { ageLabel, isDocKind, SUBSIDY_DOC_ACCEPTED, SUBSIDY_DOC_LABEL } from "@/lib/subsidy";
-import { AcceptedTip } from "@/components/ui/InfoTip";
+import { AcceptedTip, TipLabel } from "@/components/ui/InfoTip";
 import type { ScopedCase } from "@/lib/subsidy-server";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -88,14 +88,17 @@ export function DocumentsSection({ c }: { c: ScopedCase }) {
         <ul className="divide-y divide-line">
           {docs.map((d) => (
             <li key={d.id} className="flex min-w-0 flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-              <span className="flex items-center gap-0.5">
-                <span className="text-base font-medium text-foreground">
-                  {isDocKind(d.kind) ? SUBSIDY_DOC_LABEL[d.kind] : d.kind}
-                  {d.childId && childName.get(d.childId) ? `: ${childName.get(d.childId)}` : ""}
-                </span>
-                {isDocKind(d.kind) && (
-                  <AcceptedTip name={SUBSIDY_DOC_LABEL[d.kind]} accepted={SUBSIDY_DOC_ACCEPTED[d.kind]} className="-my-1" />
-                )}
+              <span className="min-w-0 text-base font-medium text-foreground">
+                <TipLabel
+                  text={`${isDocKind(d.kind) ? SUBSIDY_DOC_LABEL[d.kind] : d.kind}${
+                    d.childId && childName.get(d.childId) ? `: ${childName.get(d.childId)}` : ""
+                  }`}
+                  tip={
+                    isDocKind(d.kind) && (
+                      <AcceptedTip name={SUBSIDY_DOC_LABEL[d.kind]} accepted={SUBSIDY_DOC_ACCEPTED[d.kind]} className="-my-1 ml-0.5" />
+                    )
+                  }
+                />
               </span>
               <span className="flex min-w-0 items-center gap-3">
                 <span className="flex min-w-0 items-center gap-1.5 text-[0.9375rem] text-ink-700">

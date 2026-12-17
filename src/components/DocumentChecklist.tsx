@@ -7,7 +7,7 @@ import { DOC_GROUPS, DOCUMENT_KINDS, requiredDocs, type LicenseType } from "@/li
 import { GenericBadge } from "./StatusBadge";
 import { ViewDocumentButton } from "./ui/ViewDocumentButton";
 import { DemoUploadButton } from "./ui/DemoUploadButton";
-import { AcceptedTip } from "./ui/InfoTip";
+import { AcceptedTip, TipLabel } from "./ui/InfoTip";
 
 interface UploadedDoc {
   id: string;
@@ -79,9 +79,8 @@ export function DocumentChecklist({
                         />
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="flex items-center gap-0.5">
-                              <span className="font-medium text-foreground">{doc.label}</span>
-                              <AcceptedTip name={doc.label} accepted={doc.accepted} className="-my-1" />
+                            <span className="font-medium text-foreground">
+                              <TipLabel text={doc.label} tip={<AcceptedTip name={doc.label} accepted={doc.accepted} className="-my-1 ml-0.5" />} />
                             </span>
                             {isRequired ? (
                               <GenericBadge tone="warn">Required</GenericBadge>

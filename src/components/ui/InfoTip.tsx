@@ -59,6 +59,24 @@ export function InfoTip({
   );
 }
 
+/**
+ * A label followed by its "i". The last word and the icon stay on one line, so
+ * when the label wraps the icon follows the text instead of floating apart.
+ */
+export function TipLabel({ text, tip, after }: { text: string; tip: React.ReactNode; after?: React.ReactNode }) {
+  const i = text.lastIndexOf(" ");
+  return (
+    <>
+      {text.slice(0, i + 1)}
+      <span className="whitespace-nowrap">
+        {text.slice(i + 1)}
+        {after}
+        {tip}
+      </span>
+    </>
+  );
+}
+
 /** The "i" button beside a document name: lists the documents accepted for it. */
 export function AcceptedTip({ name, accepted, className }: { name: string; accepted: string; className?: string }) {
   return (
