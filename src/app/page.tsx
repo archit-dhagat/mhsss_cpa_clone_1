@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  ArrowRight,
   BadgeCheck,
   BookOpen,
   Building2,
@@ -12,6 +13,8 @@ import {
 import { getBrandAssets } from "@/components/brand/assets";
 import { BRAND } from "@/components/brand/brand";
 import { SITE_CONTENT, confirmed } from "@/components/brand/site-content";
+import { ArticleCard } from "@/components/articles/ArticleCard";
+import { getArticle, type Article } from "@/content/articles";
 import { FindUs } from "@/components/landing/FindUs";
 import { IconCard } from "@/components/landing/IconCard";
 import { HERO_PHOTO, MINISTER_PHOTOS, PHOTOS } from "@/components/landing/photos";
@@ -123,6 +126,11 @@ const SERVICES: LinkCard[] = [
   },
 ];
 
+/** One article each for parents, child protection and day care centres. */
+const FEATURED_ARTICLES = ["settling-into-day-care", "signs-of-child-abuse", "safeguarding-policies-for-day-cares"]
+  .map(getArticle)
+  .filter((a): a is Article => Boolean(a));
+
 export default function Landing() {
   const minister = SITE_CONTENT.minister;
   const ministerName = confirmed(minister.name);
@@ -195,6 +203,48 @@ export default function Landing() {
         </section>
 
         {/* -------------------------------------------------------------- */}
+        {/* From the Ministry: one photograph, then heading, quote,         */}
+        {/* attribution and link on one shared left edge.                   */}
+        {/* -------------------------------------------------------------- */}
+        <section id="ministry" aria-labelledby="ministry-heading" className="bg-gold-50">
+          <div
+            className={`${SECTION} grid grid-cols-1 items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]`}
+          >
+            {/* One lead photo and two beside it. Shown below natural size so the small source files stay sharp. */}
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:grid-rows-2">
+              {MINISTER_PHOTOS.slice(0, 3).map((photo, i) => (
+                <li key={photo.src.src} className={i === 0 ? "col-span-2 sm:row-span-2" : undefined}>
+                  <Photo
+                    photo={photo}
+                    sizes={
+                      i === 0
+                        ? "(min-width: 1500px) 520px, (min-width: 1024px) 38vw, (min-width: 640px) 62vw, 100vw"
+                        : "(min-width: 1500px) 250px, (min-width: 1024px) 19vw, (min-width: 640px) 31vw, 50vw"
+                    }
+                    className={i === 0 ? "aspect-[4/3] w-full sm:h-full" : "aspect-[4/3] w-full"}
+                  />
+                </li>
+              ))}
+            </ul>
+            <div className="min-w-0">
+              <SectionHeading id="ministry-heading" title="From the Ministry" />
+              <figure className={`${SECTION_BODY} border-l-[3px] border-gold-500 pl-5`}>
+                {ministerMessage && (
+                  <blockquote className="max-w-[32rem] font-display text-xl leading-snug sm:text-2xl text-foreground [text-wrap:balance]">
+                    <p className="[text-wrap:balance]">&ldquo;{ministerMessage}&rdquo;</p>
+                  </blockquote>
+                )}
+                <figcaption className={ministerMessage ? "mt-5" : undefined}>
+                  {ministerName && <p className="text-base font-semibold text-foreground">{ministerName}</p>}
+                  <p className="text-sm text-muted">{minister.title}</p>
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+        <WaveDivider from="--gold-50" to="--background" />
+
+        {/* -------------------------------------------------------------- */}
         {/* Quick start: every service, one card each                       */}
         {/* -------------------------------------------------------------- */}
         <section id="quick-start" aria-labelledby="quick-start-heading" className="scroll-mt-6">
@@ -257,54 +307,12 @@ export default function Landing() {
             </ul>
           </div>
         </section>
-        <WaveDivider from="--surface" to="--gold-50" flip />
-
-        {/* -------------------------------------------------------------- */}
-        {/* From the Ministry: one photograph, then heading, quote,         */}
-        {/* attribution and link on one shared left edge.                   */}
-        {/* -------------------------------------------------------------- */}
-        <section id="ministry" aria-labelledby="ministry-heading" className="bg-gold-50">
-          <div
-            className={`${SECTION} grid grid-cols-1 items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]`}
-          >
-            {/* One lead photo and two beside it. Shown below natural size so the small source files stay sharp. */}
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:grid-rows-2">
-              {MINISTER_PHOTOS.slice(0, 3).map((photo, i) => (
-                <li key={photo.src.src} className={i === 0 ? "col-span-2 sm:row-span-2" : undefined}>
-                  <Photo
-                    photo={photo}
-                    sizes={
-                      i === 0
-                        ? "(min-width: 1500px) 520px, (min-width: 1024px) 38vw, (min-width: 640px) 62vw, 100vw"
-                        : "(min-width: 1500px) 250px, (min-width: 1024px) 19vw, (min-width: 640px) 31vw, 50vw"
-                    }
-                    className={i === 0 ? "aspect-[4/3] w-full sm:h-full" : "aspect-[4/3] w-full"}
-                  />
-                </li>
-              ))}
-            </ul>
-            <div className="min-w-0">
-              <SectionHeading id="ministry-heading" title="From the Ministry" />
-              <figure className={`${SECTION_BODY} border-l-[3px] border-gold-500 pl-5`}>
-                {ministerMessage && (
-                  <blockquote className="max-w-[32rem] font-display text-xl leading-snug sm:text-2xl text-foreground [text-wrap:balance]">
-                    <p className="[text-wrap:balance]">&ldquo;{ministerMessage}&rdquo;</p>
-                  </blockquote>
-                )}
-                <figcaption className={ministerMessage ? "mt-5" : undefined}>
-                  {ministerName && <p className="text-base font-semibold text-foreground">{ministerName}</p>}
-                  <p className="text-sm text-muted">{minister.title}</p>
-                </figcaption>
-              </figure>
-            </div>
-          </div>
-        </section>
-        <WaveDivider from="--gold-50" to="--surface" flip />
+        <WaveDivider from="--surface" to="--background" flip />
 
         {/* -------------------------------------------------------------- */}
         {/* Browse centres by region                                        */}
         {/* -------------------------------------------------------------- */}
-        <section id="regions" aria-labelledby="regions-heading" className="bg-surface">
+        <section id="regions" aria-labelledby="regions-heading">
           <div className={SECTION}>
             <SectionHeading
               id="regions-heading"
@@ -335,7 +343,28 @@ export default function Landing() {
             </ol>
           </div>
         </section>
-        <WaveDivider from="--surface" to="--background" />
+        <WaveDivider from="--background" to="--surface" />
+
+        {/* -------------------------------------------------------------- */}
+        {/* Advice and articles: three featured, link to all                */}
+        {/* -------------------------------------------------------------- */}
+        <section id="articles" aria-labelledby="articles-heading" className="bg-surface">
+          <div className={SECTION}>
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+              <SectionHeading id="articles-heading" title="Advice and articles" />
+              <Link href="/articles" className="inline-flex items-center gap-1.5 text-base font-semibold text-brand-700 hover:underline">
+                All articles
+                <ArrowRight className="h-5 w-5 text-gold-600" aria-hidden="true" />
+              </Link>
+            </div>
+            <ul className={`${SECTION_BODY} grid gap-5 md:grid-cols-3`}>
+              {FEATURED_ARTICLES.map((a) => (
+                <ArticleCard key={a.slug} article={a} />
+              ))}
+            </ul>
+          </div>
+        </section>
+        <WaveDivider from="--surface" to="--background" flip />
 
         {/* -------------------------------------------------------------- */}
         {/* Find us                                                         */}
