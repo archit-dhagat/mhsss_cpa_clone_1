@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Clock, ExternalLink } from "lucide-react";
 import { SITE_CONTENT, headOffice } from "@/components/brand/site-content";
 import { ContactLines, hasAnyContact } from "./ContactLines";
+import { MapFrame } from "./MapFrame";
 import { CARD_TITLE, SECTION, SECTION_BODY, SectionHeading } from "./Section";
 import { ToBeConfirmed } from "./ToBeConfirmed";
 
@@ -62,12 +63,9 @@ export function FindUs({
             </div>
           </div>
           <div className="card relative min-h-[20rem] overflow-hidden sm:min-h-[24rem] lg:min-h-[26rem]">
-            <iframe
+            <MapFrame
               src={embedUrl}
               title="Google map showing the CPA head office, 357 Lamaha and East Streets, Georgetown"
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="absolute inset-0 block h-full w-full border-0"
             />
           </div>
         </div>
