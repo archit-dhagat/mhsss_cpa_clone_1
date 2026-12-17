@@ -48,7 +48,7 @@ export function ContactLines({ contact, large = false }: { contact: ContactPoint
       {emails.map((email) => (
         <li key={email} className={row.replace("items-start", "items-center")}>
           <Mail className={icon.replace("mt-0.5 ", "")} aria-hidden="true" />
-          <span className="flex min-w-0 flex-1 items-center justify-between gap-3">
+          <span className="flex min-w-0 items-center gap-2">
             <a href={`mailto:${email}`} className="min-w-0 break-words underline underline-offset-4 hover:no-underline">
               <span className="sr-only">Email: </span>
               {email.split("@")[0]}
