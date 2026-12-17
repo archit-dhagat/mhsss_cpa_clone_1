@@ -38,7 +38,11 @@ const FAQ: { id?: string; q: string; a: React.ReactNode }[] = [
           Find a day care
         </Link>
         , that the premises are clean and safe, that staff are trained, and that there are enough staff for the number
-        of children.
+        of children.{" "}
+        <Link href="/childcare/safe-day-care" className="font-medium text-brand-700 underline underline-offset-4">
+          See the checklist
+        </Link>
+        .
       </>
     ),
   },

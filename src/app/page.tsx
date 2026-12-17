@@ -64,7 +64,7 @@ const SERVICES: LinkCard[] = [
     title: "Apply for the childcare subsidy",
   },
   {
-    href: "/help#choosing-a-day-care",
+    href: "/childcare/safe-day-care",
     icon: ClipboardCheck,
     tint: "green",
     hover: CARD_HOVER_GREEN,
