@@ -204,8 +204,18 @@ function ApplyPanel({ service }: { service: ServiceDetail }) {
               <li key={d.label} className="flex items-start gap-3 text-base text-foreground">
                 <FileText className="mt-0.5 h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
                 <span className="min-w-0">
-                  {d.label}
-                  {d.accepted && <AcceptedTip name={d.label} accepted={d.accepted} className="-my-1 ml-0.5" />}
+                  {d.accepted ? (
+                    <>
+                      {d.label.slice(0, d.label.lastIndexOf(" ") + 1)}
+                      {/* Last word and the "i" stay on one line, so the icon never wraps alone. */}
+                      <span className="whitespace-nowrap">
+                        {d.label.slice(d.label.lastIndexOf(" ") + 1)}
+                        <AcceptedTip name={d.label} accepted={d.accepted} className="-my-1 ml-0.5" />
+                      </span>
+                    </>
+                  ) : (
+                    d.label
+                  )}
                 </span>
               </li>
             ))}
