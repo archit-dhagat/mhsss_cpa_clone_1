@@ -38,6 +38,8 @@ export interface NavItem {
   href: string;
   label: string;
   icon?: React.ReactNode;
+  /** Path prefix that marks this item as current, when wider than href (e.g. "/adoption"). */
+  match?: string;
 }
 
 export interface NavSection {
@@ -596,7 +598,7 @@ function bestMatch(pathname: string, items: NavItem[]): number {
   let best = -1;
   let bestLength = -1;
   items.forEach((item, i) => {
-    const href = pathOf(item.href);
+    const href = pathOf(item.match ?? item.href);
     const matches = pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
     if (matches && href.length > bestLength) {
       best = i;
