@@ -26,8 +26,10 @@ export async function loginByEmail(email: string, password: string) {
     await verifyPassword(password, TIMING_DUMMY_HASH).catch(() => false);
     return null;
   }
+  // Compare first, then check the account state, so an invited or disabled
+  // account takes the same time and gets the same answer as a wrong password.
   const ok = await verifyPassword(password, user.passwordHash);
-  if (!ok) return null;
+  if (!ok || user.status !== "ACTIVE") return null;
   const role = user.role as Role;
   // Staff see the regions they cover; fall back to their home region.
   const covered = user.coverageRegions.map((r) => r.id);

@@ -16,6 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       region="All regions"
       nav={[
         { href: "/admin", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
+        { href: "/admin/users", label: "Users", icon: <Users className="h-4 w-4" /> },
         { href: "/admin/fees", label: "Licence fees", icon: <Banknote className="h-4 w-4" /> },
         { href: "/admin/ratios", label: "Licensing rules", icon: <SlidersHorizontal className="h-4 w-4" /> },
         { href: "/admin/rules", label: "Minimum Standards", icon: <BookOpen className="h-4 w-4" /> },

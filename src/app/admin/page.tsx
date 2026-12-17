@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ChevronRight, Banknote, SlidersHorizontal, BookOpen, MapPinned, ShieldCheck } from "lucide-react";
+import { ChevronRight, Banknote, SlidersHorizontal, BookOpen, MapPinned, ShieldCheck, Users } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { StatTile } from "@/components/ui/stat-tile";
 
 export const dynamic = "force-dynamic";
 
 const LINKS = [
+  { href: "/admin/users", label: "Users", icon: <Users /> },
   { href: "/admin/fees", label: "Licence fees", icon: <Banknote /> },
   { href: "/admin/ratios", label: "Licensing rules", icon: <SlidersHorizontal /> },
   { href: "/admin/rules", label: "Minimum Standards", icon: <BookOpen /> },
@@ -16,8 +17,8 @@ const LINKS = [
 export default async function AdminOverview() {
   const [centres, officers, inspectors, open] = await Promise.all([
     prisma.facility.count({ where: { status: "ACTIVE" } }),
-    prisma.user.count({ where: { role: "REGULATOR" } }),
-    prisma.user.count({ where: { role: "INSPECTOR" } }),
+    prisma.user.count({ where: { role: "REGULATOR", status: "ACTIVE" } }),
+    prisma.user.count({ where: { role: "INSPECTOR", status: "ACTIVE" } }),
     prisma.application.count({ where: { status: { notIn: ["DRAFT", "LICENSED", "REFUSED", "REVOKED", "WITHDRAWN"] } } }),
   ]);
 
@@ -27,8 +28,8 @@ export default async function AdminOverview() {
       <section aria-label="Summary" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
         <StatTile label="Licensed centres" value={centres} tone="success" />
         <StatTile label="Open applications" value={open} tone="info" />
-        <StatTile label="Licensing officers" value={officers} tone="brand" />
-        <StatTile label="Inspectors" value={inspectors} tone="brand" />
+        <StatTile label="Licensing officers" value={officers} tone="brand" href="/admin/users?role=REGULATOR&status=ACTIVE" />
+        <StatTile label="Inspectors" value={inspectors} tone="brand" href="/admin/users?role=INSPECTOR&status=ACTIVE" />
       </section>
       <nav aria-label="Settings">
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

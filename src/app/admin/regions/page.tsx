@@ -7,7 +7,7 @@ export default async function RegionsPage() {
   const regions = await prisma.region.findMany({
     orderBy: { number: "asc" },
     include: {
-      staffCoverage: { select: { id: true, name: true, role: true }, orderBy: { name: "asc" } },
+      staffCoverage: { where: { status: "ACTIVE" }, select: { id: true, name: true, role: true }, orderBy: { name: "asc" } },
       _count: { select: { facilities: { where: { status: "ACTIVE" } }, applications: true } },
     },
   });
