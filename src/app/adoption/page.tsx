@@ -236,7 +236,6 @@ export default function AdoptionPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-base text-muted">You need a free family account to apply. You can sign in or create one when you start.</p>
           <Link href="/adoption/track" className="btn-outline mt-6 w-full sm:w-auto">
             <ListChecks className="h-5 w-5" aria-hidden="true" />
             Track my application
