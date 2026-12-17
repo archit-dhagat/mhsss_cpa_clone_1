@@ -191,43 +191,7 @@ export default function Landing() {
             </ul>
           </div>
         </section>
-        <WaveDivider from="--background" to="--surface" />
-
-        {/* -------------------------------------------------------------- */}
-        {/* Browse centres by region                                        */}
-        {/* -------------------------------------------------------------- */}
-        <section id="regions" aria-labelledby="regions-heading" className="bg-surface">
-          <div className={SECTION}>
-            <SectionHeading
-              id="regions-heading"
-              title="Browse centres by region"
-            />
-
-            <ol aria-label="Regions" className={`${SECTION_BODY} grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5`}>
-              {REGIONS.map((region) => (
-                <li key={region.number} className="min-w-0">
-                  <Link
-                    href={`/search?region=${region.number}`}
-                    className={`group flex h-full min-h-[4.5rem] items-center gap-3 rounded-lg border border-line bg-background px-4 py-3 transition-[border-color,box-shadow] duration-150 motion-reduce:transition-none ${CARD_HOVER_GREEN}`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="tabular w-9 shrink-0 font-display text-[2rem] leading-none text-gold-600 transition-colors duration-150 group-hover:text-gold-800 group-focus-visible:text-gold-800 motion-reduce:transition-none"
-                      style={{ fontVariationSettings: '"wght" 500' }}
-                    >
-                      {region.number}
-                    </span>
-                    <span className="min-w-0 flex-1 text-base font-semibold leading-snug text-foreground">
-                      <span className="sr-only">Region {region.number}: </span>
-                      {region.name}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-        <WaveDivider from="--surface" to="--gold-50" flip />
+        <WaveDivider from="--background" to="--gold-50" />
 
         {/* -------------------------------------------------------------- */}
         {/* From the Ministry: one photograph, then heading, quote,         */}
@@ -269,7 +233,43 @@ export default function Landing() {
             </div>
           </div>
         </section>
-        <WaveDivider from="--gold-50" to="--background" />
+        <WaveDivider from="--gold-50" to="--surface" flip />
+
+        {/* -------------------------------------------------------------- */}
+        {/* Browse centres by region                                        */}
+        {/* -------------------------------------------------------------- */}
+        <section id="regions" aria-labelledby="regions-heading" className="bg-surface">
+          <div className={SECTION}>
+            <SectionHeading
+              id="regions-heading"
+              title="Browse centres by region"
+            />
+
+            <ol aria-label="Regions" className={`${SECTION_BODY} grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5`}>
+              {REGIONS.map((region) => (
+                <li key={region.number} className="min-w-0">
+                  <Link
+                    href={`/search?region=${region.number}`}
+                    className={`group flex h-full min-h-[4.5rem] items-center gap-3 rounded-lg border border-line bg-background px-4 py-3 transition-[border-color,box-shadow] duration-150 motion-reduce:transition-none ${CARD_HOVER_GREEN}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="tabular w-9 shrink-0 font-display text-[2rem] leading-none text-gold-600 transition-colors duration-150 group-hover:text-gold-800 group-focus-visible:text-gold-800 motion-reduce:transition-none"
+                      style={{ fontVariationSettings: '"wght" 500' }}
+                    >
+                      {region.number}
+                    </span>
+                    <span className="min-w-0 flex-1 text-base font-semibold leading-snug text-foreground">
+                      <span className="sr-only">Region {region.number}: </span>
+                      {region.name}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+        <WaveDivider from="--surface" to="--background" />
 
         {/* -------------------------------------------------------------- */}
         {/* Find us                                                         */}
