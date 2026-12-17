@@ -12,6 +12,7 @@ import {
   Home,
   Moon,
   Paperclip,
+  Save,
   Send,
   X,
 } from "lucide-react";
@@ -28,6 +29,9 @@ import { LICENCE_TYPE_LABEL, type LicenceType } from "@/lib/guyana";
 import { requiredDocs } from "@/lib/documents";
 import { phoneError } from "@/lib/phone";
 import { SAMPLE_CENTRE, SAMPLE_CENTRE_CHILDREN, SAMPLE_OPERATOR } from "@/lib/demo-samples";
+import { isPlainObject } from "@/lib/drafts";
+import { useWizardDraft } from "@/components/drafts/useWizardDraft";
+import { DraftRestoredBanner, SaveDraftButton } from "@/components/drafts/DraftControls";
 
 export interface WizardRegion {
   id: string;
@@ -80,6 +84,63 @@ interface WizardData {
   contactEmail: string;
 }
 
+const blankData = (): WizardData => ({
+  licenseType: "",
+  centerName: "",
+  regionId: "",
+  city: "",
+  addressLine1: "",
+  proposedCapacity: "",
+  ages: [],
+  daysOfOperation: "Monday – Friday",
+  hoursOfOperation: "",
+  ownershipType: "INDIVIDUAL",
+  contactPhone: "",
+  contactEmail: "",
+});
+
+/** Steps before Documents are saved as a draft; from Documents on, Save draft creates the application. */
+const DOCUMENTS_STEP = 4;
+
+interface LicenceDraft {
+  data: WizardData;
+  files: Record<string, ChosenFile>;
+}
+
+/** Rebuild answers from a saved draft, or null if unusable. Uploaded files are names only (demo). */
+function reviveLicence(raw: unknown): LicenceDraft | null {
+  if (!isPlainObject(raw) || !isPlainObject(raw.data)) return null;
+  const d = raw.data;
+  const b = blankData();
+  const str = (k: keyof WizardData, max = 200) => (typeof d[k] === "string" ? (d[k] as string).slice(0, max) : (b[k] as string));
+  const lt = d.licenseType;
+  const files: Record<string, ChosenFile> = {};
+  if (isPlainObject(raw.files)) {
+    for (const [code, f] of Object.entries(raw.files)) {
+      if (/^[a-z0-9_]{1,60}$/i.test(code) && isPlainObject(f) && typeof f.fileName === "string") {
+        files[code] = { fileName: f.fileName.slice(0, 200), sizeBytes: typeof f.sizeBytes === "number" ? f.sizeBytes : 0 };
+      }
+    }
+  }
+  return {
+    data: {
+      licenseType: typeof lt === "string" && lt in LICENCE_TYPE_LABEL ? (lt as LicenceType) : "",
+      centerName: str("centerName", 160),
+      regionId: str("regionId", 8),
+      city: str("city", 120),
+      addressLine1: str("addressLine1"),
+      proposedCapacity: str("proposedCapacity", 6),
+      ages: Array.isArray(d.ages) ? d.ages.filter((a): a is string => AGE_GROUPS.includes(a as string)) : [],
+      daysOfOperation: str("daysOfOperation", 80),
+      hoursOfOperation: str("hoursOfOperation", 80),
+      ownershipType: OPERATOR_TYPES.some((o) => o.value === d.ownershipType) ? (d.ownershipType as string) : b.ownershipType,
+      contactPhone: str("contactPhone", 40),
+      contactEmail: str("contactEmail", 160),
+    },
+    files,
+  };
+}
+
 export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -91,21 +152,36 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
-  const [data, setData] = useState<WizardData>({
-    licenseType: "",
-    centerName: "",
-    regionId: "",
-    city: "",
-    addressLine1: "",
-    proposedCapacity: "",
-    ages: [],
-    daysOfOperation: "Monday – Friday",
-    hoursOfOperation: "",
-    ownershipType: "INDIVIDUAL",
-    contactPhone: "",
-    contactEmail: "",
-  });
+  const [data, setData] = useState<WizardData>(blankData);
   const [files, setFiles] = useState<Record<string, ChosenFile>>({});
+
+  // Saved draft on the server, private to this provider: survives Back, refresh and sign-out.
+  // It is deleted as soon as the application itself is created (Save draft from Documents on, or Submit).
+  const draft = useWizardDraft<LicenceDraft>({
+    kind: "LICENCE",
+    onRestore: (savedStep, raw) => {
+      const d = reviveLicence(raw);
+      if (!d) return false;
+      setData(d.data);
+      setFiles(d.files);
+      setStep(savedStep);
+      return true;
+    },
+  });
+  // Once a draft exists, edits are saved quietly in the background.
+  const { autosave, hasDraft } = draft;
+  useEffect(() => {
+    if (hasDraft && !createdId && busy === null) autosave(step, { data, files }, 1500);
+  }, [data, files, step, hasDraft, createdId, busy, autosave]);
+
+  async function startAgain() {
+    setData(blankData());
+    setFiles({});
+    setErr(undefined);
+    setStep(0);
+    // Reset first, so the form is blank the moment the dialog closes; then delete the saved copy.
+    await draft.discard();
+  }
 
   const docs = data.licenseType ? requiredDocs(data.licenseType) : [];
   const docsReady = docs.length > 0 && docs.every((d) => files[d.code]);
@@ -207,7 +283,10 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
   function next() {
     const e = validate(step);
     setErr(e);
-    if (!e) setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    if (e) return;
+    const to = Math.min(step + 1, STEPS.length - 1);
+    if (!createdId) draft.autosave(to, { data, files });
+    setStep(to);
   }
 
   function back() {
@@ -256,6 +335,8 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
         });
         id = json.id as string;
         setCreatedId(id);
+        // The application now holds these answers: drop the wizard draft so it is never shown twice.
+        await draft.clear();
       }
       const done = new Set(uploaded);
       for (const [kind, f] of Object.entries(files)) {
@@ -281,6 +362,7 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
 
   return (
     <div className="card">
+      {draft.restoredFrom && <DraftRestoredBanner from={draft.restoredFrom} onStartAgain={startAgain} />}
       <div className="border-b border-line px-5 py-5 sm:px-6">
         <StageTracker stages={STEPS} currentIndex={step} />
       </div>
@@ -543,22 +625,32 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
           <ChevronLeft aria-hidden="true" />
           Back
         </Button>
-        {step < STEPS.length - 1 ? (
-          <Button onClick={next} className="w-full sm:w-auto">
-            Continue
-            <ChevronRight aria-hidden="true" />
-          </Button>
-        ) : (
-          <div className="flex w-full flex-col-reverse gap-3 sm:w-auto sm:flex-row">
+        <div className="flex w-full flex-col-reverse gap-3 sm:w-auto sm:flex-row sm:items-center">
+          {step < DOCUMENTS_STEP ? (
+            <SaveDraftButton
+              onSave={() => void draft.saveNow(step, { data, files })}
+              status={draft.status}
+              savedAt={draft.savedAt}
+              disabled={!draft.ready || busy !== null}
+            />
+          ) : (
             <Button
               variant="secondary"
               onClick={() => finish("draft")}
               loading={busy === "draft"}
-              disabled={busy !== null}
+              disabled={!draft.ready || busy !== null}
               className="w-full sm:w-auto"
             >
+              <Save aria-hidden="true" />
               Save draft
             </Button>
+          )}
+          {step < STEPS.length - 1 ? (
+            <Button onClick={next} disabled={!draft.ready} className="w-full sm:w-auto">
+              Continue
+              <ChevronRight aria-hidden="true" />
+            </Button>
+          ) : (
             <Button
               onClick={() => finish("submit")}
               loading={busy === "submit"}
@@ -568,8 +660,8 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
               <Send aria-hidden="true" />
               Submit application
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

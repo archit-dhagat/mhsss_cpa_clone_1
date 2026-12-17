@@ -87,6 +87,9 @@ model User {
   // CAPS — parent side
   capsApplications    CapsApplication[] @relation("CapsApplicant")
 
+  // Unsent application forms (one per kind), private to this user
+  applicationDrafts   ApplicationDraft[]
+
   // Adverse actions (as reviewer/issuer)
   adverseActionsIssued AdverseAction[] @relation("AAIssuer")
 }
@@ -953,4 +956,21 @@ model ProtectionCase {
   updatedAt     DateTime @updatedAt
 
   @@index([regionId, status])
+}
+
+// ─────────────── Application drafts ───────────────
+// A signed-in user's unsent wizard answers, one per kind, so they can leave and
+// come back. Opaque JSON of the wizard state: validated only on Submit. Kept
+// outside the case tables, so drafts never reach staff queues, counts or reports.
+model ApplicationDraft {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String   // LICENCE | ADOPTION | SUBSIDY
+  step      Int      @default(0)
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, kind])
 }

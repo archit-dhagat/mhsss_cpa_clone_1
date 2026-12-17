@@ -16,6 +16,8 @@ import { fmtDate } from "@/lib/format";
 import { StageTracker } from "@/components/ui/stage-tracker";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CaseStatusBadge } from "@/app/regulator/adoption/_ui";
+import { getDraftSummary } from "@/lib/drafts-server";
+import { DraftCard } from "@/components/drafts/DraftCard";
 
 export const metadata: Metadata = { title: "My adoption and foster applications" };
 export const dynamic = "force-dynamic";
@@ -42,6 +44,8 @@ export default async function AdoptionTrackPage() {
     },
   });
 
+  const draft = await getDraftSummary(session.userId, "ADOPTION");
+
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -51,6 +55,8 @@ export default async function AdoptionTrackPage() {
           New application
         </Link>
       </div>
+
+      {draft && <DraftCard draft={draft} />}
 
       {apps.length === 0 ? (
         <EmptyState

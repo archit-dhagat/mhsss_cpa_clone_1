@@ -17,7 +17,7 @@ export default async function AdoptionApplyPage({ searchParams }: { searchParams
   return (
     <div className="mx-auto w-full max-w-4xl">
       <h1 className="mb-6 text-display-sm">Apply to adopt or foster</h1>
-      <AdoptionWizard regions={REGIONS.map((r) => ({ id: r.id, number: r.number, name: r.name }))} initialType={initialType} userId={session.userId} />
+      <AdoptionWizard regions={REGIONS.map((r) => ({ id: r.id, number: r.number, name: r.name }))} initialType={initialType} />
     </div>
   );
 }

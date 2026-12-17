@@ -8,6 +8,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { StatTile } from "@/components/ui/stat-tile";
 import { fmtDate, fmtRelative } from "@/lib/format";
 import { licenceTypeLabel } from "@/lib/guyana";
+import { getDraftSummary } from "@/lib/drafts-server";
+import { DraftCard } from "@/components/drafts/DraftCard";
 import { LICENSED_STATUSES, TERMINAL_STATUSES, type AppStatus } from "@/lib/statuses";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +21,8 @@ export default async function ApplicantDashboard() {
     orderBy: { updatedAt: "desc" },
     include: { license: true, region: true },
   });
+
+  const draft = await getDraftSummary(session.userId, "LICENCE");
 
   const isClosed = (s: string) => TERMINAL_STATUSES.includes(s as AppStatus) || s === "PROVISIONAL";
   const inProgress = applications.filter((a) => !isClosed(a.status));
@@ -36,6 +40,8 @@ export default async function ApplicantDashboard() {
           Apply for a licence
         </Link>
       </div>
+
+      {draft && <DraftCard draft={draft} />}
 
       {applications.length === 0 ? (
         <EmptyState

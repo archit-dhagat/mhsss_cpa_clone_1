@@ -6,6 +6,8 @@ import { canApply } from "@/lib/subsidy";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CaseCard, CASE_CARD_INCLUDE, toCaseCard } from "@/components/subsidy/CaseCard";
+import { getDraftSummary } from "@/lib/drafts-server";
+import { DraftCard } from "@/components/drafts/DraftCard";
 
 export default async function ParentSubsidyList() {
   const session = (await getSession())!;
@@ -15,6 +17,7 @@ export default async function ParentSubsidyList() {
     include: CASE_CARD_INCLUDE,
   });
   const mayApply = session.role === "PARENT" && canApply(cases);
+  const draft = mayApply ? await getDraftSummary(session.userId, "SUBSIDY") : null;
 
   const applyButton = (
     <Button asChild size="lg" className="w-full sm:w-auto">
@@ -28,11 +31,13 @@ export default async function ParentSubsidyList() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <h1 className="text-display-sm">Childcare subsidy</h1>
-        {mayApply && cases.length > 0 && applyButton}
+        {mayApply && cases.length > 0 && !draft && applyButton}
       </div>
 
+      {draft && <DraftCard draft={draft} />}
+
       {cases.length === 0 ? (
-        <EmptyState icon={<FileText />} title="No applications yet" action={mayApply ? applyButton : undefined} />
+        !draft && <EmptyState icon={<FileText />} title="No applications yet" action={mayApply ? applyButton : undefined} />
       ) : (
         <ul className="space-y-4">
           {cases.map((c) => (

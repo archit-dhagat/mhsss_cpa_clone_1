@@ -29,6 +29,9 @@ import { Input } from "@/components/ui/input";
 import { AcceptedTip, InfoTip } from "@/components/ui/InfoTip";
 import { StageTracker } from "@/components/ui/stage-tracker";
 import { EmptyState } from "@/components/ui/empty-state";
+import { isPlainObject } from "@/lib/drafts";
+import { useWizardDraft } from "@/components/drafts/useWizardDraft";
+import { DraftRestoredBanner, SaveDraftButton } from "@/components/drafts/DraftControls";
 
 interface CentreOption {
   id: string;
@@ -65,6 +68,50 @@ type Errors = Record<string, string>;
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
+/** The wizard's answers as saved in a draft (file names only, as in the form). */
+interface SubsidyDraft {
+  phone: string;
+  employer: string;
+  jobTitle: string;
+  hours: string;
+  children: Child[];
+  region: string;
+  query: string;
+  centreId: string;
+  idFile: string;
+  workFile: string;
+  birthFiles: string[];
+}
+
+const blankChild = (): Child => ({ firstName: "", lastName: "", dateOfBirth: "" });
+
+/** Rebuild answers from a saved draft, or null if unusable. One birth certificate slot per child. */
+function reviveSubsidy(raw: unknown, centreIds: Set<string>): SubsidyDraft | null {
+  if (!isPlainObject(raw)) return null;
+  const str = (v: unknown, max = 200) => (typeof v === "string" ? v.slice(0, max) : "");
+  const kids = Array.isArray(raw.children)
+    ? raw.children.slice(0, SUBSIDY_RULES.MAX_CHILDREN).map((c) =>
+        isPlainObject(c) ? { firstName: str(c.firstName), lastName: str(c.lastName), dateOfBirth: str(c.dateOfBirth, 10) } : blankChild()
+      )
+    : [];
+  const children = kids.length ? kids : [blankChild()];
+  const savedBirth = Array.isArray(raw.birthFiles) ? raw.birthFiles : [];
+  const centreId = str(raw.centreId, 40);
+  return {
+    phone: str(raw.phone, 40),
+    employer: str(raw.employer),
+    jobTitle: str(raw.jobTitle),
+    hours: str(raw.hours, 4),
+    children,
+    region: str(raw.region, 8),
+    query: str(raw.query),
+    centreId: centreIds.has(centreId) ? centreId : "",
+    idFile: str(raw.idFile),
+    workFile: str(raw.workFile),
+    birthFiles: children.map((_, i) => str(savedBirth[i])),
+  };
+}
+
 export function SubsidyApplyWizard({
   parentName,
   perChild,
@@ -100,6 +147,59 @@ export function SubsidyApplyWizard({
   const [idFile, setIdFile] = React.useState("");
   const [workFile, setWorkFile] = React.useState("");
   const [birthFiles, setBirthFiles] = React.useState<string[]>([""]);
+
+  const snapshot = (): SubsidyDraft => ({
+    phone,
+    employer,
+    jobTitle,
+    hours,
+    children,
+    region,
+    query,
+    centreId,
+    idFile,
+    workFile,
+    birthFiles,
+  });
+  function apply(d: SubsidyDraft) {
+    setPhone(d.phone);
+    setEmployer(d.employer);
+    setJobTitle(d.jobTitle);
+    setHours(d.hours);
+    setChildren(d.children);
+    setRegion(d.region);
+    setQuery(d.query);
+    setCentreId(d.centreId);
+    setIdFile(d.idFile);
+    setWorkFile(d.workFile);
+    setBirthFiles(d.birthFiles);
+  }
+
+  // Saved draft on the server, private to this parent: survives Back, refresh and sign-out.
+  const draft = useWizardDraft<SubsidyDraft>({
+    kind: "SUBSIDY",
+    onRestore: (savedStep, raw) => {
+      const d = reviveSubsidy(raw, new Set(centres.map((c) => c.id)));
+      if (!d) return false;
+      apply(d);
+      setStep(savedStep);
+      return true;
+    },
+  });
+  // Once a draft exists, edits are saved quietly in the background.
+  const { autosave, hasDraft } = draft;
+  const current = JSON.stringify(snapshot());
+  React.useEffect(() => {
+    if (hasDraft && !submitting) autosave(step, JSON.parse(current) as SubsidyDraft, 1500);
+  }, [current, step, hasDraft, submitting, autosave]);
+
+  async function startAgain() {
+    apply(reviveSubsidy({}, new Set())!);
+    setErrors({});
+    setStep(0);
+    // Reset first, so the form is blank the moment the dialog closes; then delete the saved copy.
+    await draft.discard();
+  }
 
   const centre = centres.find((c) => c.id === centreId) ?? null;
   const filtered = React.useMemo(() => {
@@ -203,7 +303,10 @@ export function SubsidyApplyWizard({
   function next() {
     const e = validate(step);
     setErrors(e);
-    if (Object.keys(e).length === 0) setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    if (Object.keys(e).length) return;
+    const to = Math.min(step + 1, STEPS.length - 1);
+    draft.autosave(to, snapshot());
+    setStep(to);
   }
   function back() {
     setErrors({});
@@ -245,6 +348,7 @@ export function SubsidyApplyWizard({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+      await draft.clear();
       router.push(`/parent/subsidy/${data.id}?submitted=1`);
       router.refresh();
     } catch (err) {
@@ -263,7 +367,8 @@ export function SubsidyApplyWizard({
 
       <StageTracker stages={STEPS} currentIndex={step} />
 
-      <Card>
+      <Card className="overflow-hidden">
+        {draft.restoredFrom && <DraftRestoredBanner from={draft.restoredFrom} onStartAgain={startAgain} />}
         <CardContent className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-semibold outline-none">
@@ -573,19 +678,28 @@ export function SubsidyApplyWizard({
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-2 gap-3 sm:flex sm:justify-between">
-        <Button variant="secondary" size="lg" onClick={back} disabled={step === 0 || submitting} className="sm:min-w-[10rem]">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Button variant="secondary" size="lg" onClick={back} disabled={step === 0 || submitting} className="w-full sm:w-auto sm:min-w-[10rem]">
           <ArrowLeft aria-hidden="true" /> Back
         </Button>
-        {step < STEPS.length - 1 ? (
-          <Button size="lg" onClick={next} className="sm:min-w-[10rem]">
-            Continue <ArrowRight aria-hidden="true" />
-          </Button>
-        ) : (
-          <Button size="lg" onClick={submit} loading={submitting} className="sm:min-w-[10rem]">
-            Submit
-          </Button>
-        )}
+        <div className="flex w-full flex-col-reverse gap-3 sm:w-auto sm:flex-row sm:items-center">
+          <SaveDraftButton
+            onSave={() => void draft.saveNow(step, snapshot())}
+            status={draft.status}
+            savedAt={draft.savedAt}
+            disabled={!draft.ready || submitting}
+            size="lg"
+          />
+          {step < STEPS.length - 1 ? (
+            <Button size="lg" onClick={next} disabled={!draft.ready} className="w-full sm:w-auto sm:min-w-[10rem]">
+              Continue <ArrowRight aria-hidden="true" />
+            </Button>
+          ) : (
+            <Button size="lg" onClick={submit} loading={submitting} disabled={!draft.ready} className="w-full sm:w-auto sm:min-w-[10rem]">
+              Submit
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

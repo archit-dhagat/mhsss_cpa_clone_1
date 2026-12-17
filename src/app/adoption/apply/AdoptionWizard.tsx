@@ -46,6 +46,9 @@ import {
   SAMPLE_ADOPTION_CARE,
   SAMPLE_ADOPTION_REFERENCES,
 } from "@/lib/demo-samples";
+import { isPlainObject } from "@/lib/drafts";
+import { useWizardDraft } from "@/components/drafts/useWizardDraft";
+import { DraftRestoredBanner, SaveDraftButton } from "@/components/drafts/DraftControls";
 
 export interface WizardRegion {
   id: string;
@@ -182,64 +185,114 @@ const pastDate = (v: string) => !!v && !Number.isNaN(Date.parse(v)) && new Date(
 
 type Err = { field?: string; message: string } | undefined;
 
+const blankData = (initialType?: AdoptionType): Data => ({
+  type: initialType ?? "",
+  regionId: "",
+  maritalStatus: "",
+  applicants: [emptyPerson()],
+  references: [emptyRef(), emptyRef()],
+  children: [emptyKid()],
+  childCurrentCaregiver: "",
+  caregiverRelationship: "",
+  childCurrentAddress: "",
+  reasonForApplication: "",
+  mother: emptyParent(),
+  father: emptyParent(),
+  medicals: {},
+  declNoPayment: false,
+  declTrue: false,
+});
+
+/** Merge a field object from a saved draft over its blank shape, keeping only known keys of the right type. */
+function mergeShape<T extends object>(blank: T, saved: unknown): T {
+  if (!isPlainObject(saved)) return blank;
+  const out = { ...blank } as Record<string, unknown>;
+  for (const [k, v] of Object.entries(blank)) {
+    if (typeof saved[k] === typeof v) out[k] = saved[k];
+  }
+  return out as T;
+}
+
+/** Rebuild wizard answers from a saved draft, or null if it is unusable. The declarations always start unticked. */
+function reviveData(raw: unknown, initialType?: AdoptionType): Data | null {
+  if (!isPlainObject(raw)) return null;
+  const b = blankData(initialType);
+  const str = (k: keyof Data) => (typeof raw[k] === "string" ? (raw[k] as string) : (b[k] as string));
+  const list = <T extends object>(v: unknown, blank: () => T, max: number) =>
+    Array.isArray(v) ? v.slice(0, max).map((x) => mergeShape(blank(), x)) : [];
+  const applicants = list(raw.applicants, emptyPerson, 2);
+  const refs = list(raw.references, emptyRef, 2);
+  const children = list(raw.children, emptyKid, MAX_CHILDREN);
+  const medicals: Record<string, Medical> = {};
+  if (isPlainObject(raw.medicals)) {
+    for (const [k, v] of Object.entries(raw.medicals)) {
+      if (/^(APPLICANT|SPOUSE|CHILD-\d{1,2})$/.test(k)) medicals[k] = mergeShape({ fileName: "", doctorName: "", examinedOn: "" }, v);
+    }
+  }
+  const type = raw.type === "ADOPTION" || raw.type === "FOSTER" ? raw.type : "";
+  return {
+    ...b,
+    type: initialType ?? type,
+    regionId: str("regionId"),
+    maritalStatus: str("maritalStatus"),
+    applicants: applicants.length ? applicants : b.applicants,
+    references: [refs[0] ?? emptyRef(), refs[1] ?? emptyRef()],
+    children: children.length ? children : b.children,
+    childCurrentCaregiver: str("childCurrentCaregiver"),
+    caregiverRelationship: str("caregiverRelationship"),
+    childCurrentAddress: str("childCurrentAddress"),
+    reasonForApplication: str("reasonForApplication"),
+    mother: mergeShape(emptyParent(), raw.mother),
+    father: mergeShape(emptyParent(), raw.father),
+    medicals,
+    declNoPayment: false,
+    declTrue: false,
+  };
+}
+
+/** What goes into the saved draft: the declarations are never stored ticked. */
+const draftData = (d: Data): Data => ({ ...d, declNoPayment: false, declTrue: false });
+
 export function AdoptionWizard({
   regions,
   initialType,
-  userId,
 }: {
   regions: WizardRegion[];
   initialType?: AdoptionType;
-  /** Draft progress is kept per signed-in user, so a shared tab never shows another person's answers. */
-  userId: string;
 }) {
-  const STORE_KEY = `cpa-adoption-form:${userId}`;
   const [step, setStep] = useState(0);
   const [err, setErr] = useState<Err>();
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ reference: string } | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
-  const loaded = useRef(false);
 
-  const [data, setData] = useState<Data>({
-    type: initialType ?? "",
-    regionId: "",
-    maritalStatus: "",
-    applicants: [emptyPerson()],
-    references: [emptyRef(), emptyRef()],
-    children: [emptyKid()],
-    childCurrentCaregiver: "",
-    caregiverRelationship: "",
-    childCurrentAddress: "",
-    reasonForApplication: "",
-    mother: emptyParent(),
-    father: emptyParent(),
-    medicals: {},
-    declNoPayment: false,
-    declTrue: false,
+  const [data, setData] = useState<Data>(() => blankData(initialType));
+
+  // Saved draft on the server, private to this user: survives Back, refresh and sign-out.
+  const draft = useWizardDraft<Data>({
+    kind: "ADOPTION",
+    onRestore: (savedStep, raw) => {
+      const revived = reviveData(raw, initialType);
+      if (!revived) return false;
+      setData(revived);
+      setStep(savedStep);
+      return true;
+    },
   });
+  // Once a draft exists, edits are saved quietly in the background.
+  const { autosave, hasDraft } = draft;
+  useEffect(() => {
+    if (hasDraft && !done) autosave(step, draftData(data), 1500);
+  }, [data, step, hasDraft, done, autosave]);
 
-  // Keep progress if the page is refreshed (this browser tab only).
-  useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(STORE_KEY);
-      if (raw) {
-        const saved = JSON.parse(raw) as Data;
-        setData((d) => ({ ...saved, type: initialType ?? saved.type ?? d.type, declNoPayment: false, declTrue: false }));
-      }
-    } catch {
-      /* ignore */
-    }
-    loaded.current = true;
-  }, [initialType, STORE_KEY]);
-  useEffect(() => {
-    if (!loaded.current || done) return;
-    try {
-      sessionStorage.setItem(STORE_KEY, JSON.stringify(data));
-    } catch {
-      /* ignore */
-    }
-  }, [data, done, STORE_KEY]);
+  async function startAgain() {
+    setData(blankData(initialType));
+    setErr(undefined);
+    setStep(0);
+    // Reset first, so the form is blank the moment the dialog closes; then delete the saved copy.
+    await draft.discard();
+  }
 
   useEffect(() => {
     if (firstRender.current) {
@@ -448,7 +501,9 @@ export function AdoptionWizard({
       if (e.field) document.getElementById(e.field)?.focus();
       return;
     }
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    const to = Math.min(step + 1, STEPS.length - 1);
+    draft.autosave(to, draftData(data));
+    setStep(to);
   }
   function back() {
     setErr(undefined);
@@ -524,7 +579,7 @@ export function AdoptionWizard({
         setBusy(false);
         return;
       }
-      sessionStorage.removeItem(STORE_KEY);
+      await draft.clear();
       setDone({ reference: json.reference });
     } catch {
       setErr({ message: "We could not send your application. Check your connection and try again." });
@@ -553,6 +608,7 @@ export function AdoptionWizard({
 
   return (
     <div className="card">
+      {draft.restoredFrom && <DraftRestoredBanner from={draft.restoredFrom} onStartAgain={startAgain} />}
       <div className="border-b border-line px-5 py-5 sm:px-6">
         <StageTracker stages={STEPS} currentIndex={step} />
       </div>
@@ -1019,17 +1075,25 @@ export function AdoptionWizard({
           <ChevronLeft aria-hidden="true" />
           Back
         </Button>
-        {step < STEPS.length - 1 ? (
-          <Button onClick={next} className="w-full sm:w-auto">
-            Continue
-            <ChevronRight aria-hidden="true" />
-          </Button>
-        ) : (
-          <Button onClick={submit} loading={busy} className="w-full sm:w-auto">
-            <Send aria-hidden="true" />
-            Submit application
-          </Button>
-        )}
+        <div className="flex w-full flex-col-reverse gap-3 sm:w-auto sm:flex-row sm:items-center">
+          <SaveDraftButton
+            onSave={() => void draft.saveNow(step, draftData(data))}
+            status={draft.status}
+            savedAt={draft.savedAt}
+            disabled={!draft.ready || busy}
+          />
+          {step < STEPS.length - 1 ? (
+            <Button onClick={next} disabled={!draft.ready} className="w-full sm:w-auto">
+              Continue
+              <ChevronRight aria-hidden="true" />
+            </Button>
+          ) : (
+            <Button onClick={submit} loading={busy} disabled={!draft.ready} className="w-full sm:w-auto">
+              <Send aria-hidden="true" />
+              Submit application
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

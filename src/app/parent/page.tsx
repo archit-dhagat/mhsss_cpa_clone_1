@@ -16,6 +16,8 @@ import {
   SUBSIDY_RULES,
 } from "@/lib/subsidy";
 import { getSubsidyTerms } from "@/lib/subsidy-server";
+import { getDraftSummary } from "@/lib/drafts-server";
+import { DraftCard } from "@/components/drafts/DraftCard";
 
 export default async function ParentHome() {
   const session = (await getSession())!;
@@ -35,10 +37,22 @@ export default async function ParentHome() {
     cases.find((c) => effectiveStatus(c, now) === "APPROVED") ??
     cases[0];
   const renewal = current ? isRenewalDue(current, now) : false;
+  // Unsent forms saved by this parent. The subsidy draft is offered only while a new application is allowed.
+  const [subsidyDraft, adoptionDraft] = await Promise.all([
+    mayApply ? getDraftSummary(session.userId, "SUBSIDY") : null,
+    session.role === "PARENT" ? getDraftSummary(session.userId, "ADOPTION") : null,
+  ]);
 
   return (
     <div className="space-y-8">
       <h1 className="text-display-sm">Welcome, {session.name.split(" ")[0]}</h1>
+
+      {(subsidyDraft || adoptionDraft) && (
+        <div className="space-y-3">
+          {subsidyDraft && <DraftCard draft={subsidyDraft} />}
+          {adoptionDraft && <DraftCard draft={adoptionDraft} />}
+        </div>
+      )}
 
       {mayApply && (
         <section aria-labelledby="apply-heading" className="card overflow-hidden">
