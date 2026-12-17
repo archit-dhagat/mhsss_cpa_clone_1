@@ -557,7 +557,7 @@ export function Gallery() {
           </div>
           <div className="grid grid-cols-2 content-start gap-4">
             <Photo photo={PHOTOS.reading} sizes="(min-width: 1024px) 20vw, 45vw" className="aspect-[4/3] w-full" />
-            <Photo photo={PHOTOS.classroomTable} sizes="(min-width: 1024px) 20vw, 45vw" className="aspect-[4/3] w-full" />
+            <Photo photo={PHOTOS.reading} sizes="(min-width: 1024px) 20vw, 45vw" className="aspect-[4/3] w-full" />
           </div>
         </div>
       </Section>

@@ -1,7 +1,6 @@
 import { presidentSlideCaption } from "@/components/brand/site-content";
 import type { PhotoSource } from "@/components/ui/photo";
 import boyWithPainting from "../../../public/images/mhsss/boy-holding-his-painting.jpg";
-import classroomTable from "../../../public/images/mhsss/children-at-classroom-table-with-adults.jpg";
 import earlyChildhood from "../../../public/images/mhsss/children-in-costume-early-childhood-event.jpg";
 import celebration from "../../../public/images/mhsss/children-in-red-at-celebration.jpg";
 import ministerChild from "../../../public/images/mhsss/minister-greeting-child.jpg";
@@ -43,11 +42,6 @@ export const PHOTOS = {
     src: earlyChildhood,
     alt: "Young children in orange uniforms and in red, yellow and green costumes posing with three women in front of an Early Childhood Development sign.",
     position: "50% 55%",
-  },
-  classroomTable: {
-    src: classroomTable,
-    alt: "Young children sorting letter cards at a classroom table while three adults stand and watch.",
-    position: "50% 65%",
   },
   reading: {
     src: reading,
@@ -97,7 +91,6 @@ export const HERO_SLIDES: PhotoSource[] = [
   { ...PHOTOS.celebration, position: "68% 35%" },
   { ...PHOTOS.officeOfThePresident, position: "50% 40%", caption: presidentSlideCaption() },
   { ...PHOTOS.seatedTogether, position: "75% 50%" },
-  { ...PHOTOS.classroomTable, position: "50% 35%" },
   { ...PHOTOS.staffWalking, position: "100% 50%" },
 ];
 
