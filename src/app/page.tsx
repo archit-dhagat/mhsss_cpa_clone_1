@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {
-  ArrowRight,
   BadgeCheck,
   Building2,
   ClipboardCheck,
@@ -167,16 +166,6 @@ export default function Landing() {
                   Our services
                 </Link>
               </div>
-              <a
-                href="#ministry"
-                className="group mt-7 inline-flex min-h-[3rem] items-center gap-2 rounded text-base font-semibold text-paper underline decoration-paper/50 underline-offset-4 hover:decoration-paper focus-visible:outline-paper"
-              >
-                {ministerMessage ? "A message from the Minister" : "From the Ministry"}
-                <ArrowRight
-                  className="h-5 w-5 shrink-0 transition-transform duration-150 group-hover:translate-x-1 motion-reduce:transition-none"
-                  aria-hidden="true"
-                />
-              </a>
             </div>
           </div>
         </section>
