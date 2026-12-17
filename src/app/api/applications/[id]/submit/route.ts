@@ -11,7 +11,7 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
 
   const app = await prisma.application.findFirst({
     where: { id: params.id, applicantId: session.userId },
-    include: { documents: { select: { kind: true, status: true } } },
+    include: { documents: { select: { kind: true, status: true, uploadedAt: true } } },
   });
   if (!app) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (app.status !== "DRAFT" && app.status !== "DOCS_REQUESTED") {
@@ -29,6 +29,18 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
       },
       { status: 400 }
     );
+  }
+
+  // A resubmission must bring something new: at least one file uploaded after the CPA's request.
+  if (app.status === "DOCS_REQUESTED") {
+    const request = await prisma.applicationEvent.findFirst({
+      where: { applicationId: app.id, toStatus: "DOCS_REQUESTED" },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true },
+    });
+    if (request && !app.documents.some((d) => d.status !== "REJECTED" && d.uploadedAt > request.createdAt)) {
+      return NextResponse.json({ error: "Upload the requested document before resubmitting" }, { status: 400 });
+    }
   }
 
   const next = "SUBMITTED";

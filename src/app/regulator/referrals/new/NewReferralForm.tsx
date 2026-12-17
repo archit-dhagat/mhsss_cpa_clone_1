@@ -24,26 +24,39 @@ export function NewReferralForm({ regions }: { regions: { id: string; number: nu
     referrerSource: "CPA",
     note: "",
   });
-  const [err, setErr] = useState<{ field?: string; message: string } | null>(null);
+  // Field errors are shown together; formErr is for a failed save.
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formErr, setFormErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
-  const fe = (id: string) => (err?.field === id ? err.message : undefined);
+  const set = (k: keyof typeof f, v: string) => {
+    setF((x) => ({ ...x, [k]: v }));
+    setErrors((x) => {
+      if (!x[k]) return x;
+      const n = { ...x };
+      delete n[k];
+      return n;
+    });
+  };
+  const fe = (id: string) => errors[id];
 
   function validate() {
-    if (!f.childFirstName.trim()) return { field: "childFirstName", message: "Enter the child's first name." };
-    if (!f.childSurname.trim()) return { field: "childSurname", message: "Enter the child's surname." };
-    if (!f.childDateOfBirth) return { field: "childDateOfBirth", message: "Enter the date of birth." };
-    if (!f.regionId) return { field: "regionId", message: "Choose a region." };
-    if (!f.careType) return { field: "careType", message: "Choose day or night care." };
-    if (!f.reasonCategory) return { field: "reasonCategory", message: "Choose a reason." };
-    return null;
+    const e: Record<string, string> = {};
+    if (!f.childFirstName.trim()) e.childFirstName = "Enter the child's first name.";
+    if (!f.childSurname.trim()) e.childSurname = "Enter the child's surname.";
+    if (!f.childDateOfBirth) e.childDateOfBirth = "Enter the date of birth.";
+    if (!f.regionId) e.regionId = "Choose a region.";
+    if (!f.careType) e.careType = "Choose day or night care.";
+    if (!f.reasonCategory) e.reasonCategory = "Choose a reason.";
+    return e;
   }
 
   async function submit() {
     const e = validate();
-    setErr(e);
-    if (e) {
-      document.getElementById(`ref-${e.field}`)?.focus();
+    setErrors(e);
+    setFormErr(null);
+    const first = Object.keys(e)[0];
+    if (first) {
+      document.getElementById(`ref-${first}`)?.focus();
       return;
     }
     setBusy(true);
@@ -55,7 +68,7 @@ export function NewReferralForm({ regions }: { regions: { id: string; number: nu
     const data = res ? await res.json().catch(() => ({})) : {};
     if (!res || !res.ok) {
       setBusy(false);
-      setErr({ message: data.error ?? "Could not save the referral. Try again." });
+      setFormErr(data.error ?? "Could not save the referral. Try again.");
       return;
     }
     toast.success(`Referral ${data.reference} opened`);
@@ -65,7 +78,7 @@ export function NewReferralForm({ regions }: { regions: { id: string; number: nu
 
   const select = (k: "regionId" | "careType" | "reasonCategory" | "referrerSource", label: string, options: { value: string; label: string }[]) => (
     <Field label={label} htmlFor={`ref-${k}`} error={fe(k)}>
-      <select id={`ref-${k}`} className="input" value={f[k]} onChange={(e) => set(k, e.target.value)} aria-invalid={err?.field === k || undefined}>
+      <select id={`ref-${k}`} className="input" value={f[k]} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errors[k] || undefined}>
         {k !== "referrerSource" && <option value="">Choose</option>}
         {options.map((o) => (
           <option key={o.value} value={o.value}>{o.label}</option>
@@ -77,20 +90,20 @@ export function NewReferralForm({ regions }: { regions: { id: string; number: nu
   return (
     <div className="card">
       <div className="grid grid-cols-1 gap-5 p-5 sm:p-6 md:grid-cols-2">
-        {err && !err.field && (
+        {formErr && (
           <p role="alert" className="flex items-start gap-2 rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-base text-danger-700 md:col-span-2">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-            {err.message}
+            {formErr}
           </p>
         )}
         <Field label="Child's first name" htmlFor="ref-childFirstName" error={fe("childFirstName")}>
-          <Input id="ref-childFirstName" autoComplete="off" value={f.childFirstName} onChange={(e) => set("childFirstName", e.target.value)} aria-invalid={err?.field === "childFirstName" || undefined} />
+          <Input id="ref-childFirstName" autoComplete="off" value={f.childFirstName} onChange={(e) => set("childFirstName", e.target.value)} aria-invalid={!!errors.childFirstName || undefined} />
         </Field>
         <Field label="Child's surname" htmlFor="ref-childSurname" error={fe("childSurname")}>
-          <Input id="ref-childSurname" autoComplete="off" value={f.childSurname} onChange={(e) => set("childSurname", e.target.value)} aria-invalid={err?.field === "childSurname" || undefined} />
+          <Input id="ref-childSurname" autoComplete="off" value={f.childSurname} onChange={(e) => set("childSurname", e.target.value)} aria-invalid={!!errors.childSurname || undefined} />
         </Field>
         <Field label="Date of birth" htmlFor="ref-childDateOfBirth" error={fe("childDateOfBirth")}>
-          <Input id="ref-childDateOfBirth" type="date" max={today()} value={f.childDateOfBirth} onChange={(e) => set("childDateOfBirth", e.target.value)} aria-invalid={err?.field === "childDateOfBirth" || undefined} />
+          <Input id="ref-childDateOfBirth" type="date" max={today()} value={f.childDateOfBirth} onChange={(e) => set("childDateOfBirth", e.target.value)} aria-invalid={!!errors.childDateOfBirth || undefined} />
         </Field>
         {select("regionId", "Region", regions.map((r) => ({ value: r.id, label: `Region ${r.number} · ${r.name}` })))}
         {select("careType", "Care needed", [...CARE_TYPES])}

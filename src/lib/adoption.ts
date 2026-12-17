@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "./db";
 import { requireRole } from "./session";
 import type { Role, SessionPayload } from "./session";
+import { clearanceFlags, normaliseEmail, type ClearanceFlag } from "./adoption-clearance";
 
 type ScopeSession = Pick<SessionPayload, "role" | "userId" | "regionIds">;
 
@@ -62,4 +63,24 @@ export async function staffCaseGuard(id: string) {
     return { ok: false as const, response: NextResponse.json({ error: "Not found" }, { status: 404 }) };
   }
   return { ok: true as const, session: g.session, app };
+}
+
+/**
+ * Police clearance flags for a case: checks whose subject is the case account
+ * holder, or whose account email matches an applicant email on the form.
+ * See src/lib/adoption-clearance.ts for the linking rules.
+ */
+export async function caseClearanceFlags(applicationId: string, applicantUserId: string): Promise<ClearanceFlag[]> {
+  const applicants = await prisma.adoptionApplicant.findMany({ where: { applicationId }, select: { email: true } });
+  const emails = applicants.map((a) => normaliseEmail(a.email)).filter((x): x is string => !!x);
+  const checks = await prisma.backgroundCheck.findMany({
+    where: {
+      OR: [
+        { subjectId: applicantUserId },
+        ...(emails.length ? [{ subject: { email: { in: emails, mode: "insensitive" as const } } }] : []),
+      ],
+    },
+    select: { id: true, subjectId: true, status: true, appliedAt: true, subject: { select: { name: true, email: true } } },
+  });
+  return clearanceFlags(checks, applicantUserId, emails);
 }

@@ -80,7 +80,10 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
               <StatusBadge status={app.status} />
             </div>
           </div>
-          <ProgressTrack status={app.status} />
+          <ProgressTrack
+            status={app.status}
+            fromStatus={app.events.find((e) => e.toStatus === app.status)?.fromStatus}
+          />
         </div>
       </header>
 
@@ -225,9 +228,15 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
                   <Fact label="Type" value={lic.provisional ? "Provisional" : "Full"} />
                   <Fact label="Places" value={String(lic.capacity)} />
                   <Fact label="Issued" value={fmtDate(lic.issuedAt)} />
-                  <Fact label={licState === "EXPIRED" ? "Expired" : "Expires"} value={fmtDate(lic.expiresAt)} />
+                  <Fact
+                    label={licState === "EXPIRED" ? "Expired" : "Expires"}
+                    value={licState === "REVOKED" ? "—" : fmtDate(lic.expiresAt)}
+                  />
                   <Fact label="Annual fee" value={fmtMoney(lic.feeAmount)} />
-                  <Fact label="Fee paid" value={lic.feePaidAt ? fmtDate(lic.feePaidAt) : "Not yet"} />
+                  <Fact
+                    label="Fee paid"
+                    value={lic.feePaidAt ? fmtDate(lic.feePaidAt) : licState === "REVOKED" ? "Not due" : "Not yet"}
+                  />
                 </dl>
               </div>
             ) : (

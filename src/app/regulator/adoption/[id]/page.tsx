@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { ArrowLeft, FileText, Gavel, Landmark, Home as HomeIcon, Lock } from "lucide-react";
+import { ArrowLeft, FileText, Gavel, Landmark, Home as HomeIcon, Lock, ShieldAlert } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
-import { canStaffAccessRegion, CASE_STAFF_ROLES } from "@/lib/adoption";
+import { canStaffAccessRegion, caseClearanceFlags, CASE_STAFF_ROLES } from "@/lib/adoption";
+import { CLEARANCE_TONE } from "@/app/regulator/background-checks/clearance";
+import { Badge } from "@/components/ui/badge";
 import {
   ADOPTION_STATUS_LABEL,
   CASE_CATEGORY_LABEL,
@@ -89,7 +91,7 @@ export default async function AdoptionCaseFile({ params }: { params: { id: strin
       ].filter((x): x is string => !!x)
     )
   );
-  const [users, views] = await Promise.all([
+  const [users, views, clearance] = await Promise.all([
     prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } }),
     prisma.auditLog.findMany({
       where: { resourceType: "AdoptionApplication", resourceId: c.id, action: "READ" },
@@ -97,6 +99,7 @@ export default async function AdoptionCaseFile({ params }: { params: { id: strin
       take: 8,
       select: { id: true, actorEmail: true, actorRole: true, occurredAt: true },
     }),
+    caseClearanceFlags(c.id, c.applicantUserId),
   ]);
   const nameOf = (id: string | null | undefined) => users.find((u) => u.id === id)?.name ?? "—";
 
@@ -133,6 +136,30 @@ export default async function AdoptionCaseFile({ params }: { params: { id: strin
         <p className="font-mono text-base text-muted">{c.reference}</p>
       </header>
 
+      {clearance.length > 0 && (
+        <section
+          aria-labelledby="clearance-warning"
+          className="rounded-lg border border-danger-200 border-l-4 border-l-danger-600 bg-danger-50 p-5 sm:p-6"
+        >
+          <h2 id="clearance-warning" className="flex items-center gap-2 text-lg font-semibold text-danger-700">
+            <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
+            Police clearance not cleared
+          </h2>
+          <ul className="mt-3 space-y-2">
+            {clearance.map((f) => (
+              <li key={f.checkId} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-foreground">
+                <span className="font-semibold">{f.name}</span>
+                <Badge tone={CLEARANCE_TONE[f.stage]} dot>{f.label}</Badge>
+                <Link href={`/regulator/background-checks/${f.checkId}`} className="font-medium text-brand-700 underline">
+                  View clearance
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-base text-ink-700">Review before approving or registering as carer.</p>
+        </section>
+      )}
+
       <div className="card p-5 sm:p-6">
         <StageTracker
           stages={stages.map((s) => ({ id: s.id, label: s.label }))}
@@ -153,6 +180,7 @@ export default async function AdoptionCaseFile({ params }: { params: { id: strin
             canClose={allowed.includes("CLOSED") && !(next.kind === "transition" && next.to === "CLOSED")}
             caseCategory={c.caseCategory}
             closed={closed}
+            clearance={clearance}
           />
         </div>
 

@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { StageTracker } from "@/components/ui/stage-tracker";
 import { LICENCE_TYPE_LABEL, type LicenceType } from "@/lib/guyana";
 import { requiredDocs } from "@/lib/documents";
+import { phoneError } from "@/lib/phone";
 
 export interface WizardRegion {
   id: string;
@@ -115,6 +116,8 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
 
   function set<K extends keyof WizardData>(k: K, v: WizardData[K]) {
     setData((d) => ({ ...d, [k]: v }));
+    // The banner describes the step's first problem; editing a field clears it until Continue re-checks.
+    setErr(undefined);
   }
 
   function validate(i: number): string | undefined {
@@ -131,7 +134,8 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
       if (data.ages.length === 0) return "Choose at least one age group.";
     }
     if (i === 3) {
-      if (!data.contactPhone.trim()) return "Enter a phone number.";
+      const pe = phoneError(data.contactPhone);
+      if (pe) return `${pe}.`;
       if (data.contactEmail && !/^\S+@\S+\.\S+$/.test(data.contactEmail.trim())) return "Check the email address.";
     }
     return undefined;
@@ -248,10 +252,7 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
               <Tile
                 key={t}
                 selected={data.licenseType === t}
-                onClick={() => {
-                  set("licenseType", t);
-                  setErr(undefined);
-                }}
+                onClick={() => set("licenseType", t)}
                 icon={TYPE_ICON[t]}
                 label={LICENCE_TYPE_LABEL[t]}
                 large
@@ -617,7 +618,9 @@ function Summary({ title, rows, onEdit }: { title: string; rows: [string, string
         {rows.map(([k, v]) => (
           <div key={k} className="grid grid-cols-1 gap-1 px-4 py-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:gap-4">
             <dt className="text-base text-muted">{k}</dt>
-            <dd className="break-words text-base font-medium text-foreground">{v || "—"}</dd>
+            <dd className="break-words text-base font-medium text-foreground">
+              {v || <span className="font-normal text-muted">Not given</span>}
+            </dd>
           </div>
         ))}
       </dl>

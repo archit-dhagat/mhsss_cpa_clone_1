@@ -31,13 +31,18 @@ export default async function LicencesPage() {
           cells: [
             <span key="n" className="tabular whitespace-nowrap">{l.licenseNumber}</span>,
             <LicenceBadge key="s" licence={l} />,
-            <span key="e" className="whitespace-nowrap">{fmtDate(l.expiresAt)}</span>,
-            <span key="f" className="inline-flex flex-wrap items-center gap-2">
-              {fmtMoney(l.feeAmount)}
-              <Badge tone={l.feePaidAt ? "success" : "warn"} size="sm">
-                {l.feePaidAt ? "Paid" : "Unpaid"}
-              </Badge>
-            </span>,
+            // A revoked licence has no expiry to watch and no fee falling due.
+            <span key="e" className="whitespace-nowrap">{l.status === "REVOKED" ? "—" : fmtDate(l.expiresAt)}</span>,
+            l.status === "REVOKED" && !l.feePaidAt ? (
+              <span key="f" className="text-muted">Not due</span>
+            ) : (
+              <span key="f" className="inline-flex flex-wrap items-center gap-2">
+                {fmtMoney(l.feeAmount)}
+                <Badge tone={l.feePaidAt ? "success" : "warn"} size="sm">
+                  {l.feePaidAt ? "Paid" : "Unpaid"}
+                </Badge>
+              </span>
+            ),
           ],
         }))}
       />

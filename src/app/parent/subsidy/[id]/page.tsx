@@ -53,6 +53,7 @@ export default async function ParentCasePage({
           currentIndex={stageIndex(status)}
           failed={status === "DECLINED"}
           failedLabel="Declined"
+          failedAt={stageIndex(status)}
         />
       </div>
 

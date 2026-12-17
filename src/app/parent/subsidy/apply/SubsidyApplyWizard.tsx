@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/cn";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { childAgeOk, SUBSIDY_DOC_LABEL, SUBSIDY_RULES } from "@/lib/subsidy";
+import { phoneError } from "@/lib/phone";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field } from "@/components/ui/label";
@@ -125,7 +126,8 @@ export function SubsidyApplyWizard({
   function validate(s: number): Errors {
     const e: Errors = {};
     if (s === 0) {
-      if (phone.replace(/\D/g, "").length < 7) e.phone = "Enter a phone number";
+      const pe = phoneError(phone);
+      if (pe) e.phone = pe;
       if (employer.trim().length < 2) e.employer = "Enter your employer";
       if (jobTitle.trim().length < 2) e.jobTitle = "Enter your job";
       const h = Number(hours);
@@ -383,13 +385,15 @@ export function SubsidyApplyWizard({
                           type="radio"
                           name="centre"
                           value={c.id}
+                          aria-labelledby={`centre-${c.id}-name`}
+                          aria-describedby={`centre-${c.id}-info`}
                           checked={selected}
                           onChange={() => setCentreId(c.id)}
                           className="mt-1 h-5 w-5 shrink-0 accent-[rgb(var(--primary))]"
                         />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-lg font-semibold text-foreground">{c.name}</span>
-                          <span className="block text-[0.9375rem] text-ink-700">
+                          <span id={`centre-${c.id}-name`} className="block text-lg font-semibold text-foreground">{c.name}</span>
+                          <span id={`centre-${c.id}-info`} className="block text-[0.9375rem] text-ink-700">
                             {c.type} · {c.town} · Region {c.regionNumber ?? "—"}
                           </span>
                         </span>

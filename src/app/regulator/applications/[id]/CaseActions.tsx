@@ -334,6 +334,7 @@ function RecordCheck({
   const [date, setDate] = React.useState(today());
   const [reference, setReference] = React.useState("");
   const [notes, setNotes] = React.useState("");
+  const noteMissing = result === "FAILED" && notes.trim().length <= 1;
 
   function reset(open: boolean) {
     if (open) {
@@ -402,7 +403,19 @@ function RecordCheck({
         <Label htmlFor="check-note" optional={result !== "FAILED"}>
           Note
         </Label>
-        <Textarea id="check-note" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <Textarea
+          id="check-note"
+          rows={2}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          aria-describedby={noteMissing ? "check-note-error" : undefined}
+          aria-invalid={noteMissing || undefined}
+        />
+        {noteMissing && (
+          <p id="check-note-error" className="mt-1.5 text-base text-danger-700">
+            Add a note saying why the check failed. It is needed to save a failed result.
+          </p>
+        )}
       </div>
     </ConfirmAction>
   );

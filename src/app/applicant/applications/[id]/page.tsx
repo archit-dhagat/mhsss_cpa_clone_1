@@ -62,11 +62,17 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
   const addedCount = required.filter((r) => addedKinds.has(r.code)).length;
   const requiredMet = addedCount === required.length;
   const canSubmit = app.status === "DRAFT" || app.status === "DOCS_REQUESTED";
+  // The officer's latest "Request documents" note, and whether a file has been added since.
+  const docsRequest = app.status === "DOCS_REQUESTED" ? app.events.find((e) => e.toStatus === "DOCS_REQUESTED") : undefined;
+  const docsRequestNote = app.status === "DOCS_REQUESTED" ? docsRequest?.note ?? app.reviewerNotes : null;
+  const uploadedSinceRequest =
+    !docsRequest || app.documents.some((d) => d.status !== "REJECTED" && d.uploadedAt > docsRequest.createdAt);
   // ILLUSTRATIVE: the licence fee amount is not published (see CONFIG_DEFAULTS.FEE).
   const fee = app.license?.feeAmount ?? calcLicenseFee(app.licenseType, app.proposedCapacity);
   const nextAssessment = app.inspections.find((i) => !i.completedAt);
   const lastAssessment = app.inspections.find((i) => i.completedAt);
   const lic = app.license;
+  const licRevoked = lic?.status === "REVOKED";
 
   return (
     <div className="space-y-6">
@@ -98,12 +104,15 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
             </span>
           </p>
           <div className="mt-6">
-            <ProgressTrack status={app.status} />
+            <ProgressTrack
+              status={app.status}
+              fromStatus={app.events.find((e) => e.toStatus === app.status)?.fromStatus}
+            />
           </div>
         </div>
       </div>
 
-      <StatusBanner status={app.status} assessmentAt={nextAssessment?.scheduledFor ?? null} />
+      <StatusBanner status={app.status} assessmentAt={nextAssessment?.scheduledFor ?? null} note={docsRequestNote} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
@@ -118,7 +127,7 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
                 <Item label="Licence number" value={<span className="font-mono">{lic.licenseNumber}</span>} />
                 <Item label="Status" value={lic.provisional ? "Provisional" : humanStatus(lic.status)} />
                 <Item label="Issued" value={fmtDate(lic.issuedAt)} />
-                <Item label="Expires" value={fmtDate(lic.expiresAt)} />
+                <Item label="Expires" value={licRevoked ? "—" : fmtDate(lic.expiresAt)} />
                 <Item
                   label="Licence fee"
                   info="Demo amount. The real fee is set by the CPA."
@@ -129,6 +138,8 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
                         <Badge tone="success" dot>
                           Paid {fmtDate(lic.feePaidAt)}
                         </Badge>
+                      ) : licRevoked ? (
+                        <span className="font-normal text-muted">Not due</span>
                       ) : (
                         <Badge tone="warn" dot>
                           Unpaid
@@ -138,7 +149,7 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
                   }
                 />
               </dl>
-              {!lic.feePaidAt && (
+              {!lic.feePaidAt && !licRevoked && (
                 <div className="card-footer">
                   <PayFeeButton applicationId={app.id} amount={fee} />
                 </div>
@@ -157,10 +168,13 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
                   <p className="mt-1 text-base text-muted">
                     {addedCount} of {required.length} required documents added
                   </p>
+                  {!uploadedSinceRequest && (
+                    <p className="mt-1 text-base text-muted">Upload the requested document to resubmit.</p>
+                  )}
                 </div>
                 <SubmitButton
                   applicationId={app.id}
-                  disabled={!requiredMet}
+                  disabled={!requiredMet || !uploadedSinceRequest}
                   label={app.status === "DOCS_REQUESTED" ? "Resubmit" : "Submit application"}
                 />
               </div>
@@ -283,7 +297,15 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
   );
 }
 
-function StatusBanner({ status, assessmentAt }: { status: string; assessmentAt: Date | null }) {
+function StatusBanner({
+  status,
+  assessmentAt,
+  note,
+}: {
+  status: string;
+  assessmentAt: Date | null;
+  note?: string | null;
+}) {
   const map: Record<string, { tone: "info" | "warn" | "success" | "danger"; text: string }> = {
     SUBMITTED: { tone: "info", text: "Submitted. The CPA will review your application." },
     UNDER_REVIEW: { tone: "info", text: "A CPA licensing officer is reviewing your application." },
@@ -312,7 +334,14 @@ function StatusBanner({ status, assessmentAt }: { status: string; assessmentAt: 
   return (
     <div role="status" className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-base font-medium ${styles}`}>
       <CalendarClock className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-      {b.text}
+      <div className="min-w-0">
+        <p>{b.text}</p>
+        {note && (
+          <p className="mt-1 break-words font-normal">
+            <span className="font-medium">What is needed:</span> {note}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

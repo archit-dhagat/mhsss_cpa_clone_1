@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowRight, Check, Gavel, Home, Landmark, Save, XCircle, Archive } from "lucide-react";
+import { AlertCircle, ArrowRight, Check, Gavel, Home, Landmark, Save, XCircle, Archive, ShieldAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/label";
@@ -11,6 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CASE_CATEGORIES, type AdoptionStatus, type NextAction } from "@/lib/adoption-statuses";
+import { needsClearanceAck, type ClearanceFlag } from "@/lib/adoption-clearance";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type Mode = null | "confirm" | "homeStudy" | "board" | "court" | "reject" | "close";
 
@@ -23,6 +25,7 @@ export function CaseActions({
   canClose,
   caseCategory,
   closed,
+  clearance = [],
 }: {
   caseId: string;
   type: string;
@@ -32,6 +35,7 @@ export function CaseActions({
   canClose: boolean;
   caseCategory: string;
   closed: boolean;
+  clearance?: ClearanceFlag[];
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(null);
@@ -51,10 +55,15 @@ export function CaseActions({
   const [orderDate, setOrderDate] = useState(today());
   // category
   const [category, setCategory] = useState(caseCategory);
+  // police clearance acknowledgement (warn, not block)
+  const [reviewed, setReviewed] = useState(false);
+  const confirmGated = next.kind === "transition" && needsClearanceAck(next.to) && clearance.length > 0;
+  const boardGated = decision === "APPROVE" && clearance.length > 0;
 
   function open(m: Mode) {
     setError(null);
     setNote("");
+    setReviewed(false);
     setMode(m);
   }
 
@@ -152,6 +161,7 @@ export function CaseActions({
             <DialogTitle>{next.label}</DialogTitle>
             {next.kind === "transition" && <DialogDescription>{next.confirm}</DialogDescription>}
           </DialogHeader>
+          {confirmGated && <ClearanceAck flags={clearance} checked={reviewed} onChange={setReviewed} id="t-ack" />}
           <Field label="Note" htmlFor="t-note" optional>
             <Textarea id="t-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
@@ -160,9 +170,14 @@ export function CaseActions({
             <Button variant="secondary" onClick={() => setMode(null)}>Cancel</Button>
             <Button
               loading={busy}
+              disabled={confirmGated && !reviewed}
               onClick={() =>
                 next.kind === "transition" &&
-                post("transition", { toStatus: next.to, note: note || undefined }, `${next.label}: done`)
+                post(
+                  "transition",
+                  { toStatus: next.to, note: note || undefined, ...(confirmGated ? { clearanceReviewed: reviewed } : {}) },
+                  `${next.label}: done`
+                )
               }
             >
               <Check aria-hidden="true" />
@@ -265,6 +280,7 @@ export function CaseActions({
             >
               <Textarea id="b-reason" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
             </Field>
+            {boardGated && <ClearanceAck flags={clearance} checked={reviewed} onChange={setReviewed} id="b-ack" />}
             {error && (decision === "APPROVE" || note.trim()) && <InlineError error={error} />}
           </div>
           <DialogFooter>
@@ -272,9 +288,14 @@ export function CaseActions({
             <Button
               variant={decision === "REJECT" ? "danger" : "primary"}
               loading={busy}
+              disabled={boardGated && !reviewed}
               onClick={() => {
                 if (decision !== "APPROVE" && !note.trim()) return setError("Give the Board's reason");
-                post("board-decision", { decision, meetingDate, reason: note || undefined }, "Board decision recorded");
+                post(
+                  "board-decision",
+                  { decision, meetingDate, reason: note || undefined, ...(boardGated ? { clearanceReviewed: reviewed } : {}) },
+                  "Board decision recorded"
+                );
               }}
             >
               <Check aria-hidden="true" />
@@ -336,6 +357,40 @@ function Choice({ selected, onClick, label }: { selected: boolean; onClick: () =
       {selected && <Check className="h-5 w-5 text-brand-700" aria-hidden="true" />}
       {label}
     </button>
+  );
+}
+
+function ClearanceAck({
+  flags,
+  checked,
+  onChange,
+  id,
+}: {
+  flags: ClearanceFlag[];
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  id: string;
+}) {
+  return (
+    <div className="rounded-md border border-danger-200 bg-danger-50 px-4 py-3">
+      <p className="flex items-start gap-2 text-base font-semibold text-danger-700">
+        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+        Police clearance not cleared
+      </p>
+      <ul className="mt-1 list-disc pl-9 text-base text-foreground">
+        {flags.map((f) => (
+          <li key={f.checkId}>
+            {f.name}: {f.label}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex items-center gap-3">
+        <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} />
+        <label htmlFor={id} className="text-base font-medium text-foreground">
+          I have reviewed the clearance
+        </label>
+      </div>
+    </div>
   );
 }
 

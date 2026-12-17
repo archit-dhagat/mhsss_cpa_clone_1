@@ -51,7 +51,13 @@ export default async function OfficerCasePage({ params }: { params: { id: string
       </div>
 
       <div className="card p-5 sm:p-6">
-        <StageTracker stages={SUBSIDY_STAGES} currentIndex={stageIndex(status)} failed={status === "DECLINED"} failedLabel="Declined" />
+        <StageTracker
+          stages={SUBSIDY_STAGES}
+          currentIndex={stageIndex(status)}
+          failed={status === "DECLINED"}
+          failedLabel="Declined"
+          failedAt={stageIndex(status)}
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

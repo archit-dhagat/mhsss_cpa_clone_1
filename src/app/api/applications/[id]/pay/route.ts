@@ -17,6 +17,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     include: { license: true },
   });
   if (!app || !app.license) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (app.license.status === "REVOKED") {
+    return NextResponse.json({ error: "No fee is due on a revoked licence" }, { status: 400 });
+  }
   if (app.license.feePaidAt) {
     return NextResponse.json({ error: "Fee already paid" }, { status: 400 });
   }

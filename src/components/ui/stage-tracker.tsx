@@ -9,7 +9,7 @@ export interface Stage {
   meta?: string;
 }
 
-type StageState = "done" | "current" | "upcoming";
+type StageState = "done" | "current" | "upcoming" | "stopped";
 
 /**
  * Horizontal application-status steps: done / current / upcoming.
@@ -21,6 +21,7 @@ export function StageTracker({
   currentIndex,
   failed,
   failedLabel,
+  failedAt,
   holdLast,
   className,
 }: {
@@ -30,6 +31,8 @@ export function StageTracker({
   /** Terminal failure (refused / revoked / withdrawn): no stage is highlighted. */
   failed?: boolean;
   failedLabel?: string;
+  /** With `failed`: index of the stage the case stopped at. Earlier stages show as done. */
+  failedAt?: number;
   /** Show the last stage as in progress rather than complete (e.g. a provisional licence). */
   holdLast?: boolean;
   className?: string;
@@ -39,7 +42,10 @@ export function StageTracker({
   const complete = !failed && !holdLast && index === total - 1;
 
   const stateOf = (i: number): StageState => {
-    if (failed) return "upcoming";
+    if (failed) {
+      if (failedAt === undefined || failedAt < 0) return "upcoming";
+      return i < failedAt ? "done" : i === failedAt ? "stopped" : "upcoming";
+    }
     if (i < index || complete) return "done";
     return i === index ? "current" : "upcoming";
   };
@@ -66,7 +72,7 @@ export function StageTracker({
                 key={s.id}
                 className={cn(
                   "h-1.5 flex-1 rounded-full",
-                  failed ? "bg-ink-200" : st === "done" ? "bg-primary" : st === "current" ? "bg-gold-400" : "bg-ink-200"
+                  st === "done" ? "bg-primary" : st === "current" ? "bg-gold-400" : st === "stopped" ? "bg-danger-600" : "bg-ink-200"
                 )}
               />
             );
@@ -101,16 +107,25 @@ export function StageTracker({
                   st === "done" && "bg-primary text-primary-fg",
                   st === "current" &&
                     "bg-surface text-brand-800 shadow-[0_0_0_2px_rgb(var(--primary)),0_0_0_6px_rgb(var(--brand-100))]",
-                  st === "upcoming" && "bg-ink-100 text-muted ring-1 ring-inset ring-ink-200"
+                  st === "upcoming" && "bg-ink-100 text-muted ring-1 ring-inset ring-ink-200",
+                  st === "stopped" && "bg-danger-600 text-paper"
                 )}
               >
-                {st === "done" ? <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> : i + 1}
+                {st === "done" ? (
+                  <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                ) : st === "stopped" ? (
+                  <X className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                ) : (
+                  i + 1
+                )}
               </span>
               <span
                 className={cn(
                   "mt-2.5 text-sm leading-tight",
                   st === "current"
                     ? "font-semibold text-foreground"
+                    : st === "stopped"
+                    ? "font-semibold text-danger-700"
                     : st === "done"
                     ? "font-medium text-ink-700"
                     : "text-muted"
@@ -118,7 +133,13 @@ export function StageTracker({
               >
                 {s.label}
                 <span className="sr-only">
-                  {st === "done" ? " (complete)" : st === "current" ? " (in progress)" : " (not started)"}
+                  {st === "done"
+                    ? " (complete)"
+                    : st === "current"
+                    ? " (in progress)"
+                    : st === "stopped"
+                    ? ` (${failedLabel ?? "closed"})`
+                    : " (not started)"}
                 </span>
               </span>
               {s.meta && <span className="mt-0.5 text-2xs text-muted">{s.meta}</span>}

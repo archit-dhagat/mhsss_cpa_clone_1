@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { staffCaseGuard } from "@/lib/adoption";
+import { caseClearanceFlags, staffCaseGuard } from "@/lib/adoption";
+import { clearanceAckNote, needsClearanceAck } from "@/lib/adoption-clearance";
 import { canTransitionCase, isAdoptionStatus, isEndpointOnly, type AdoptionStatus } from "@/lib/adoption-statuses";
 import { audit, networkContext } from "@/lib/compliance/audit";
 
-const Schema = z.object({ toStatus: z.string().max(40), note: z.string().trim().max(1000).optional() });
+const Schema = z.object({
+  toStatus: z.string().max(40),
+  note: z.string().trim().max(1000).optional(),
+  clearanceReviewed: z.boolean().optional(),
+});
 
 // Generic status change by a CPA officer (own region) or admin. Board
 // decisions and court orders have their own endpoints.
@@ -34,6 +39,13 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if ((to === "REJECTED" || (to === "CLOSED" && from !== "ORDER_GRANTED")) && !parsed.data.note) {
     return NextResponse.json({ error: "Give a reason" }, { status: 400 });
   }
+  // Police clearance: warn, not block (blocking is a CPA policy decision not
+  // yet confirmed). Approving with an open flag needs an explicit acknowledgement.
+  const flags = needsClearanceAck(to) ? await caseClearanceFlags(app.id, app.applicantUserId) : [];
+  if (flags.length && parsed.data.clearanceReviewed !== true) {
+    return NextResponse.json({ error: "Confirm you have reviewed the police clearance" }, { status: 400 });
+  }
+  const note = flags.length ? [clearanceAckNote(flags), parsed.data.note].filter(Boolean).join("\n") : parsed.data.note;
 
   await prisma.adoptionApplication.update({
     where: { id: app.id },
@@ -42,7 +54,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       ...(from === "SUBMITTED" && !app.assignedOfficerId ? { assignedOfficerId: session.userId } : {}),
       ...(["APPROVED", "REJECTED", "APPROVED_CARER"].includes(to) ? { decidedAt: new Date() } : {}),
       events: {
-        create: { eventType: "STATUS_CHANGE", fromStatus: from, toStatus: to, note: parsed.data.note, actorId: session.userId },
+        create: { eventType: "STATUS_CHANGE", fromStatus: from, toStatus: to, note, actorId: session.userId },
       },
     },
   });
@@ -57,6 +69,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     classification: "PII",
     before: { status: from },
     after: { status: to },
+    ...(flags.length
+      ? { context: { clearanceAcknowledged: flags.map((f) => ({ checkId: f.checkId, stage: f.stage, basis: f.basis })) } }
+      : {}),
     ...networkContext(req),
     frameworks: ["NIST_AU-2"],
   });

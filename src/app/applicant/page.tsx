@@ -124,8 +124,12 @@ export default async function ApplicantDashboard() {
                         <dl className="mt-auto grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 border-t border-line pt-3 text-base">
                           <dt className="text-muted">Licence</dt>
                           <dd className="truncate text-right font-mono text-foreground">{a.license.licenseNumber}</dd>
-                          <dt className="text-muted">Expires</dt>
-                          <dd className="text-right text-foreground">{fmtDate(a.license.expiresAt)}</dd>
+                          {a.license.status !== "REVOKED" && (
+                            <>
+                              <dt className="text-muted">Expires</dt>
+                              <dd className="text-right text-foreground">{fmtDate(a.license.expiresAt)}</dd>
+                            </>
+                          )}
                         </dl>
                       )}
                     </Link>
