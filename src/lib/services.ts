@@ -38,7 +38,7 @@ export interface ServiceDetail {
   slug: ServiceSlug;
   title: string;
   lead: string;
-  photo: "boyWithPainting" | "earlyChildhood" | "reading" | "seatedTogether";
+  photo: "celebration" | "earlyChildhood" | "reading" | "seatedTogether";
   tint: "green" | "orange";
   /** Left column (70%). The first section is the summary shown above the aside on phones. */
   sections: Section[];
@@ -128,7 +128,7 @@ export function getService(slug: ServiceSlug, v: ServiceValues = DEFAULT_SERVICE
         slug,
         title: "Childcare subsidy",
         lead: "Help with day care fees for working parents.",
-        photo: "boyWithPainting",
+        photo: "celebration",
         tint: "orange",
         sections: [
           {

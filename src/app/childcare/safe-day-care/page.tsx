@@ -129,7 +129,7 @@ export default function SafeDayCarePage() {
           id="safe-day-care-heading"
           title="What to look for in a safe day care"
           line="A short checklist to use when you visit a centre."
-          photo={PHOTOS.celebration}
+          photo={PHOTOS.boyWithPainting}
         />
 
         <section aria-label="Checklist">
