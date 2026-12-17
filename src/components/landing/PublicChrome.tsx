@@ -11,8 +11,8 @@ import { LandingMenu } from "./LandingMenu";
 
 /** Public header links: the wide nav row, the small-screen menu and the footer. */
 const PUBLIC_LINKS = [
-  { href: "/search", label: "Childcare" },
-  { href: "/adoption", label: "Adoption and foster care" },
+  { href: "/", label: "Home" },
+  { href: "/services", label: "Services" },
 ];
 
 /** Registration: in the small-screen menu and the footer only (also reachable from /login). */
@@ -21,7 +21,6 @@ const ACCOUNT_LINK = { href: "/register", label: "Create account" };
 /** Agency pages: an "About" menu in the wide header, a group in the small-screen menu and footer. */
 export const AGENCY_LINKS = [
   { href: "/about", label: "About us" },
-  { href: "/services", label: "Our services" },
   { href: "/news", label: "News" },
   { href: "/media", label: "Media" },
   { href: "/contact", label: "Contact us" },
