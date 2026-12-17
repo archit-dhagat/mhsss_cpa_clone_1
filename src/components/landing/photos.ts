@@ -84,14 +84,16 @@ export const MINISTER_PHOTOS: PhotoSource[] = [
 ];
 
 /**
- * Hero slideshow, cropped for a 4:3 frame. The frame is contained (about 620
- * pixels wide at most), so the 678-pixel Office of the President photograph
- * is never stretched past its natural size on a standard display.
+ * Hero slideshow: full-bleed behind the agency card (about 600 pixels tall on
+ * a wide screen, 280 on a phone), so every crop is wide and short. The card
+ * covers the left of the photograph on wide screens: focal points keep faces
+ * right of centre where they can. The first slide is the default.
  */
 export const HERO_SLIDES: PhotoSource[] = [
+  { ...MINISTER_PHOTOS[1], position: "55% 30%" },
   { ...PHOTOS.celebration, position: "68% 35%" },
   { ...PHOTOS.officeOfThePresident, position: "50% 40%", caption: presidentSlideCaption() },
   { ...PHOTOS.seatedTogether, position: "75% 50%" },
-  { ...PHOTOS.classroomTable, position: "50% 60%" },
+  { ...PHOTOS.classroomTable, position: "50% 35%" },
   { ...PHOTOS.staffWalking, position: "100% 50%" },
 ];

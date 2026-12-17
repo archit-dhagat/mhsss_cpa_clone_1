@@ -17,6 +17,8 @@ export interface SiteContent {
     /** Caption for the slideshow photograph taken at the Office of the President event. */
     caption: string;
   };
+  /** One-line strapline under the agency name in the landing hero. */
+  agencyStrapline: string;
   /** Agency contact details for the adoption page. Empty fields render nothing. */
   agencyPhone?: string;
   agencyEmail?: string;
@@ -87,6 +89,9 @@ export const SITE_CONTENT: SiteContent = {
     name: "", // to be supplied
     caption: "", // to be supplied
   },
+  // Draft wording for the demonstration: the CPA must confirm or replace it.
+  agencyStrapline:
+    "Protecting children's rights, regulating childcare and finding families for children who need them.",
   agencyPhone: "", // to be supplied by the CPA
   agencyEmail: "", // to be supplied by the CPA
   agencyAddress: "", // to be supplied by the CPA

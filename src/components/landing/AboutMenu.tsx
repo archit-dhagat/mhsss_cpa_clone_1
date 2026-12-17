@@ -17,7 +17,7 @@ export function AboutMenu({
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         className={cn(
-          "group h-12 items-center gap-1.5 rounded-md px-4 text-base font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800 data-[state=open]:bg-brand-50 data-[state=open]:text-brand-800",
+          "group h-12 items-center gap-1.5 whitespace-nowrap rounded-md px-3 xl:px-4 text-base font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800 data-[state=open]:bg-brand-50 data-[state=open]:text-brand-800",
           className
         )}
       >

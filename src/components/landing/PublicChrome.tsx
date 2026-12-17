@@ -5,12 +5,15 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { AboutMenu } from "./AboutMenu";
 import { LandingMenu } from "./LandingMenu";
 
-/** Public header links: the wide nav row and the small-screen menu. */
+/** Public header links: the wide nav row, the small-screen menu and the footer. */
 const PUBLIC_LINKS = [
-  { href: "/search", label: "Find a day care" },
-  { href: "/adoption", label: "Adoption" },
-  { href: "/register", label: "Create account" },
+  { href: "/public/report-concern", label: "Child protection" },
+  { href: "/search", label: "Childcare" },
+  { href: "/adoption", label: "Adoption and foster care" },
 ];
+
+/** Registration: in the small-screen menu and the footer only (also reachable from /login). */
+const ACCOUNT_LINK = { href: "/register", label: "Create account" };
 
 /** Agency pages: an "About" menu in the wide header, a group in the small-screen menu and footer. */
 export const AGENCY_LINKS = [
@@ -21,12 +24,12 @@ export const AGENCY_LINKS = [
 ];
 
 const NAV_LINK =
-  "h-12 items-center rounded-md px-4 text-base font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800";
+  "h-12 items-center whitespace-nowrap rounded-md px-3 xl:px-4 text-base font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-brand-800";
 
 const FOOTER_LINK =
   "inline-flex min-h-[3rem] items-center rounded underline-offset-4 hover:underline focus-visible:outline-paper";
 
-/** Skip link + white masthead shared by the public pages (landing, adoption). */
+/** Skip link, government bar and white masthead shared by the public pages. */
 export function PublicHeader() {
   return (
     <>
@@ -37,26 +40,30 @@ export function PublicHeader() {
         Skip to main content
       </a>
       <header className="relative z-10 bg-masthead text-masthead-fg shadow-sm">
+        <div className="bg-brand-950 text-paper">
+          <div className="mx-auto flex min-h-8 w-full max-w-page items-center px-4 py-1.5 sm:px-6 lg:px-8">
+            <p className="text-[0.8125rem] leading-snug">
+              Government of {BRAND.country} <span aria-hidden="true" className="mx-1">·</span> {BRAND.ministry}
+            </p>
+          </div>
+        </div>
         <div className="mx-auto flex h-[4.5rem] w-full max-w-page items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
           <Link href="/" className="flex min-h-[3rem] min-w-0 shrink items-center rounded-md" aria-label="Childcare Portal home">
             <BrandMark variant="product" size="sm" compact className="sm:hidden" />
-            <BrandMark variant="product" size="md" className="hidden sm:inline-flex xl:hidden" />
+            <BrandMark variant="product" size="md" className="hidden sm:inline-flex lg:hidden" />
+            {/* 1024 to 1279: the logos alone, so the full nav row fits. */}
+            <BrandMark variant="product" size="md" logoOnly className="hidden lg:inline-flex xl:hidden" />
             <BrandMark variant="agency" size="md" className="hidden xl:inline-flex" />
           </Link>
           <nav aria-label="Main" className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-            {PUBLIC_LINKS.slice(0, 2).map((link) => (
+            {PUBLIC_LINKS.map((link) => (
               <Link key={link.href} href={link.href} className={`hidden lg:inline-flex ${NAV_LINK}`}>
                 {link.label}
               </Link>
             ))}
             <AboutMenu links={AGENCY_LINKS} className="hidden lg:inline-flex" />
-            {PUBLIC_LINKS.slice(2).map((link) => (
-              <Link key={link.href} href={link.href} className={`hidden lg:inline-flex ${NAV_LINK}`}>
-                {link.label}
-              </Link>
-            ))}
             <ThemeToggle className="hidden lg:inline-flex" />
-            <LandingMenu links={PUBLIC_LINKS} agencyLinks={AGENCY_LINKS} />
+            <LandingMenu links={[...PUBLIC_LINKS, ACCOUNT_LINK]} agencyLinks={AGENCY_LINKS} />
             <Link href="/login" className="btn-primary h-12 px-3.5 sm:px-5">
               Sign in
             </Link>
@@ -76,7 +83,7 @@ export function PublicFooter() {
       <div className="mx-auto flex w-full max-w-page flex-col gap-5 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
         <BrandMark variant="agency" tone="inverse" size="sm" />
         <nav aria-label="Footer" className="flex flex-col text-base text-paper/90 md:items-end">
-          {[[...PUBLIC_LINKS, { href: "/login", label: "Sign in" }], AGENCY_LINKS].map((group, i) => (
+          {[[...PUBLIC_LINKS, ACCOUNT_LINK, { href: "/login", label: "Sign in" }], AGENCY_LINKS].map((group, i) => (
             <ul key={i} className="flex flex-wrap gap-x-6">
               {group.map((link) => (
                 <li key={link.href}>

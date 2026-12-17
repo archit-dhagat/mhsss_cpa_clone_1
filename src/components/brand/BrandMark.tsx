@@ -15,6 +15,8 @@ export interface BrandMarkProps {
   size?: "sm" | "md" | "lg";
   /** Title only, no sub-line (narrow phone headers). */
   compact?: boolean;
+  /** Logo artwork only, no text (the text still shows when there is no artwork). */
+  logoOnly?: boolean;
   className?: string;
 }
 
@@ -28,7 +30,7 @@ const SIZES = {
  * Brand lockup. Renders the supplied artwork from `public/brand/` when it
  * exists; otherwise a typographic wordmark. It never draws a crest.
  */
-export function BrandMark({ variant = "agency", tone = "default", size = "md", compact = false, className }: BrandMarkProps) {
+export function BrandMark({ variant = "agency", tone = "default", size = "md", compact = false, logoOnly = false, className }: BrandMarkProps) {
   const { logo, logoReversed, ministryLogo } = useBrandAssets();
   const s = SIZES[size];
   const inverse = tone === "inverse";
@@ -65,7 +67,7 @@ export function BrandMark({ variant = "agency", tone = "default", size = "md", c
           className={cn(s.bar, "w-[3px] shrink-0 rounded-full", inverse ? "bg-gold-500" : "bg-brand-600")}
         />
       )}
-      <span className="flex min-w-0 flex-col leading-none">
+      <span className={cn("flex min-w-0 flex-col leading-none", logoOnly && artwork && "hidden")}>
         <span
           className={cn(
             compact ? "text-sm" : s.title,

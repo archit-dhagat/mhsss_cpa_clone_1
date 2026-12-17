@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, Building2, HandCoins, HeartHandshake, Search } from "lucide-react";
+import { getBrandAssets } from "@/components/brand/assets";
 import { BRAND } from "@/components/brand/brand";
-import { SITE_CONTENT } from "@/components/brand/site-content";
+import { SITE_CONTENT, confirmed } from "@/components/brand/site-content";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
 import { HERO_SLIDES, MINISTER_PHOTOS, PHOTOS } from "@/components/landing/photos";
 import { REGIONS } from "@/components/landing/regions";
@@ -95,6 +96,8 @@ const STEPS = [
 
 export default function Landing() {
   const minister = SITE_CONTENT.minister;
+  const ministerName = confirmed(minister.name);
+  const { logo } = getBrandAssets();
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-background">
@@ -102,67 +105,76 @@ export default function Landing() {
 
       <main id="main-content" className="flex flex-1 flex-col">
         {/* -------------------------------------------------------------- */}
-        {/* Hero: one job, find a day care                                  */}
+        {/* Hero: agency identity card over the photograph slideshow        */}
         {/* -------------------------------------------------------------- */}
-        <div className="bg-brand-50">
-          <section
-            aria-labelledby="hero-heading"
-            className="mx-auto grid w-full max-w-page grid-cols-1 items-center gap-x-12 gap-y-8 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:px-8"
-          >
-            <div className="min-w-0">
-              <p className="text-sm font-semibold uppercase tracking-[0.12em] text-brand-700">
-                {BRAND.agency} <span aria-hidden="true">·</span> {BRAND.country}
-              </p>
-              <h1 id="hero-heading" className="mt-4 max-w-xl text-display" style={{ fontVariationSettings: '"wght" 540' }}>
-                Safe, licensed childcare in{" "}
-                <span className="whitespace-nowrap text-gold-600">
-                  every region
-                </span>
-                .
-              </h1>
-              <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink-700 sm:text-xl">
-                Find a licensed day care near you.
-              </p>
+        <section aria-labelledby="hero-heading" className="relative bg-brand-50">
+          <Slideshow
+            slides={HERO_SLIDES}
+            label="Photographs of children, families and staff"
+            sizes="100vw"
+            controls="overlay"
+            frameClassName="h-[17.5rem] md:h-[37.5rem]"
+            controlsClassName="right-3 top-3 md:top-auto md:bottom-6 md:right-6 lg:right-8"
+            captionClassName="left-3 bottom-[3.25rem] md:bottom-6 md:left-6 md:max-w-[calc(100%-20rem)] lg:left-8 lg:max-w-[calc(100%-32rem)]"
+          />
 
-              <form action="/search" method="get" role="search" className="mt-8 flex w-full max-w-xl flex-col gap-2 sm:flex-row sm:items-stretch">
-                <label htmlFor="hero-search" className="sr-only">
-                  Centre name, town or village
-                </label>
-                <div className="relative min-w-0 flex-1">
-                  <Search
-                    className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-600"
+          {/* Wide screens: the card floats over the photograph, aligned to the page container. */}
+          <div className="relative z-[1] px-4 md:pointer-events-none md:absolute md:inset-x-0 md:top-11 md:px-0">
+            <div className="mx-auto w-full max-w-page md:px-6 lg:px-8">
+              <div className="pointer-events-auto -mt-10 w-full overflow-hidden rounded-xl border border-line bg-surface text-foreground shadow-lg md:mt-0 md:max-w-[34rem]">
+                <div className="px-5 pb-6 pt-5 sm:px-8 sm:pb-7 sm:pt-7">
+                  <div className="flex items-center gap-4">
+                    {logo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={logo}
+                        alt={BRAND.agency}
+                        className="h-14 w-auto shrink-0 mix-blend-multiply dark:rounded-md dark:bg-paper dark:px-1.5 dark:py-1 dark:mix-blend-normal sm:h-[4.5rem]"
+                      />
+                    ) : null}
+                    <p className="min-w-0 text-sm font-semibold leading-snug text-muted">
+                      Government of {BRAND.country}
+                      <br />
+                      {BRAND.ministry}
+                    </p>
+                  </div>
+                  <h1
+                    id="hero-heading"
+                    className="mt-5 font-display text-[2rem] leading-[1.1] tracking-tight text-brand-900 dark:text-foreground sm:text-[2.5rem] lg:text-5xl"
+                    style={{ fontVariationSettings: '"wght" 560' }}
+                  >
+                    {BRAND.agency}
+                  </h1>
+                  <p className="mt-3 text-lg leading-relaxed text-muted">{SITE_CONTENT.agencyStrapline}</p>
+                  <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                    <a href="#services" className="btn-primary h-14 px-6 text-lg font-semibold">
+                      Our services
+                    </a>
+                    <Link href="/public/report-concern" className="btn-accent h-14 px-6 text-lg font-semibold">
+                      Report a concern
+                    </Link>
+                  </div>
+                </div>
+                <a
+                  href="#ministry"
+                  className="group flex min-h-14 items-center justify-between gap-3 border-t border-brand-100 bg-brand-50 px-5 py-3 text-base font-semibold text-brand-800 transition-colors hover:bg-brand-100 dark:text-foreground sm:px-8"
+                >
+                  <span className="min-w-0">
+                    {ministerName ? `From the Ministry: ${ministerName}, ${minister.title}` : "A message from the Ministry"}
+                  </span>
+                  <ArrowRight
+                    className="h-5 w-5 shrink-0 text-gold-600 transition-transform duration-150 group-hover:translate-x-1 motion-reduce:transition-none"
                     aria-hidden="true"
                   />
-                  <input
-                    id="hero-search"
-                    name="q"
-                    type="search"
-                    autoComplete="off"
-                    placeholder="Centre name, town or village"
-                    data-own-focus=""
-                    className="h-14 w-full rounded-lg border border-line-strong bg-surface pl-12 pr-4 text-lg text-foreground shadow-xs placeholder:text-ink-600 hover:border-ink-400 focus:border-focus focus:outline-none focus:ring-4 focus:ring-focus/25"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="btn-accent h-14 w-full shrink-0 rounded-lg px-6 text-lg font-semibold sm:w-auto"
-                >
-                  Find a day care
-                </button>
-              </form>
+                </a>
+              </div>
             </div>
+          </div>
+        </section>
 
-            <Slideshow
-              slides={HERO_SLIDES}
-              label="Photographs of children and staff"
-              sizes="(min-width: 1500px) 760px, (min-width: 1024px) 50vw, 100vw"
-              className="w-full"
-              frameClassName="aspect-[4/3] rounded-2xl"
-            />
-          </section>
-
+        <div className="bg-brand-50">
           {/* The ten regions, as schematic tiles */}
-          <section aria-labelledby="regions-heading" className="border-t border-brand-100">
+          <section aria-labelledby="regions-heading">
             <div className="mx-auto w-full max-w-page px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
               <h2
                 id="regions-heading"
@@ -202,7 +214,7 @@ export default function Landing() {
         {/* -------------------------------------------------------------- */}
         {/* Three things people come here to do                             */}
         {/* -------------------------------------------------------------- */}
-        <section aria-labelledby="tasks-heading" className="mx-auto w-full max-w-page px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+        <section id="services" aria-labelledby="tasks-heading" className="mx-auto w-full max-w-page px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
           <h2 id="tasks-heading" className="text-display-sm">
             How can we help you?
           </h2>
@@ -284,7 +296,7 @@ export default function Landing() {
         {/* -------------------------------------------------------------- */}
         {/* From the Ministry                                               */}
         {/* -------------------------------------------------------------- */}
-        <section aria-labelledby="ministry-heading" className="bg-gold-50">
+        <section id="ministry" aria-labelledby="ministry-heading" className="bg-gold-50">
           <div className="mx-auto grid w-full max-w-page px-4 py-12 sm:px-6 lg:px-8 lg:py-16 grid-cols-1 items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
             <div className="min-w-0">
               <h2 id="ministry-heading" className="text-display-sm">
