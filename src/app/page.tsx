@@ -212,7 +212,6 @@ export default function Landing() {
             <SectionHeading
               id="regions-heading"
               title="Browse centres by region"
-              lead="See licensed centres in each of Guyana's 10 regions."
             />
 
             <ol aria-label="Regions" className={`${SECTION_BODY} grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5`}>
