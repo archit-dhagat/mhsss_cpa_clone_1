@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Building2, ChevronLeft, Mail, Phone, ShieldAlert, Siren, TriangleAlert } from "lucide-react";
+import { Building2, ChevronLeft, ClipboardList, Mail, Megaphone, Phone, ShieldAlert, Siren, TriangleAlert, Users } from "lucide-react";
 import { SITE_CONTENT, headOffice } from "@/components/brand/site-content";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
 import {
   CARD_TITLE,
   CONTAINER,
+  ICON,
+  ICON_TILE,
   PAGE_TITLE,
   SECTION,
   SECTION_BODY,
@@ -13,7 +15,7 @@ import {
   SectionHeading,
 } from "@/components/landing/Section";
 import { CopyButton } from "@/components/ui/copy-button";
-import { IconCard } from "@/components/landing/IconCard";
+import { IconCard, TINT } from "@/components/landing/IconCard";
 import { telHref, whatsAppHref } from "@/lib/phone";
 import { getLicensedCentre } from "@/lib/search";
 import { ReportConcernForm } from "./ReportConcernForm";
@@ -42,38 +44,35 @@ const OBLIGATIONS = [
 
 const VALUE_LINK = "underline underline-offset-4 hover:no-underline";
 
+const INFO_CARD = "h-full rounded-xl border border-line bg-background p-5 shadow-xs sm:p-6";
+const INFO_BODY = "max-w-[60ch] text-base leading-relaxed text-foreground";
+/* One marker colour for every list on the page. */
+const MARKER_NUMBER =
+  "tabular flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700";
+const MARKER_DOT = "mt-[0.6875rem] h-1.5 w-1.5 shrink-0 rounded-full bg-brand-700";
+
+/** Card header: icon tile and title on one line, vertically centred. */
+function InfoHeader({ icon: Icon, tint, title }: { icon: typeof Users; tint: keyof typeof TINT; title: string }) {
+  return (
+    <div className="flex items-center gap-4">
+      <span aria-hidden="true" className={`${ICON_TILE} ${TINT[tint]}`}>
+        <Icon className={ICON} />
+      </span>
+      <h3 className={CARD_TITLE}>{title}</h3>
+    </div>
+  );
+}
+
 export default async function ReportConcernPage({ searchParams }: { searchParams: { centre?: string } }) {
   const centre = searchParams.centre ? await getLicensedCentre(searchParams.centre) : null;
   const { mhsss, cpa, police, whatsapp } = SITE_CONTENT.contact.hotlines;
   const office = headOffice();
+  const [primaryEmail, otherEmail] = office.emails;
 
   return (
     <div className="relative flex min-h-dvh flex-col bg-background">
       <PublicHeader concernBanner={false} />
       <main id="main-content" className="flex flex-1 flex-col">
-        {/* Demonstration notice: always shown, not dismissible. */}
-        <div role="note" aria-label="Demonstration notice" className="border-b border-warning-200 bg-warning-50 text-warning-800">
-          <div className="mx-auto flex w-full max-w-page items-start gap-3 px-4 py-3 sm:px-6 lg:px-8">
-            <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-            <p className="text-base leading-relaxed">
-              <strong className="font-semibold">Demonstration only.</strong> This page is not a real reporting service.
-              Reports entered here are not sent to anyone. If a child is in danger, call{" "}
-              <a href={telHref(police)} className="font-semibold underline underline-offset-4">
-                {police}
-              </a>
-              , the MHSSS hotline{" "}
-              <a href={telHref(mhsss)} className="font-semibold underline underline-offset-4">
-                {mhsss}
-              </a>{" "}
-              or the CPA after-hours hotline{" "}
-              <a href={telHref(cpa)} className="font-semibold underline underline-offset-4">
-                {cpa}
-              </a>
-              .
-            </p>
-          </div>
-        </div>
-
         {/* The form comes first; hotlines beside it on wide screens. */}
         <section aria-labelledby="report-heading">
           <div className={`${CONTAINER} py-8 lg:py-12`}>
@@ -91,13 +90,36 @@ export default async function ReportConcernPage({ searchParams }: { searchParams
             </h1>
             <p className={SECTION_LEAD}>Demonstration form. Nothing you enter is sent or saved.</p>
             <div className={`${SECTION_BODY} grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]`}>
-              <ReportConcernForm hotlines={{ mhsss, cpa, police }} />
+              <div className="flex min-w-0 flex-col gap-4">
+                {/* Demonstration notice: always shown, not dismissible. White on danger-700 is about 8:1 in both themes. */}
+                <div role="note" aria-label="Demonstration notice" className="flex items-start gap-3 rounded-xl bg-danger-700 p-4 text-paper sm:p-5">
+                  <TriangleAlert className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
+                  <p className="text-base leading-relaxed">
+                    <strong className="font-bold">Demonstration only.</strong> This is not a real reporting service.
+                    Reports entered here are not sent to anyone. If a child is in danger, call{" "}
+                    <a href={telHref(police)} className="tabular font-semibold underline underline-offset-4 focus-visible:outline-paper">
+                      {police}
+                    </a>
+                    , the MHSSS hotline{" "}
+                    <a href={telHref(mhsss)} className="tabular font-semibold underline underline-offset-4 focus-visible:outline-paper">
+                      {mhsss}
+                    </a>{" "}
+                    or the CPA after-hours hotline{" "}
+                    <a href={telHref(cpa)} className="tabular font-semibold underline underline-offset-4 focus-visible:outline-paper">
+                      {cpa}
+                    </a>
+                    .
+                  </p>
+                </div>
+                <ReportConcernForm hotlines={{ mhsss, cpa, police }} />
+              </div>
               {/* Other ways to report: after the form on small screens, beside it on wide ones. */}
               <aside aria-labelledby="ways-heading" className="min-w-0 lg:sticky lg:top-6">
                 <h2 id="ways-heading" className="font-sans text-lg font-semibold tracking-normal text-foreground">
                   Other ways to report
                 </h2>
-                <ul className="mt-3 flex flex-col gap-3">
+                {/* auto-rows-fr: every tile takes the tallest tile's height. */}
+                <ul className="mt-3 grid auto-rows-fr grid-cols-1 gap-3">
                   <IconCard
                     icon={Phone}
                     tint="solidOrange"
@@ -106,8 +128,8 @@ export default async function ReportConcernPage({ searchParams }: { searchParams
                     value={<a href={telHref(mhsss)} className={`tabular ${VALUE_LINK}`}>{mhsss}</a>}
                     line={
                       <>
-                        Free, nationwide. You can stay anonymous. WhatsApp{" "}
-                        <a href={whatsAppHref(whatsapp)} className={`tabular whitespace-nowrap font-medium text-foreground ${VALUE_LINK}`}>
+                        Free and anonymous <span aria-hidden="true">·</span> WhatsApp{" "}
+                        <a href={whatsAppHref(whatsapp)} className={`tabular whitespace-nowrap ${VALUE_LINK}`}>
                           {whatsapp}
                         </a>
                       </>
@@ -117,6 +139,7 @@ export default async function ReportConcernPage({ searchParams }: { searchParams
                     icon={Phone}
                     title="CPA after-hours hotline"
                     value={<a href={telHref(cpa)} className={`tabular ${VALUE_LINK}`}>{cpa}</a>}
+                    line="Call the CPA directly"
                   />
                   <IconCard
                     icon={Siren}
@@ -125,39 +148,35 @@ export default async function ReportConcernPage({ searchParams }: { searchParams
                     value={<a href={telHref(police)} className={`tabular ${VALUE_LINK}`}>{police}</a>}
                     line="or any police station"
                   />
-                  {office.emails.length > 0 && (
+                  {primaryEmail && (
                     <IconCard
                       icon={Mail}
                       title="Email"
                       value={
-                        <ul className="mt-1 flex flex-col gap-1 text-base font-medium">
-                          {office.emails.map((email) => {
-                            const [user, domain] = email.split("@");
-                            return (
-                              <li key={email} className="flex items-center justify-between gap-2">
-                                <a href={`mailto:${email}`} className={`min-w-0 break-words ${VALUE_LINK}`}>
-                                  {user}
-                                  <wbr />@{domain}
-                                </a>
-                                <CopyButton value={email} iconOnly ariaLabel={`Copy email address ${email}`} />
-                              </li>
-                            );
-                          })}
-                        </ul>
+                        <a href={`mailto:${primaryEmail}`} className={`block break-words text-base ${VALUE_LINK}`}>
+                          {primaryEmail.split("@")[0]}
+                          <wbr />@{primaryEmail.split("@")[1]}
+                        </a>
                       }
+                      line={
+                        otherEmail ? (
+                          <>
+                            or{" "}
+                            <a href={`mailto:${otherEmail}`} className={`break-words ${VALUE_LINK}`}>
+                              {otherEmail.split("@")[0]}
+                              <wbr />@{otherEmail.split("@")[1]}
+                            </a>
+                          </>
+                        ) : undefined
+                      }
+                      action={<CopyButton value={primaryEmail} iconOnly ariaLabel={`Copy email address ${primaryEmail}`} />}
                     />
                   )}
                   <IconCard
                     icon={Building2}
                     title="In person"
-                    value={
-                      <span className="block text-base font-medium">
-                        CPA Head Office
-                        <br />
-                        357 Lamaha &amp; East Streets, Georgetown
-                      </span>
-                    }
-                    line="or any CPA regional office"
+                    value={<span className="block text-base">357 Lamaha &amp; East Streets, Georgetown</span>}
+                    line="CPA head office, or any regional office"
                   />
                 </ul>
               </aside>
@@ -168,48 +187,61 @@ export default async function ReportConcernPage({ searchParams }: { searchParams
         {/* Before you report */}
         <section aria-labelledby="before-heading" className="bg-surface">
           <div className={SECTION}>
-            <SectionHeading id="before-heading" title="Before you report" />
-            <div className={`${SECTION_BODY} grid grid-cols-1 gap-6 lg:grid-cols-2`}>
-              <div className="card p-5 sm:p-6">
-                <h3 className={CARD_TITLE}>Who it is for</h3>
-                <p className="mt-2 text-base leading-relaxed text-foreground">
+            <SectionHeading id="before-heading" title="Before you report" lead="Who the service is for, and what helps us act quickly." />
+            <div className={`${SECTION_BODY} grid grid-cols-1 gap-4 lg:grid-cols-2`}>
+              <div className={INFO_CARD}>
+                <InfoHeader icon={Users} tint="green" title="Who it is for" />
+                <p className={`${INFO_BODY} mt-4`}>
                   Children under 18 who are being abused, neglected or abandoned, or are at risk of it. It&rsquo;s also
                   for parents, relatives, teachers, neighbours, health workers and anyone else who is worried about a
                   child.
                 </p>
               </div>
-              <div className="card p-5 sm:p-6">
-                <h3 className={CARD_TITLE}>Who can report</h3>
-                <p className="mt-2 text-base leading-relaxed text-foreground">
-                  Anyone can report, and you don&rsquo;t need proof. A child can also call to report abuse themselves.
+              <div className={INFO_CARD}>
+                <InfoHeader icon={Megaphone} tint="green" title="Who can report" />
+                <p className={`${INFO_BODY} mt-4`}>
+                  <strong className="font-semibold">Anyone can report, and you don&rsquo;t need proof.</strong> A child can
+                  also call to report abuse themselves.
                 </p>
               </div>
-              <div className="card p-5 sm:p-6">
-                <h3 className={CARD_TITLE}>Documents you need</h3>
-                <p className="mt-2 text-base leading-relaxed text-foreground">
-                  None are needed to make a report. If you can, give:
-                </p>
-                <ul className="mt-3 list-disc space-y-1.5 pl-6 text-base leading-relaxed text-foreground marker:text-brand-700">
-                  {WHAT_TO_GIVE.map((item) => (
-                    <li key={item}>{item}</li>
+
+              <div className={`${INFO_CARD} lg:col-span-2`}>
+                <InfoHeader icon={ClipboardList} tint="green" title="What to tell us" />
+                <p className={`${INFO_BODY} mt-4`}>None are needed to make a report. If you can, give:</p>
+                <ol className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+                  {WHAT_TO_GIVE.map((item, i) => (
+                    <li key={item} className="flex items-start gap-3 rounded-lg bg-surface p-3 sm:p-4">
+                      <span aria-hidden="true" className={MARKER_NUMBER}>
+                        {i + 1}
+                      </span>
+                      <span className={INFO_BODY}>{item}</span>
+                    </li>
                   ))}
-                </ul>
+                </ol>
               </div>
-              <div className="card p-5 sm:p-6">
-                <h3 className={`${CARD_TITLE} flex items-center gap-2`}>
-                  <ShieldAlert className="h-5 w-5 shrink-0 text-gold-700" aria-hidden="true" />
-                  Your obligations
-                </h3>
-                <ul className="mt-3 list-disc space-y-1.5 pl-6 text-base leading-relaxed text-foreground marker:text-gold-700">
-                  {OBLIGATIONS.map((item) => (
-                    <li key={item}>{item}</li>
+
+              <div className="h-full rounded-xl border border-warning-200 bg-warning-50 p-5 shadow-xs sm:p-6 lg:col-span-2">
+                <InfoHeader icon={ShieldAlert} tint="orange" title="Your obligations" />
+                <ul className="mt-4 grid grid-cols-1 gap-x-8 gap-y-3 lg:grid-cols-2">
+                  {OBLIGATIONS.map((item, i) => (
+                    <li key={item} className="flex items-start gap-3">
+                      <span aria-hidden="true" className={MARKER_DOT} />
+                      <span className={INFO_BODY}>
+                        {i === 0 ? (
+                          <>
+                            {item.split(". ")[0]}. <strong className="font-semibold">{item.split(". ").slice(1).join(". ")}</strong>
+                          </>
+                        ) : (
+                          item
+                        )}
+                      </span>
+                    </li>
                   ))}
                 </ul>
               </div>
             </div>
           </div>
         </section>
-
       </main>
       <PublicFooter />
     </div>

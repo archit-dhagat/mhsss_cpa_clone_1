@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CircleAlert, CircleCheck } from "lucide-react";
+import { CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, RequiredLegend } from "@/components/ui/label";
 import { REGIONS } from "@/lib/guyana";
@@ -54,7 +54,11 @@ export function ReportConcernForm({ hotlines }: { hotlines: { mhsss: string; cpa
 
   if (reference) {
     return (
-      <div ref={done} tabIndex={-1} role="status" className="card p-5 outline-none sm:p-6">
+      <div ref={done} tabIndex={-1} role="status" className="card overflow-hidden p-5 outline-none sm:p-6">
+        <p className="-mx-5 -mt-5 mb-5 flex items-center gap-2 rounded-t-xl bg-danger-700 px-5 py-2 text-sm font-semibold text-paper sm:-mx-6 sm:-mt-6 sm:px-6">
+          <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+          Demonstration form — reports are not sent
+        </p>
         <div className="flex items-start gap-3">
           <CircleCheck className="mt-0.5 h-6 w-6 shrink-0 text-warning-700" aria-hidden="true" />
           <div className="min-w-0">
@@ -94,7 +98,11 @@ export function ReportConcernForm({ hotlines }: { hotlines: { mhsss: string; cpa
   }
 
   return (
-    <form noValidate onSubmit={onSubmit} className="card space-y-5 p-5 sm:p-6" aria-label="Report a concern (demonstration)">
+    <form noValidate onSubmit={onSubmit} className="card space-y-5 overflow-hidden p-5 sm:p-6" aria-label="Report a concern (demonstration)">
+        <p className="-mx-5 -mt-5 flex items-center gap-2 rounded-t-xl bg-danger-700 px-5 py-2 text-sm font-semibold text-paper sm:-mx-6 sm:-mt-6 sm:px-6">
+          <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+          Demonstration form — reports are not sent
+        </p>
       {errorList.length > 0 && (
         <div
           ref={summary}
