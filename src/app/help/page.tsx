@@ -120,8 +120,8 @@ export default async function HelpPage() {
             <h2 id="licence-help" className="text-xl font-semibold">
               Your licence application
             </h2>
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              {faqList(FAQ.filter((f) => f.provider))}
+            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+              <div className="lg:col-span-2">{faqList(FAQ.filter((f) => f.provider))}</div>
               <div className="card card-body flex flex-col gap-3">
                 <div className="flex items-center gap-3">
                   <span

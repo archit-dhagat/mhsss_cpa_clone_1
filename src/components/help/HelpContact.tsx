@@ -8,20 +8,22 @@ const LINK = "inline-flex min-h-[3rem] items-center gap-1 font-semibold text-bra
 
 const HOTLINES = [
   { label: "Police", number: "911" },
-  { label: "MHSSS hotline, 24 hours, free", number: "914" },
+  { label: "MHSSS 24-hour hotline", number: "914" },
   { label: "CPA hotline", number: "227-0979" },
 ];
 
 /** "Contact the CPA" and "Is a child in danger?" cards, shared by the portal Help pages. */
 export function HelpContact() {
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <section aria-labelledby="contact-help" className="card card-body flex flex-col gap-2">
+    <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+      <section aria-labelledby="contact-help" className="card card-body flex flex-col gap-2 lg:col-span-2">
         <h2 id="contact-help" className="text-xl font-semibold">
           Contact the CPA
         </h2>
-        <ContactLines contact={headOffice()} />
-        <Link href="/contact#regional-offices" className={`${LINK} mt-auto`}>
+        <div className="max-w-lg">
+          <ContactLines contact={headOffice()} />
+        </div>
+        <Link href="/contact#regional-offices" className={LINK}>
           <MapPin className="h-4 w-4" aria-hidden="true" /> Regional offices
         </Link>
       </section>
@@ -47,7 +49,7 @@ export function HelpContact() {
             </li>
           ))}
         </ul>
-        <Link href="/public/report-concern" className="btn-accent mt-auto h-12 w-full sm:w-auto sm:self-start">
+        <Link href="/public/report-concern" className="btn-accent mt-1 h-12 w-full">
           Report a concern
         </Link>
       </section>
