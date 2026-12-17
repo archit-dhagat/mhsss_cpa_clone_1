@@ -5,7 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-/** Header slot for the agency pages (About us, News, Media, Contact us), wide screens only. */
+/** Header slot for the agency pages (About us, Our services, News, Media, Contact us), wide screens only. */
 export function AboutMenu({
   links,
   className,

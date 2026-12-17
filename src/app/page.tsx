@@ -160,12 +160,12 @@ export default function Landing() {
                 <Link href="/public/report-concern" className="btn-accent h-14 px-6 text-lg font-semibold">
                   Report a concern
                 </Link>
-                <a
-                  href="#quick-start"
+                <Link
+                  href="/services"
                   className="btn h-14 border-2 border-paper/80 bg-transparent px-6 text-lg font-semibold text-paper hover:bg-paper/10"
                 >
                   Our services
-                </a>
+                </Link>
               </div>
               <a
                 href="#ministry"
