@@ -12,8 +12,13 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-semibold">Applications</h1>
-      {/* key: a new ?status link resets the chips */}
-      <WorkQueue key={group} rows={rows} initialGroup={group} />
+      {/* key: a new ?status link resets the status tabs */}
+      <WorkQueue
+        key={group}
+        rows={rows}
+        initialGroup={group}
+        regionIds={session.role === "ADMIN" ? null : session.regionIds}
+      />
     </div>
   );
 }

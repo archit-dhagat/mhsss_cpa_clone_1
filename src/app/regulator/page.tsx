@@ -64,7 +64,7 @@ export default async function OfficerDashboard() {
         <h2 id="queue-heading" className="text-2xl font-semibold">
           Work queue
         </h2>
-        <WorkQueue rows={rows} showClosedInAll={false} />
+        <WorkQueue rows={rows} showClosedInAll={false} regionIds={session.role === "ADMIN" ? null : session.regionIds} />
       </section>
     </div>
   );
