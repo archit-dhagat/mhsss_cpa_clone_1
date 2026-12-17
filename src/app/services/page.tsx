@@ -20,7 +20,7 @@ import { agencyPageTitle } from "@/components/brand/brand";
 import { SITE_CONTENT } from "@/components/brand/site-content";
 import { TINT } from "@/components/landing/IconCard";
 import { PageIntro } from "@/components/landing/PageIntro";
-import { PHOTOS } from "@/components/landing/photos";
+import { MINISTER_PHOTOS, PHOTOS } from "@/components/landing/photos";
 import { PublicFooter, PublicHeader } from "@/components/landing/PublicChrome";
 import {
   CARD_HOVER_GREEN,
@@ -367,7 +367,7 @@ export default async function ServicesPage() {
           id="services-heading"
           title="Our services"
           line="How the Childcare and Protection Agency helps children and families in Guyana."
-          photo={PHOTOS.boyWithPainting}
+          photo={MINISTER_PHOTOS[1]}
         />
 
         {bands.map((b, i) => (
