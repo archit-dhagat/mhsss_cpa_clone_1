@@ -74,3 +74,8 @@ export function canActOnInspection(
   if (s.role === "INSPECTOR") return insp.inspectorId === s.userId;
   return true;
 }
+
+/** Centre staff (workforce training roster): scoped through the facility. */
+export function staffScope(s: ScopeSession): Prisma.CentreStaffWhereInput {
+  return s.role === "ADMIN" ? {} : { facility: facilityScope(s) };
+}

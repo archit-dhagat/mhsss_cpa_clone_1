@@ -130,6 +130,8 @@ model Facility {
   adverseActions   AdverseAction[]
   // ── Phase 5 subsidy: cases whose family chose this centre ──
   subsidyCases     CapsApplication[] @relation("SubsidyChosenCentre")
+  // ── Workforce training: centre employees (no portal logins) ──
+  staff            CentreStaff[]
 }
 
 // ─────────────── Application ───────────────
@@ -981,4 +983,80 @@ model ApplicationDraft {
   updatedAt DateTime @updatedAt
 
   @@unique([userId, kind])
+}
+
+// ─────────────── Workforce training (Coursera) ───────────────
+//
+// Visibility only: training is not a licence condition. Centre staff are
+// employees on a provider's roster; they have no portal login. The portal is
+// the record of who works where; the training provider (Coursera, or the
+// mock provider in the demo) is the record of what they learned.
+
+model CentreStaff {
+  id                String    @id @default(cuid())
+  facilityId        String
+  facility          Facility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  fullName          String
+  email             String?   // invitation address only
+  phone             String?
+  position          String    // DIRECTOR | CAREGIVER | ASSISTANT | COOK | OTHER
+  startedAt         DateTime
+  endedAt           DateTime?
+  status            String    @default("ACTIVE") // ACTIVE | LEFT
+  backgroundCheckId String?   // optional link to a police clearance
+  // training account (one per person)
+  externalId        String    @unique // "cpa-<random token>", opaque, sent to the provider
+  trainingState     String    @default("NOT_INVITED") // NOT_INVITED | INVITED | MEMBER | REMOVED
+  invitedAt         DateTime?
+  consentRecordId   String?   // → ConsentRecord, required before invite
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  records           TrainingRecord[]
+
+  @@index([facilityId])
+}
+
+model TrainingCourse {
+  id            String   @id @default(cuid())
+  provider      String   @default("COURSERA")
+  contentId     String   @unique // normalised: "Course~abc" → "abc"
+  contentType   String   // COURSE | SPECIALIZATION
+  title         String
+  approxHours   Int?
+  url           String?
+  recommended   Boolean  @default(true) // admin-editable; to be confirmed by the CPA
+  positions     String?  // comma list; empty = all positions
+  dueWithinDays Int?     // placeholder, admin-editable
+  records       TrainingRecord[]
+}
+
+model TrainingRecord {
+  id              String         @id @default(cuid())
+  staffId         String
+  staff           CentreStaff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  courseId        String
+  course          TrainingCourse @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  overallProgress Int?           // COURSE only; null for specializations
+  isCompleted     Boolean        @default(false)
+  completedAt     DateTime?
+  lastActivityAt  DateTime?
+  source          String         // MOCK | CSV | API | MANUAL
+  matchedBy       String         // EXTERNAL_ID | EMAIL_CONFIRMED | MANUAL
+  verifyUrl       String?        // coursera.org/verify/... for MANUAL
+  verifiedById    String?        // officer who confirmed a MANUAL/EMAIL row
+  updatedAt       DateTime       @updatedAt
+
+  @@unique([staffId, courseId])
+}
+
+model TrainingSyncRun {
+  id            String    @id @default(cuid())
+  mode          String    // MOCK | CSV | API
+  startedAt     DateTime  @default(now())
+  finishedAt    DateTime?
+  rowsRead      Int       @default(0)
+  rowsMatched   Int       @default(0)
+  rowsUnmatched Int       @default(0)
+  unmatched     Json?     // UnmatchedEntry[] (src/lib/training/match.ts) awaiting admin resolution
+  error         String?
 }

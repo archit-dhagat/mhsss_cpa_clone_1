@@ -19,6 +19,7 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { seedCompliance } from "./seed-compliance"; // Phase 7a
+import { seedTraining } from "./seed-training";
 import { CONFIG_DEFAULTS, LICENCE_TYPE_CODE, RATIO_DEFAULTS, REGIONS, findRegion, type LicenceType } from "../src/lib/guyana";
 import { requiredDocs } from "../src/lib/documents";
 import { calcLicenseFee, fmtMoney, formatLicenceNumber } from "../src/lib/format";
@@ -813,6 +814,10 @@ async function main() {
   // ══ Phase 7a: security and audit console content (clear-first, re-runnable) ══
   await seedCompliance(prisma, { applicantId: applicant.id, regulatorId: regulator.id, inspectorId: inspector.id });
   console.log("  ✓ Security and audit: controls, data map, actions, suppliers, incidents, changes, access reviews");
+
+  // ── Workforce training (after seedCompliance, which clears ConsentRecord) ──
+  const training = await seedTraining(prisma);
+  console.log(`  ✓ Centre staff and training (${training.staff} staff, ${training.courses} courses)`);
   // ══ end Phase 7a ══
 
   // ── Phase 6: adoption, foster, referrals, protection (see seedPhase6) ──
@@ -838,6 +843,11 @@ function yearsAgo(years: number): Date {
 }
 
 async function wipe() {
+  // Workforce training (CentreStaff references Facility)
+  await prisma.trainingRecord.deleteMany();
+  await prisma.centreStaff.deleteMany();
+  await prisma.trainingCourse.deleteMany();
+  await prisma.trainingSyncRun.deleteMany();
   // Phase 6 tables (child rows cascade from AdoptionApplication)
   await prisma.adoptionApplication.deleteMany();
   await prisma.adoptionSequence.deleteMany();
