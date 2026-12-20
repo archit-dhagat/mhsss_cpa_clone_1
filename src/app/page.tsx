@@ -31,6 +31,8 @@ import {
 } from "@/components/landing/Section";
 import { Photo } from "@/components/ui/photo";
 import { WaveDivider } from "@/components/ui/WaveDivider";
+import { getSession, type Role } from "@/lib/session";
+import { homeFor } from "@/lib/roles";
 
 type IconType = typeof Search;
 
@@ -38,6 +40,7 @@ type IconType = typeof Search;
 const SIGN_IN = [
   {
     title: "Providers",
+    roles: ["APPLICANT"] as Role[],
     hover: CARD_HOVER_ORANGE,
     photo: PHOTOS.earlyChildhood,
     primary: { href: "/login?role=APPLICANT", label: "Provider sign in" },
@@ -45,6 +48,7 @@ const SIGN_IN = [
   },
   {
     title: "Parents",
+    roles: ["PARENT"] as Role[],
     hover: CARD_HOVER_GREEN,
     photo: PHOTOS.reading,
     primary: { href: "/login?role=PARENT", label: "Parent sign in" },
@@ -52,6 +56,7 @@ const SIGN_IN = [
   },
   {
     title: "CPA staff",
+    roles: ["REGULATOR", "INSPECTOR", "ADMIN"] as Role[],
     hover: CARD_HOVER_GREEN,
     photo: PHOTOS.staffWalking,
     primary: { href: "/login?role=REGULATOR", label: "Staff sign in" },
@@ -131,7 +136,9 @@ const FEATURED_ARTICLES = ["settling-into-day-care", "signs-of-child-abuse", "sa
   .map(getArticle)
   .filter((a): a is Article => Boolean(a));
 
-export default function Landing() {
+export default async function Landing() {
+  // Signed in: your own card goes to your dashboard and "Create an account" is hidden.
+  const session = await getSession();
   const minister = SITE_CONTENT.minister;
   const ministerName = confirmed(minister.name);
   const ministerMessage = confirmed(minister.message);
@@ -287,10 +294,16 @@ export default function Landing() {
                   <div className="flex flex-1 flex-col items-center p-5 text-center">
                     <h3 className="text-xl font-semibold text-foreground">{a.title}</h3>
                     <div className="mt-auto flex w-full flex-col items-center gap-1 pt-4">
-                      <Link href={a.primary.href} className="btn-outline h-12 w-full sm:w-auto sm:min-w-[13rem]">
-                        {a.primary.label}
-                      </Link>
-                      {a.secondary ? (
+                      {session && a.roles.includes(session.role) ? (
+                        <Link href={homeFor(session.role)} className="btn-primary h-12 w-full sm:w-auto sm:min-w-[13rem]">
+                          Go to my dashboard
+                        </Link>
+                      ) : (
+                        <Link href={a.primary.href} className="btn-outline h-12 w-full sm:w-auto sm:min-w-[13rem]">
+                          {a.primary.label}
+                        </Link>
+                      )}
+                      {a.secondary && !session ? (
                         <Link
                           href={a.secondary.href}
                           className="inline-flex min-h-[3rem] items-center rounded px-2 text-base font-medium text-brand-700 underline underline-offset-4 hover:no-underline"

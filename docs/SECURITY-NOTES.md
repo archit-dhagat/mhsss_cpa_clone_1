@@ -21,8 +21,9 @@ Router and Server Actions it does use. Plan the Next 16 upgrade before any publi
 
 - Login has no rate limit.
 - Registration reveals whether an email is already registered.
-- Sign-out clears the cookie but does not cancel the session on the server; disabling a user does
-  not end their current session either.
+- Sign-out clears the cookie but does not cancel the token itself (a copied cookie stays valid
+  until it expires). Disabling or re-roling a user, or deleting the account, does end their
+  session at once: every request checks that the account is still ACTIVE with the same role.
 - The Dockerfile runs `prisma db push --accept-data-loss` at start-up; use migrations
   (`prisma migrate deploy`) for a real database.
 - `DEMO_MODE=true` shows one-click demo sign-ins and the demo password on `/login`; it must be

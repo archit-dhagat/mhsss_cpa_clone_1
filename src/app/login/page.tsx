@@ -38,37 +38,17 @@ const ROLE_HEADING: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: { role?: string; error?: string; next?: string };
+  searchParams: { role?: string; error?: string; next?: string; switch?: string };
 }) {
   const session = await getSession();
   const next = safeNext(searchParams.next);
   const role = searchParams.role && ROLE_HEADING[searchParams.role] ? searchParams.role : undefined;
-  // Signed in, but the link asks for a different kind of account: offer to
-  // sign out first. Sign-out is a POST (never a redirect to a GET), so no
-  // other site can sign the user out.
-  if (session && role && session.role !== role) {
-    const back = withNext(`/login?role=${role}`, next);
-    return (
-      <AuthShell photo={PHOTOS.seatedTogether} heading="Safe, licensed childcare in every region.">
-        <h1 className="text-display-sm">You are already signed in</h1>
-        <p className="mt-3 text-lg text-ink-700">
-          You are signed in as: {ROLE_LABEL_GY[session.role]}. Sign out to use a different account.
-        </p>
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <form action={`/api/auth/logout?to=${encodeURIComponent(back)}`} method="post">
-            <button type="submit" className="btn-primary w-full sm:w-auto">
-              <LogOut className="h-5 w-5" aria-hidden="true" />
-              Sign out and continue
-            </button>
-          </form>
-          <Link href={homeFor(session.role)} className="btn-outline w-full sm:w-auto">
-            Go to my dashboard
-          </Link>
-        </div>
-      </AuthShell>
-    );
-  }
-  if (session) {
+  // Signed in and asking for a different kind of account (a role link) or
+  // explicitly switching: show who is signed in, with the form underneath, so
+  // signing in with another account simply replaces the session. Otherwise a
+  // signed-in visitor goes straight to their dashboard (or the return path).
+  const switching = !!session && ((!!role && session.role !== role) || searchParams.switch === "1");
+  if (session && !switching) {
     redirect(nextForHome(next, homeFor(session.role)) ?? homeFor(session.role));
   }
 
@@ -84,7 +64,28 @@ export default async function LoginPage({
           Your details are used only for your application. Sign out when you finish on a shared phone or computer.
         </InfoTip>
       </p>
-      <h1 className="mt-1 text-display-sm">{role ? ROLE_HEADING[role] : "Sign in"}</h1>
+      {session && switching && (
+        <div className="mt-3 rounded-lg border border-line bg-brand-50 p-4">
+          <p className="text-base">
+            Signed in as <span className="font-semibold">{session.name}</span>
+            <span className="text-muted"> · {ROLE_LABEL_GY[session.role]}</span>
+          </p>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <Link href={homeFor(session.role)} className="btn-outline h-11 w-full sm:w-auto">
+              Go to my dashboard
+            </Link>
+            <form action={`/api/auth/logout?to=${encodeURIComponent(withNext(role ? `/login?role=${role}` : "/login", next))}`} method="post">
+              <button type="submit" className="btn-outline h-11 w-full sm:w-auto">
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Sign out
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+      <h1 className="mt-1 text-display-sm">
+        {switching ? "Sign in with a different account" : role ? ROLE_HEADING[role] : "Sign in"}
+      </h1>
 
       <EIdSignIn />
 

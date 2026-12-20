@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import Link from "next/link";
-import { ChevronDown, LayoutDashboard, LogOut } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, LayoutDashboard, LogOut } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -59,6 +59,12 @@ export function AccountMenu({ account }: { account: PublicAccount }) {
             <Link href={account.homeHref} className="cursor-pointer">
               <LayoutDashboard aria-hidden="true" />
               Go to my dashboard
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/login?switch=1" className="cursor-pointer">
+              <ArrowLeftRight aria-hidden="true" />
+              Switch account
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => signOutRef.current?.requestSubmit()}>

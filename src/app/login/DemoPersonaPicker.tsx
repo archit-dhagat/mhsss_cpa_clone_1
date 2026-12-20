@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { AlertCircle, Building2, ClipboardCheck, Landmark, Loader2, Settings2, Users } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Badge } from "@/components/ui/badge";
@@ -38,7 +37,6 @@ export function DemoPersonaPicker({
   /** Validated return path after sign-in. */
   next?: string | null;
 }) {
-  const router = useRouter();
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,8 +56,9 @@ export function DemoPersonaPicker({
         return;
       }
       const home = data.redirectTo || "/";
-      router.push(nextForHome(next, home) ?? home);
-      router.refresh();
+      // A full load that replaces /login in the history: Back cannot return to a
+      // stale sign-in form, and no page cached while signed out is reused.
+      window.location.replace(nextForHome(next, home) ?? home);
     } catch {
       setError("We could not reach the service. Check your connection and try again.");
       setPending(null);

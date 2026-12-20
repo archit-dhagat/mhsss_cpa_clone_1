@@ -7,6 +7,8 @@ import {
   Bell,
   ChevronDown,
   LogOut,
+  ArrowLeftRight,
+  Globe,
   MapPin,
   Menu as MenuIcon,
   MoreHorizontal,
@@ -574,6 +576,18 @@ function UserMenu({
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/" className="cursor-pointer">
+            <Globe aria-hidden="true" />
+            Public site
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/login?switch=1" className="cursor-pointer">
+            <ArrowLeftRight aria-hidden="true" />
+            Switch account
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={onSignOut}>
           <LogOut aria-hidden="true" />
           Sign out

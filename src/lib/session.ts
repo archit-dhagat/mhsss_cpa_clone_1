@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { SignJWT, jwtVerify } from "jose";
+import * as React from "react";
+import { prisma } from "@/lib/db";
 
 const COOKIE = "aegis_session";
 const TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -74,7 +76,29 @@ export async function createSession(payload: SessionPayload): Promise<void> {
   });
 }
 
-export async function getSession(): Promise<SessionPayload | null> {
+/**
+ * The verified session, or null. Beyond the signature and expiry, the account
+ * must still exist, be ACTIVE and hold the same role: a cookie from before a
+ * database reset, or of a user an admin has since disabled or re-roled, is
+ * treated as signed out. Cached per request, so the lookup runs once.
+ */
+// React's per-request cache exists only in the Next server build; elsewhere (unit tests) run uncached.
+const perRequest: <F extends (...args: never[]) => unknown>(fn: F) => F =
+  (React as unknown as { cache?: <F>(fn: F) => F }).cache ?? ((fn) => fn);
+
+export const getSession = perRequest(async (): Promise<SessionPayload | null> => {
+  const s = await verifiedCookie();
+  if (!s) return null;
+  try {
+    const user = await prisma.user.findUnique({ where: { id: s.userId }, select: { role: true, status: true } });
+    if (!user || user.status !== "ACTIVE" || user.role !== s.role) return null;
+  } catch {
+    return null;
+  }
+  return s;
+});
+
+async function verifiedCookie(): Promise<SessionPayload | null> {
   const c = cookies().get(COOKIE);
   if (!c) return null;
   const secret = getSecret(); // outside try: a missing prod secret must fail loudly

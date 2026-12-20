@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { AlertCircle, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +8,6 @@ import { Field } from "@/components/ui/label";
 import { nextForHome } from "@/lib/safe-next";
 
 export function LoginForm({ error, next }: { error?: string; next?: string | null }) {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -38,8 +36,9 @@ export function LoginForm({ error, next }: { error?: string; next?: string | nul
         return;
       }
       const home = data.redirectTo || "/applicant";
-      router.push(nextForHome(next, home) ?? home);
-      router.refresh();
+      // A full load that replaces /login in the history: Back cannot return to a
+      // stale sign-in form, and no page cached while signed out is reused.
+      window.location.replace(nextForHome(next, home) ?? home);
     } catch {
       setErr("We could not reach the service. Check your connection and try again.");
       setBusy(false);
