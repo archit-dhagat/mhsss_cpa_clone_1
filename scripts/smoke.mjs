@@ -8,10 +8,16 @@
 //   - licensing to LICENSED with a CPA number, and a failed assessment
 //   - subsidy apply and approve
 //   - adoption submit and one stage move
+//   - centre staff training: roster add and CSV import, invite with consent,
+//     Sync now, Coursera report import and email-match confirm, manual
+//     certificate and officer verify, officer export, mark as left
+//   - a disabled account's session ending (seeded non-demo officer)
 // It creates its own records (a new provider application, a newly
 // registered parent), so it can be re-run; it does write to the database,
 // so run `npm run db:reset` afterwards for a clean demo.
 // Prints a pass/fail table and exits non-zero on any failure.
+
+import { createHash } from "node:crypto";
 
 const BASE = (process.env.BASE_URL || "http://localhost:4018").replace(/\/$/, "");
 const PASSWORD = "demo1234";
@@ -49,7 +55,7 @@ class Client {
     } catch {
       /* not JSON */
     }
-    return { status: res.status, json, text, location: res.headers.get("location") };
+    return { status: res.status, json, text, location: res.headers.get("location"), contentType: res.headers.get("content-type") ?? "" };
   }
 
   get(path, headers) {
@@ -58,6 +64,14 @@ class Client {
 
   post(path, body, headers) {
     return this.req("POST", path, body ?? {}, headers);
+  }
+
+  patch(path, body, headers) {
+    return this.req("PATCH", path, body ?? {}, headers);
+  }
+
+  put(path, body, headers) {
+    return this.req("PUT", path, body ?? {}, headers);
   }
 
   async login(email) {
@@ -91,6 +105,51 @@ async function check(group, name, fn) {
 }
 
 const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString();
+
+// ───────────────────────── training helpers ─────────────────────────
+
+/** Minimal RFC 4180 reader for the officer export (BOM, CRLF, quoted cells). */
+function readCsv(text) {
+  const src = text.replace(/^﻿/, "");
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let quoted = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"' && src[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"' && cell === "") quoted = true;
+    else if (ch === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && src[i + 1] === "\n") i++;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = "";
+    } else cell += ch;
+  }
+  if (cell !== "" || row.length) {
+    row.push(cell);
+    rows.push(row);
+  }
+  const [header = [], ...body] = rows;
+  return body.filter((r) => r.some((c) => c !== "")).map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ""])));
+}
+
+/** Same fingerprint the admin's unmatched list uses (src/app/admin/training/_lib/unmatched.ts). */
+function unmatchedFingerprint(externalId, email, contentId) {
+  const key = [externalId.trim(), email.trim().toLowerCase(), contentId.trim()].join("|");
+  return createHash("sha256").update(key).digest("hex").slice(0, 32);
+}
+
+const isRegion4 = (label) => /^Region 4\b/.test(label);
 
 // ───────────────────────── page checks ─────────────────────────
 
@@ -188,11 +247,13 @@ async function main() {
   // 2. Licensing happy path to LICENSED with a CPA number.
   let licensedName = `Smoke Home Care ${RUN}`;
   let licensedAppId = null;
+  let licensedInspectionId = null;
   await check("Licensing", "provider applies, officer reviews, inspector passes, officer issues licence", async () => {
     const id = await newApplication(provider, licensedName, "R4");
     licensedAppId = id;
     await uploadAndSubmit(provider, id);
     const inspectionId = await toAssessmentScheduled(officer, inspector, id);
+    licensedInspectionId = inspectionId;
     const out = expectStatus(await inspector.post(`/api/inspections/${inspectionId}`, { outcome: "PASSED", note: "Smoke test" }), 200, "record outcome");
     if (out.json?.status !== "ASSESSMENT_COMPLETE") fail(`outcome status ${out.json?.status}`);
     const iss = expectStatus(await officer.post(`/api/applications/${id}/issue`, { kind: "FULL" }), 200, "issue licence");
@@ -361,6 +422,265 @@ async function main() {
     });
     const c = (res.headers.getSetCookie?.() ?? []).find((x) => x.startsWith("aegis_session=")) ?? "";
     if (!/HttpOnly/i.test(c) || !/SameSite=lax/i.test(c)) fail(`cookie flags: ${c.replace(/aegis_session=[^;]+/, "aegis_session=…")}`);
+  });
+
+  // 7. Centre staff training: roster, invite, sync, Coursera import,
+  //    certificates, officer export, leaving, and the role and region guards.
+  //    Every person and email carries RUN, so the group re-runs without a reseed.
+  const T = "Training";
+  const tmail = (who) => `smoke-${who}-${RUN}@example.test`;
+  const staffA = { fullName: `Smoke Trainee A ${RUN}`, email: tmail("a") };
+  const staffB = { fullName: `Smoke Trainee B ${RUN}`, email: tmail("b") };
+  const staffC = { fullName: `Smoke Trainee C ${RUN}`, email: tmail("c") };
+  const staffD = { fullName: `Smoke Trainee D ${RUN}`, email: tmail("d") };
+  const staffR1 = { fullName: `Smoke Region 1 Trainee ${RUN}`, email: tmail("r1") };
+  const INTRO = "teaching-early-home-based-childhood";
+  const INFANTS = "health-care-and-promotion-for-infants-and-toddlers";
+  const tr = { sunrise: null, r1: null, outOfRegionCentres: [], courseId: null, recordC: null, recordR1: null };
+
+  const providerStaff = async () => expectStatus(await provider.get("/api/training/staff"), 200, "provider staff list").json.staff;
+  const findStaff = (list, name) => list.find((s) => s.fullName === name);
+  const mustFind = (list, name) => findStaff(list, name) ?? fail(`${name} not in the staff list`);
+
+  await check(T, "setup: centres and regions resolved through the admin export and staff list", async () => {
+    const exp = expectStatus(await admin.get("/api/training/export"), 200, "admin export");
+    const rows = readCsv(exp.text);
+    const list = expectStatus(await admin.get("/api/training/staff"), 200, "admin staff list").json.staff;
+    const facilityOf = new Map();
+    for (const s of list) facilityOf.set(s.fullName, facilityOf.has(s.fullName) ? null : s.facilityId); // null = ambiguous name
+    const centres = new Map(); // name -> { id, region }
+    for (const r of rows) {
+      const id = facilityOf.get(r.Name);
+      if (id && !centres.has(r.Centre)) centres.set(r.Centre, { id, region: r.Region });
+    }
+    tr.sunrise = centres.get("Sunrise Day Care Centre")?.id ?? fail("Sunrise Day Care Centre not found");
+    if (!isRegion4(centres.get("Sunrise Day Care Centre").region)) fail("Sunrise is not in Region 4");
+    tr.r1 = [...centres.values()].find((c) => /^Region 1\b/.test(c.region))?.id ?? fail("no Region 1 centre with staff");
+    tr.outOfRegionCentres = [...centres.entries()].filter(([, c]) => !isRegion4(c.region)).map(([name]) => name);
+    if (!tr.outOfRegionCentres.length) fail("no out-of-region centres to compare against");
+    const page = expectStatus(await provider.get("/applicant/staff"), 200, "/applicant/staff");
+    tr.courseId = page.text.match(/courseId\\":\\"([a-z0-9]{20,})\\",\\"title\\":\\"Psychological First Aid 2\.0/)?.[1] ?? fail("course id not on /applicant/staff");
+    return `${centres.size} centres, ${tr.outOfRegionCentres.length} outside Region 4`;
+  });
+
+  await check(T, "provider adds a staff member; it is listed; out-of-scope centre -> 404", async () => {
+    const add = (facilityId, s) => provider.post("/api/training/staff", { facilityId, ...s, position: "CAREGIVER", startDate: "2024-01-15" });
+    expectStatus(await add(tr.sunrise, staffA), 201, "add staff");
+    const a = mustFind(await providerStaff(), staffA.fullName);
+    if (a.status !== "ACTIVE" || a.trainingState !== "NOT_INVITED") fail(`new staff ${a.status}/${a.trainingState}`);
+    if ("externalId" in a) fail("provider received the opaque external id");
+    expectStatus(await add(tr.sunrise, staffA), 409, "same email twice");
+    expectStatus(await add(tr.r1, { fullName: `Smoke Intruder ${RUN}`, email: tmail("x") }), 404, "out-of-scope centre");
+    expectStatus(await provider.get(`/api/training/staff?facilityId=${tr.r1}`), 200, "out-of-scope list").json.staff.length === 0 ||
+      fail("provider sees another centre's staff");
+  });
+
+  await check(T, "roster CSV import adds 2 rows; a file with one bad row adds nothing", async () => {
+    const header = "Full name,Email,Phone,Position,Start date";
+    const good = [header, `${staffB.fullName},${staffB.email},+592 600 1111,Caregiver,2024-02-01`, `${staffC.fullName},${staffC.email},,ASSISTANT,15/03/2024`].join("\r\n");
+    const r = expectStatus(await provider.post("/api/training/staff/import", { facilityId: tr.sunrise, csv: good }), 201, "import");
+    if (r.json?.added !== 2) fail(`added ${r.json?.added}`);
+    const bad = [header, `${staffD.fullName},${staffD.email},,CAREGIVER,2024-02-01`, `Smoke Bad Row ${RUN},not-an-email,,WIZARD,2099-01-01`].join("\n");
+    const b = expectStatus(await provider.post("/api/training/staff/import", { facilityId: tr.sunrise, csv: bad }), 400, "bad import");
+    if (!Array.isArray(b.json?.errors) || !b.json.errors.some((e) => e.line === 3)) fail(`errors ${JSON.stringify(b.json?.errors)}`);
+    const list = await providerStaff();
+    mustFind(list, staffB.fullName);
+    mustFind(list, staffC.fullName);
+    if (findStaff(list, staffD.fullName)) fail("the good row of a rejected file was added");
+    expectStatus(await provider.post("/api/training/staff/import", { facilityId: tr.r1, csv: good }), 404, "import to out-of-scope centre");
+  });
+
+  await check(T, "invite: no consent -> 400, consent -> INVITED, again -> 409", async () => {
+    const a = mustFind(await providerStaff(), staffA.fullName);
+    expectStatus(await provider.post(`/api/training/staff/${a.id}/invite`, {}), 400, "no consent");
+    expectStatus(await provider.post(`/api/training/staff/${a.id}/invite`, { consent: false }), 400, "consent false");
+    const r = expectStatus(await provider.post(`/api/training/staff/${a.id}/invite`, { consent: true }), 200, "invite");
+    if (r.json?.trainingState !== "INVITED") fail(`state ${r.json?.trainingState}`);
+    expectStatus(await provider.post(`/api/training/staff/${a.id}/invite`, { consent: true }), 409, "invite again");
+    if (mustFind(await providerStaff(), staffA.fullName).trainingState !== "INVITED") fail("list does not show INVITED");
+  });
+
+  await check(T, "admin Sync now: the invited person becomes MEMBER with progress", async () => {
+    const r = expectStatus(await admin.post("/api/admin/training/sync"), 200, "sync");
+    if (!r.json?.runId || !(r.json.promoted >= 1)) fail(`sync result ${JSON.stringify(r.json)}`);
+    const a = mustFind(await providerStaff(), staffA.fullName);
+    if (a.trainingState !== "MEMBER") fail(`state ${a.trainingState}`);
+    if (!(a.summary?.averageProgress > 0)) fail(`progress ${JSON.stringify(a.summary)}`);
+    const b = mustFind(await providerStaff(), staffB.fullName);
+    if (b.trainingState !== "NOT_INVITED") fail("a person never invited was synced");
+    return `average progress ${a.summary.averageProgress}%`;
+  });
+
+  await check(T, "admin imports a Coursera report: id match applied, email match held, confirm once (again -> 409)", async () => {
+    const list = expectStatus(await admin.get(`/api/training/staff?facilityId=${tr.sunrise}`), 200, "admin staff list").json.staff;
+    const a = mustFind(list, staffA.fullName);
+    if (!a.externalId) fail("admin list has no external id");
+    const unknownId = `mps-smoke-${RUN}`;
+    const csv = [
+      "External Id,Email,Content Id,Content Type,Overall Progress,Completed,Last Activity Time",
+      `${a.externalId},,Course~${INFANTS},Course,40,No,2026-12-01`,
+      `${unknownId},${staffB.email.toUpperCase()},${INTRO},Course,30,No,2026-12-01`,
+    ].join("\n");
+    const r = expectStatus(await admin.post("/api/admin/training/import", { csv, fileName: "smoke.csv" }), 200, "import");
+    if (r.json.rowsRead !== 2 || r.json.rowsMatched !== 1 || r.json.rowsUnmatched !== 1) fail(`counts ${JSON.stringify(r.json)}`);
+    const body = { runId: r.json.runId, index: 0, fingerprint: unmatchedFingerprint(unknownId, staffB.email, INTRO), action: "confirm" };
+    const ok = expectStatus(await admin.post("/api/admin/training/unmatched/resolve", body), 200, "confirm");
+    if (!ok.json?.recordId) fail("no record created");
+    expectStatus(await admin.post("/api/admin/training/unmatched/resolve", body), 409, "confirm again");
+    const b = mustFind(await providerStaff(), staffB.fullName);
+    if (!(b.summary?.averageProgress > 0)) fail(`confirmed record not reflected: ${JSON.stringify(b.summary)}`);
+    const bad = expectStatus(await admin.post("/api/admin/training/import", { csv: "External Id,Content Id,Overall Progress\nx,y,150\n" }), 400, "bad report");
+    if (!bad.json?.errors?.length) fail("bad report gave no line errors");
+  });
+
+  await check(T, "manual certificate: Coursera link accepted, other link -> 400; R4 officer verifies once", async () => {
+    const c = mustFind(await providerStaff(), staffC.fullName);
+    expectStatus(
+      await provider.post("/api/training/records", { staffId: c.id, courseId: tr.courseId, verifyUrl: `https://example.com/verify/SMOKE${RUN}` }),
+      400,
+      "non-Coursera link"
+    );
+    const r = expectStatus(
+      await provider.post("/api/training/records", { staffId: c.id, courseId: tr.courseId, verifyUrl: `https://www.coursera.org/verify/SMOKE${RUN.toUpperCase()}` }),
+      201,
+      "add certificate"
+    );
+    tr.recordC = r.json.id;
+    if (mustFind(await providerStaff(), staffC.fullName).summary?.unverifiedManual !== 1) fail("certificate not awaiting a check");
+    expectStatus(await officer.post(`/api/training/records/${tr.recordC}/verify`), 200, "verify");
+    expectStatus(await officer.post(`/api/training/records/${tr.recordC}/verify`), 409, "verify again");
+    const after = mustFind(await providerStaff(), staffC.fullName).summary;
+    if (after?.unverifiedManual !== 0 || !(after.completed >= 1)) fail(`after verify ${JSON.stringify(after)}`);
+  });
+
+  await check(T, "Region 4 officer verifying a Region 1 record -> 404", async () => {
+    expectStatus(
+      await admin.post("/api/training/staff", { facilityId: tr.r1, ...staffR1, position: "ASSISTANT", startDate: "2024-01-15" }),
+      201,
+      "admin adds Region 1 staff"
+    );
+    const unknownId = `mps-smoke-r1-${RUN}`;
+    const csv = `External Id,Email,Content Id,Overall Progress,Completed\n${unknownId},${staffR1.email},${INTRO},50,No\n`;
+    const imp = expectStatus(await admin.post("/api/admin/training/import", { csv }), 200, "import");
+    const ok = expectStatus(
+      await admin.post("/api/admin/training/unmatched/resolve", {
+        runId: imp.json.runId,
+        index: 0,
+        fingerprint: unmatchedFingerprint(unknownId, staffR1.email, INTRO),
+        action: "confirm",
+      }),
+      200,
+      "confirm"
+    );
+    tr.recordR1 = ok.json.recordId ?? fail("no Region 1 record");
+    expectStatus(await officer.post(`/api/training/records/${tr.recordR1}/verify`), 404, "officer verify");
+    expectStatus(await officer.get(`/api/training/staff?facilityId=${tr.r1}`), 200, "officer list").json.staff.length === 0 ||
+      fail("Region 4 officer sees Region 1 staff");
+  });
+
+  await check(T, "officer export: CSV of Region 4 only, with the new staff and no emails", async () => {
+    const r = expectStatus(await officer.get("/api/training/export"), 200, "export");
+    if (!r.contentType.startsWith("text/csv")) fail(`content-type ${r.contentType}`);
+    if (!r.text.includes(staffA.fullName) || !r.text.includes(staffC.fullName)) fail("new staff not in the export");
+    if (r.text.includes("@")) fail("export contains an email address");
+    if (r.text.includes(staffR1.fullName)) fail("export contains Region 1 staff");
+    const rows = readCsv(r.text);
+    const outside = rows.filter((x) => !isRegion4(x.Region));
+    if (outside.length) fail(`${outside.length} rows outside Region 4`);
+    const leaked = tr.outOfRegionCentres.filter((name) => r.text.includes(name));
+    if (leaked.length) fail(`out-of-region centres in export: ${leaked.join(", ")}`);
+    return `${rows.length} rows`;
+  });
+
+  await check(T, "mark as left: LEFT and REMOVED; then no edits or certificates", async () => {
+    const a = mustFind(await providerStaff(), staffA.fullName);
+    const r = expectStatus(await provider.patch(`/api/training/staff/${a.id}`, { status: "LEFT" }), 200, "mark left");
+    if (r.json?.status !== "LEFT" || r.json?.trainingState !== "REMOVED") fail(`result ${r.json?.status}/${r.json?.trainingState}`);
+    const again = mustFind(await providerStaff(), staffA.fullName);
+    if (again.status !== "LEFT" || again.trainingState !== "REMOVED" || !again.endedAt) fail(`list ${again.status}/${again.trainingState}`);
+    expectStatus(await provider.patch(`/api/training/staff/${a.id}`, { status: "LEFT" }), 409, "leave twice");
+    expectStatus(await provider.post(`/api/training/staff/${a.id}/invite`, { consent: true }), 409, "invite after leaving");
+  });
+
+  const tprobe = (name, fn, expected) =>
+    check(T, name, async () => {
+      const r = await fn();
+      expectStatus(r, expected, name);
+      return String(r.status);
+    });
+  const adminRoutes = (c) => [
+    () => c.post("/api/admin/training/sync"),
+    () => c.post("/api/admin/training/import", { csv: "External Id,Content Id\nx,y\n" }),
+    () => c.post("/api/admin/training/unmatched/resolve", { runId: "x", index: 0, fingerprint: "x", action: "dismiss" }),
+    () => c.put("/api/admin/training/courses", { id: "x", recommended: true }),
+  ];
+  const allStatus = async (fns, expected) => {
+    const got = [];
+    for (const fn of fns) got.push((await fn()).status);
+    return { status: got.every((s) => s === expected) ? expected : got.join("/") };
+  };
+  await tprobe("parent lists training staff -> 403", () => parent.get("/api/training/staff"), 403);
+  await tprobe("parent runs a sync -> 403", () => parent.post("/api/admin/training/sync"), 403);
+  await tprobe("parent exports -> 403", () => parent.get("/api/training/export"), 403);
+  await tprobe("signed-out lists training staff -> 401", () => anon.get("/api/training/staff"), 401);
+  await tprobe("signed-out runs a sync -> 401", () => anon.post("/api/admin/training/sync"), 401);
+  await tprobe("signed-out exports -> 401", () => anon.get("/api/training/export"), 401);
+  await tprobe("officer adds staff -> 403", () => officer.post("/api/training/staff", { facilityId: tr.sunrise ?? "x", fullName: "Probe", position: "COOK", startDate: "2024-01-01" }), 403);
+  await tprobe("officer adds a certificate -> 403", () => officer.post("/api/training/records", { staffId: "x", courseId: "x", verifyUrl: "https://www.coursera.org/verify/X" }), 403);
+  await tprobe("officer on the admin training routes -> 403", () => allStatus(adminRoutes(officer), 403), 403);
+  await tprobe("inspector exports -> 403", () => inspector.get("/api/training/export"), 403);
+  await tprobe("inspector on the admin training routes -> 403", () => allStatus(adminRoutes(inspector), 403), 403);
+  await tprobe("applicant verifies a certificate -> 403", () => provider.post(`/api/training/records/${tr.recordC ?? "x"}/verify`), 403);
+  await tprobe("applicant on the admin training routes -> 403", () => allStatus(adminRoutes(provider), 403), 403);
+  await tprobe("applicant exports -> 403", () => provider.get("/api/training/export"), 403);
+
+  // Training pages per role, and the page-level guards.
+  const tpage = (name, client, path, expectFn) =>
+    check(T, name, async () => {
+      const r = await client.get(typeof path === "function" ? path() : path);
+      return expectFn(r);
+    });
+  const ok200 = (mustContain) => (r) => {
+    expectStatus(r, 200, "page");
+    for (const s of mustContain) if (!r.text.includes(s)) fail(`page lacks "${s}"`);
+  };
+  const redirectTo = (prefix) => (r) => {
+    expectStatus(r, [302, 303, 307, 308], "redirect");
+    if (!r.location?.startsWith(prefix)) fail(`Location ${r.location}`);
+    return r.location;
+  };
+  await tpage("provider /applicant/staff", provider, "/applicant/staff", ok200([staffB.fullName]));
+  await tpage("officer /regulator/training", officer, "/regulator/training", ok200(["Sunrise Day Care Centre"]));
+  await tpage("officer /regulator/training/[Sunrise]", officer, () => `/regulator/training/${tr.sunrise}`, ok200([staffC.fullName]));
+  await tpage("officer /regulator/training/[Region 1 centre] -> 404", officer, () => `/regulator/training/${tr.r1}`, (r) => expectStatus(r, 404, "page") && "404");
+  await tpage("admin /admin/training", admin, "/admin/training", ok200(["Sync now"]));
+  await tpage("inspector assessment shows the Staff training card", inspector, () => `/inspector/assessments/${licensedInspectionId ?? "x"}`, ok200(["Staff training"]));
+  await tpage("officer /admin/training -> /regulator", officer, "/admin/training", redirectTo("/regulator"));
+  await tpage("parent /regulator/training -> /parent", parent, "/regulator/training", redirectTo("/parent"));
+  await tpage("signed-out /applicant/staff -> sign-in", anon, "/applicant/staff", redirectTo("/login"));
+
+  // A disabled account's session stops working. Uses the seeded non-demo
+  // officer kezia.persaud@example.com and always re-enables it.
+  await check("Guards", "disabling an account ends its session; re-enabling restores sign-in", async () => {
+    const KEZIA = "kezia.persaud@example.com";
+    const users = expectStatus(await admin.get("/admin/users"), 200, "/admin/users");
+    const id = users.text.match(/\\"id\\":\\"([a-z0-9]{20,})\\",\\"name\\":\\"[^"\\]*\\",\\"email\\":\\"kezia\.persaud@example\.com/)?.[1];
+    if (!id) fail(`${KEZIA} not found on /admin/users`);
+    expectStatus(await admin.patch(`/api/admin/users/${id}`, { status: "ACTIVE" }), 200, "ensure active");
+    try {
+      const kezia = await new Client("kezia").login(KEZIA);
+      expectStatus(await kezia.get("/api/training/export"), 200, "export while active");
+      const d = expectStatus(await admin.patch(`/api/admin/users/${id}`, { status: "DISABLED" }), 200, "disable");
+      if (d.json?.status !== "DISABLED") fail(`status ${d.json?.status}`);
+      expectStatus(await kezia.get("/api/training/export"), 401, "old session after disable");
+      expectStatus(await kezia.get("/regulator"), [302, 307], "page with old session");
+      expectStatus(await new Client("kezia2").post("/api/auth/login", { email: KEZIA, password: PASSWORD }), 401, "sign-in while disabled");
+    } finally {
+      const e = await admin.patch(`/api/admin/users/${id}`, { status: "ACTIVE" });
+      if (e.status !== 200 || e.json?.status !== "ACTIVE") fail(`re-enable failed: ${e.status} ${e.json?.status}`);
+    }
+    const back = await new Client("kezia3").login(KEZIA);
+    expectStatus(await back.get("/api/training/export"), 200, "export after re-enable");
   });
 
   // ───────── report ─────────

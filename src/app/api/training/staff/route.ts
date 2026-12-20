@@ -31,6 +31,7 @@ export async function GET(req: NextRequest) {
         endedAt: true,
         trainingState: true,
         invitedAt: true,
+        externalId: true,
         records: {
           select: { courseId: true, overallProgress: true, isCompleted: true, source: true, verifiedById: true },
         },
@@ -39,8 +40,15 @@ export async function GET(req: NextRequest) {
     prisma.trainingCourse.findMany({ select: { id: true, contentType: true, recommended: true, positions: true } }),
   ]);
 
+  // The opaque provider id is for the administrator only (it reconciles
+  // Coursera's report against the roster); other roles never receive it.
+  const isAdmin = g.session.role === "ADMIN";
   return NextResponse.json({
-    staff: staff.map(({ records, ...s }) => ({ ...s, summary: staffSummary({ ...s, records }, courses) })),
+    staff: staff.map(({ records, externalId, ...s }) => ({
+      ...s,
+      ...(isAdmin ? { externalId } : {}),
+      summary: staffSummary({ ...s, records }, courses),
+    })),
   });
 }
 
