@@ -14,6 +14,7 @@ import {
   Send,
   ShieldAlert,
   FileSearch,
+  GraduationCap,
 } from "lucide-react";
 import { loginWithNext } from "@/lib/login-redirect";
 import { getSession } from "@/lib/session";
@@ -50,6 +51,7 @@ export default async function RegulatorLayout({ children }: { children: React.Re
             { href: "/regulator/inspections", label: "Assessments", icon: <ClipboardCheck className="h-4 w-4" /> },
             { href: "/regulator/licenses", label: "Licences", icon: <ScrollText className="h-4 w-4" /> },
             { href: "/regulator/facilities", label: "Centres", icon: <Building2 className="h-4 w-4" /> },
+            { href: "/regulator/training", label: "Workforce training", icon: <GraduationCap className="h-4 w-4" /> },
           ],
         },
         {

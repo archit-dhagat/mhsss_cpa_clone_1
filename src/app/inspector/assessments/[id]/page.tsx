@@ -9,6 +9,7 @@ import { fmtDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { outcomeLabel, OUTCOME_TONE, type AssessmentOutcome } from "@/lib/standards";
 import { AssessmentForm } from "./AssessmentForm";
+import { StaffTrainingCard } from "./StaffTrainingCard";
 
 export const dynamic = "force-dynamic";
 
@@ -68,6 +69,8 @@ export default async function AssessmentPage({ params }: { params: { id: string 
           {insp.notes && <p className="rounded-md border border-line bg-ink-50 px-3 py-2.5 text-base text-ink-700">{insp.notes}</p>}
         </div>
       </header>
+
+      <StaffTrainingCard facilityId={app.facilityId} session={session} />
 
       <AssessmentForm
         inspectionId={insp.id}
