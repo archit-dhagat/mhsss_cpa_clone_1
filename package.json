@@ -14,7 +14,8 @@
     "db:reset": "prisma db push --force-reset --accept-data-loss && tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "test": "vitest run",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "e2e:ui": "node scripts/e2e-ui.mjs"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
