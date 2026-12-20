@@ -259,7 +259,7 @@ export async function applySync(prisma: PrismaClient, mode: SyncMode, rows: Enro
         unmatched: plan.unmatched,
         promoted: plan.promote.length,
       };
-    });
+    }, { timeout: 60_000, maxWait: 10_000 }); // a full Coursera report can hold thousands of rows
   } catch (e) {
     await prisma.trainingSyncRun.create({
       data: {

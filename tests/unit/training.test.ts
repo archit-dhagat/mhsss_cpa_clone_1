@@ -189,11 +189,12 @@ describe("training: summary", () => {
     { id: "w", facilityId: "f2", position: "DIRECTOR", status: "ACTIVE", trainingState: "INVITED", records: [] },
   ];
 
-  it("keeps specializations out of the progress average but counts them as completed", () => {
+  it("keeps specializations out of the percentage and average but counts them as completed", () => {
     const s = staffSummary(staff[0], courses);
-    expect(s.applicable).toBe(3); // a, b, s (not the COOK-only or non-recommended course)
-    expect(s.completed).toBe(2); // a and the specialization
-    expect(s.percent).toBe(67);
+    expect(s.applicable).toBe(2); // courses a, b (not the COOK-only or non-recommended course)
+    expect(s.completed).toBe(1); // a
+    expect(s.percent).toBe(50);
+    expect([s.specializationsApplicable, s.specializationsCompleted]).toEqual([1, 1]);
     expect(s.averageProgress).toBe(75); // (100 + 50) / 2 courses
   });
 
@@ -205,15 +206,15 @@ describe("training: summary", () => {
   });
 
   it("applies position-limited courses only to that position", () => {
-    expect(staffSummary(staff[2], courses).applicable).toBe(4);
+    expect(staffSummary(staff[2], courses).applicable).toBe(3);
   });
 
   it("centre and region figures count active staff only", () => {
     const c = centreSummary("f1", staff, courses);
-    expect(c).toMatchObject({ activeStaff: 2, invited: 1, members: 1, notInvited: 1, applicable: 6, completed: 2, percent: 33, unverifiedManual: 1 });
+    expect(c).toMatchObject({ activeStaff: 2, invited: 1, members: 1, notInvited: 1, applicable: 4, completed: 1, percent: 25, specializationsCompleted: 1, unverifiedManual: 1 });
     const r = regionSummaries(staff, { f1: "R4", f2: "R7" }, courses);
     expect(r.map((x) => [x.regionId, x.centres, x.activeStaff, x.percent])).toEqual([
-      ["R4", 1, 2, 33],
+      ["R4", 1, 2, 25],
       ["R7", 1, 1, 0],
     ]);
   });

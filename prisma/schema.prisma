@@ -995,7 +995,7 @@ model ApplicationDraft {
 model CentreStaff {
   id                String    @id @default(cuid())
   facilityId        String
-  facility          Facility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  facility          Facility  @relation(fields: [facilityId], references: [id])
   fullName          String
   email             String?   // invitation address only
   phone             String?
@@ -1035,7 +1035,7 @@ model TrainingRecord {
   staffId         String
   staff           CentreStaff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
   courseId        String
-  course          TrainingCourse @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course          TrainingCourse @relation(fields: [courseId], references: [id])
   overallProgress Int?           // COURSE only; null for specializations
   isCompleted     Boolean        @default(false)
   completedAt     DateTime?

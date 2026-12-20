@@ -4,10 +4,11 @@
 // Rules:
 //   - Applicable content: recommended, and either no positions listed (all
 //     positions) or the staff member's position is listed.
-//   - "% complete" = applicable items completed / applicable items, where a
-//     specialization counts as one item, completed or not.
+//   - "% complete" = applicable COURSES completed / applicable courses.
+//     Specializations are counted separately as completed or not, and never
+//     enter the percentage or the average.
 //   - "Average progress" averages COURSE progress only (a missing record is
-//     0); specializations never enter it.
+//     0).
 //   - A MANUAL record not yet confirmed by an officer is not counted as
 //     completed: it is counted in `unverifiedManual` instead.
 //   - Centre and region figures count ACTIVE staff only.
@@ -38,9 +39,11 @@ export interface SummaryStaff {
 
 export interface StaffSummary {
   staffId: string;
-  applicable: number;
-  completed: number;
-  percent: number | null; // null when nothing applies
+  applicable: number; // applicable courses
+  completed: number; // courses completed
+  percent: number | null; // courses only; null when no course applies
+  specializationsApplicable: number;
+  specializationsCompleted: number;
   averageProgress: number | null; // courses only; null when no course applies
   unverifiedManual: number;
 }
@@ -51,9 +54,11 @@ export interface CentreSummary {
   invited: number; // INVITED or MEMBER
   members: number;
   notInvited: number;
-  fullyTrained: number; // active staff with every applicable item completed
+  fullyTrained: number; // active staff with every applicable course completed
   applicable: number;
   completed: number;
+  specializationsApplicable: number;
+  specializationsCompleted: number;
   percent: number | null;
   averageProgress: number | null;
   unverifiedManual: number;
@@ -91,21 +96,28 @@ export function staffSummary(staff: SummaryStaff, courses: SummaryCourse[]): Sta
   let completed = 0;
   let progressSum = 0;
   let courseCount = 0;
+  let specApplicable = 0;
+  let specCompleted = 0;
   for (const c of applicable) {
     const r = byCourse.get(c.id);
     const done = !!r && countsAsCompleted(r);
-    if (done) completed++;
     if (c.contentType === "COURSE") {
       courseCount++;
+      if (done) completed++;
       progressSum += done ? 100 : r && !isUnverifiedManual(r) ? r.overallProgress ?? 0 : 0;
+    } else {
+      specApplicable++;
+      if (done) specCompleted++;
     }
   }
 
   return {
     staffId: staff.id,
-    applicable: applicable.length,
+    applicable: courseCount,
     completed,
-    percent: pct(completed, applicable.length),
+    percent: pct(completed, courseCount),
+    specializationsApplicable: specApplicable,
+    specializationsCompleted: specCompleted,
     averageProgress: courseCount > 0 ? Math.round(progressSum / courseCount) : null,
     unverifiedManual: staff.records.filter(isUnverifiedManual).length,
   };
@@ -119,6 +131,8 @@ interface Totals {
   fullyTrained: number;
   applicable: number;
   completed: number;
+  specializationsApplicable: number;
+  specializationsCompleted: number;
   progressSum: number;
   progressCount: number;
   unverifiedManual: number;
@@ -132,6 +146,8 @@ const emptyTotals = (): Totals => ({
   fullyTrained: 0,
   applicable: 0,
   completed: 0,
+  specializationsApplicable: 0,
+  specializationsCompleted: 0,
   progressSum: 0,
   progressCount: 0,
   unverifiedManual: 0,
@@ -147,6 +163,8 @@ function addStaff(t: Totals, s: SummaryStaff, courses: SummaryCourse[]): void {
   if (sum.applicable > 0 && sum.completed === sum.applicable) t.fullyTrained++;
   t.applicable += sum.applicable;
   t.completed += sum.completed;
+  t.specializationsApplicable += sum.specializationsApplicable;
+  t.specializationsCompleted += sum.specializationsCompleted;
   if (sum.averageProgress !== null) {
     t.progressSum += sum.averageProgress;
     t.progressCount++;
