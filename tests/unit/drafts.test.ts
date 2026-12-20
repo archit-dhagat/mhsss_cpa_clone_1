@@ -125,7 +125,7 @@ describe("drafts API ownership", () => {
     auth.session = parent("parent-2");
     db.applicationDraft.findUnique.mockResolvedValue(null);
     const res = await GET(req("adoption", "GET"), { params: { kind: "adoption" } });
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(204);
     expect(db.applicationDraft.findUnique.mock.calls[0][0].where).toEqual({
       userId_kind: { userId: "parent-2", kind: "ADOPTION" },
     });

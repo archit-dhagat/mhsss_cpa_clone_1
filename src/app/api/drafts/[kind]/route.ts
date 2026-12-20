@@ -7,7 +7,8 @@ import type { Prisma } from "@prisma/client";
 
 /*
  * The signed-in user's own saved draft of one application form.
- *   GET    → { step, data, updatedAt } or 404
+ *   GET    → { step, data, updatedAt }, or 204 when there is no draft (not an error, so the
+ *            browser does not log a failed request on every blank form)
  *   PUT    → upsert { step, data } (body capped at 64 KB)
  *   DELETE → remove it
  * The owner is always the session user: there is no id in the URL and any
@@ -36,7 +37,7 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
     where: draftKey(g.session.userId, g.kind),
     select: { step: true, data: true, updatedAt: true },
   });
-  if (!d) return NextResponse.json({ error: "No draft" }, { status: 404, headers: { "Cache-Control": "no-store" } });
+  if (!d) return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   return NextResponse.json(d, { headers: { "Cache-Control": "no-store" } });
 }
 

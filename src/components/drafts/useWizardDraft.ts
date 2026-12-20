@@ -49,7 +49,7 @@ export function useWizardDraft<T>({
     (async () => {
       try {
         const res = await fetch(url, { cache: "no-store" });
-        if (live && res.ok) {
+        if (live && res.status === 200) {
           const d = (await res.json()) as { step: number; data: unknown; updatedAt: string };
           if (restoreRef.current(clampStep(d.step, kind), d.data)) {
             hasDraftRef.current = true;
