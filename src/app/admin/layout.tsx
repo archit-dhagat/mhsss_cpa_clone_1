@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { loginWithNext } from "@/lib/login-redirect";
 import { getSession } from "@/lib/session";
-import { LayoutDashboard, Banknote, Users, BookOpen, MapPinned, ScrollText, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { LayoutDashboard, Banknote, Users, BookOpen, MapPinned, ScrollText, ShieldCheck, SlidersHorizontal, GraduationCap } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -17,6 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       nav={[
         { href: "/admin", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" /> },
         { href: "/admin/users", label: "Users", icon: <Users className="h-4 w-4" /> },
+        { href: "/admin/training", label: "Training", icon: <GraduationCap className="h-4 w-4" /> },
         { href: "/admin/fees", label: "Licence fees", icon: <Banknote className="h-4 w-4" /> },
         { href: "/admin/ratios", label: "Licensing rules", icon: <SlidersHorizontal className="h-4 w-4" /> },
         { href: "/admin/rules", label: "Minimum Standards", icon: <BookOpen className="h-4 w-4" /> },
