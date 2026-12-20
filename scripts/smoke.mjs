@@ -664,7 +664,10 @@ async function main() {
   await check("Guards", "disabling an account ends its session; re-enabling restores sign-in", async () => {
     const KEZIA = "kezia.persaud@example.com";
     const users = expectStatus(await admin.get("/admin/users"), 200, "/admin/users");
-    const id = users.text.match(/\\"id\\":\\"([a-z0-9]{20,})\\",\\"name\\":\\"[^"\\]*\\",\\"email\\":\\"kezia\.persaud@example\.com/)?.[1];
+    // Next streams the page data in several script chunks; a boundary can fall inside
+    // the row, so join the chunks before searching.
+    const payload = users.text.replace(/"\]\)<\/script><script>self\.__next_f\.push\(\[1,"/g, "");
+    const id = payload.match(/\\"id\\":\\"([a-z0-9]{20,})\\",\\"name\\":\\"[^"\\]*\\",\\"email\\":\\"kezia\.persaud@example\.com/)?.[1];
     if (!id) fail(`${KEZIA} not found on /admin/users`);
     expectStatus(await admin.patch(`/api/admin/users/${id}`, { status: "ACTIVE" }), 200, "ensure active");
     try {
