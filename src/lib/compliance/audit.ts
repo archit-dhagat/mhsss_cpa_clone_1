@@ -47,6 +47,18 @@ export interface AuditOptions {
   frameworks?: string[];
 }
 
+/** Postgres advisory lock key that serialises audit chain writes. */
+const AUDIT_CHAIN_LOCK = 7_243_911;
+
+/**
+ * Time for a new row: now, but always after the last row, so ordering by
+ * occurredAt (as the verifier does) is the order the chain was written in.
+ */
+export function nextOccurredAt(last: Date | null, now: Date = new Date()): Date {
+  if (last && now.getTime() <= last.getTime()) return new Date(last.getTime() + 1);
+  return now;
+}
+
 function hashRow(prevHash: string | null, payload: Record<string, unknown>): string {
   const canonical = JSON.stringify(payload, Object.keys(payload).sort());
   return crypto
@@ -64,36 +76,42 @@ export async function audit(opts: AuditOptions): Promise<void> {
   try {
     const beforeScrubbed = opts.before ? scrubForAudit(opts.resourceType, opts.before) : null;
     const afterScrubbed = opts.after ? scrubForAudit(opts.resourceType, opts.after) : null;
-    const last = await prisma.auditLog.findFirst({
-      orderBy: { occurredAt: "desc" },
-      select: { thisHash: true },
-    });
-    const payload: Record<string, unknown> = {
-      occurredAt: new Date().toISOString(),
-      actorId: opts.actorId ?? null,
-      actorEmail: opts.actorEmail ?? null,
-      actorRole: opts.actorRole ?? null,
-      action: opts.action,
-      resourceType: opts.resourceType,
-      resourceId: opts.resourceId ?? null,
-      outcome: opts.outcome ?? "SUCCESS",
-      severity: opts.severity ?? "INFO",
-      classification: opts.classification ?? "INTERNAL",
-      ipAddress: opts.ipAddress ?? null,
-      userAgent: opts.userAgent ?? null,
-      beforeJson: beforeScrubbed ? JSON.stringify(beforeScrubbed) : null,
-      afterJson: afterScrubbed ? JSON.stringify(afterScrubbed) : null,
-      contextJson: opts.context ? JSON.stringify(scrubForAudit(opts.resourceType, opts.context)) : null,
-      frameworks: (opts.frameworks ?? []).join(","),
-    };
-    const thisHash = hashRow(last?.thisHash ?? null, payload);
-    await prisma.auditLog.create({
-      data: {
-        ...payload,
-        occurredAt: new Date(payload.occurredAt as string),
-        prevHash: last?.thisHash ?? null,
-        thisHash,
-      } as never,
+    // One writer at a time: two concurrent writes that read the same last row
+    // would both link to it and fork the chain ("Chain broken"). The lock is
+    // released when the transaction ends.
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${AUDIT_CHAIN_LOCK})`;
+      const last = await tx.auditLog.findFirst({
+        orderBy: { occurredAt: "desc" },
+        select: { thisHash: true, occurredAt: true },
+      });
+      const payload: Record<string, unknown> = {
+        occurredAt: nextOccurredAt(last?.occurredAt ?? null).toISOString(),
+        actorId: opts.actorId ?? null,
+        actorEmail: opts.actorEmail ?? null,
+        actorRole: opts.actorRole ?? null,
+        action: opts.action,
+        resourceType: opts.resourceType,
+        resourceId: opts.resourceId ?? null,
+        outcome: opts.outcome ?? "SUCCESS",
+        severity: opts.severity ?? "INFO",
+        classification: opts.classification ?? "INTERNAL",
+        ipAddress: opts.ipAddress ?? null,
+        userAgent: opts.userAgent ?? null,
+        beforeJson: beforeScrubbed ? JSON.stringify(beforeScrubbed) : null,
+        afterJson: afterScrubbed ? JSON.stringify(afterScrubbed) : null,
+        contextJson: opts.context ? JSON.stringify(scrubForAudit(opts.resourceType, opts.context)) : null,
+        frameworks: (opts.frameworks ?? []).join(","),
+      };
+      const thisHash = hashRow(last?.thisHash ?? null, payload);
+      await tx.auditLog.create({
+        data: {
+          ...payload,
+          occurredAt: new Date(payload.occurredAt as string),
+          prevHash: last?.thisHash ?? null,
+          thisHash,
+        } as never,
+      });
     });
   } catch (err) {
     // eslint-disable-next-line no-console
