@@ -3,7 +3,7 @@ import { CircleCheck, CircleX, ListChecks } from "lucide-react";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { cn } from "@/lib/cn";
-import { fmtMoney } from "@/lib/format";
+import { fmtDate, fmtMoney } from "@/lib/format";
 import { effectiveStatus, eligibilityChecklist, isRenewalDue, stageIndex, SUBSIDY_RULES, SUBSIDY_STAGES } from "@/lib/subsidy";
 import { canDecideCase, getSubsidyTerms, loadScopedCase } from "@/lib/subsidy-server";
 import { Card, CardContent } from "@/components/ui/card";
@@ -38,6 +38,8 @@ export default async function OfficerCasePage({ params }: { params: { id: string
     otherActiveAward:
       status !== "APPROVED" && others.some((o) => effectiveStatus(o, now) === "APPROVED" && !isRenewalDue(o, now)),
   });
+  const renewing = others.find((o) => effectiveStatus(o, now) === "APPROVED" && isRenewalDue(o, now));
+  const renewingEnd = renewing?.periodEnd ?? null;
   const passed = checklist.filter((i) => i.ok).length;
 
   return (
@@ -96,6 +98,12 @@ export default async function OfficerCasePage({ params }: { params: { id: string
                       {i.label}
                       <span className="sr-only">{i.ok ? ": met" : ": not met"}</span>
                     </span>
+                    {i.id === "overlap" && (
+                      <InfoTip label="About the running award check">
+                        An award in its renewal window does not count; the renewal starts when it ends.
+                        {renewingEnd && <> The current award ends {fmtDate(renewingEnd)}.</>}
+                      </InfoTip>
+                    )}
                   </li>
                 ))}
               </ul>

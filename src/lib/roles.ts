@@ -16,15 +16,15 @@ export const REGION_SCOPED_ROLES: readonly Role[] = ["REGULATOR", "INSPECTOR"];
 /**
  * Where each role lands after sign-in ("Go to my dashboard"). A fixed
  * allow-list keyed by the verified session role, so the link can never be
- * steered by user input. ADMIN lands on the licensing console, as before;
- * the admin settings at /admin are one click from there.
+ * steered by user input. ADMIN lands on the administration
+ * overview at /admin.
  */
 export const ROLE_HOME: Record<Role, string> = {
   APPLICANT: "/applicant",
   REGULATOR: "/regulator",
   INSPECTOR: "/inspector",
   PARENT: "/parent",
-  ADMIN: "/regulator",
+  ADMIN: "/admin",
 };
 
 /** Home path for a role; unknown values fall back to the public home page. */

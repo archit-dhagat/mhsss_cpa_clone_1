@@ -91,7 +91,10 @@ export default async function LoginPage({
 
       <div className="mt-5">
         <LoginForm error={searchParams.error} next={next} />
-        <p className="mt-3 text-sm text-muted">Your details are kept private.</p>
+        <p className="mt-3 flex items-center gap-1 text-sm text-muted">
+          Your details are kept private.
+          <InfoTip label="Forgotten your password?">Forgotten your password? The CPA administrator resets accounts.</InfoTip>
+        </p>
       </div>
 
       {!staff && (

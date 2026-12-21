@@ -66,7 +66,9 @@ export function WorkQueue({
     return regionIds === null ? REGIONS : REGIONS.filter((r) => regionIds.includes(r.id));
   }, [regionIds, rows]);
 
-  const closed = STATUS_GROUPS.find((g) => g.id === "closed")!.statuses;
+  // "Open" hides finished cases: refused, revoked, withdrawn and licensed (see the Licensed
+  // and Closed tabs). Provisional stays open: it can still be re-assessed to a full licence.
+  const closed = [...STATUS_GROUPS.find((g) => g.id === "closed")!.statuses, "LICENSED"];
   const inGroup = React.useCallback(
     (r: QueueRow, g: string) => {
       if (g === "all") return showClosedInAll || !closed.includes(r.status);

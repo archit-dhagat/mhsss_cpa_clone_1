@@ -5,6 +5,7 @@ import { adverseActionScope, applicationScope, facilityScope, licenceScope } fro
 import { REGIONS } from "@/lib/guyana";
 import { fmtMoney } from "@/lib/format";
 import { subsidyScope } from "@/lib/subsidy-server";
+import { countLicensedCentres, countOpenApplications, OPEN_APPLICATION_STATUS_EXCLUDED } from "@/lib/centre-counts";
 import { StatTile } from "@/components/ui/stat-tile";
 import { RecordList } from "@/components/staff/RecordList";
 
@@ -13,11 +14,9 @@ export const dynamic = "force-dynamic";
 export default async function ReportsPage() {
   const session = await pageSession();
   const [centres, licences, inPipeline, notCleared, openCases, subsidyAwarded, byRegion] = await Promise.all([
-    prisma.facility.count({ where: { ...facilityScope(session), status: "ACTIVE" } }),
+    countLicensedCentres(facilityScope(session)),
     prisma.license.count({ where: { ...licenceScope(session), status: "ACTIVE" } }),
-    prisma.application.count({
-      where: { ...applicationScope(session), status: { notIn: ["DRAFT", "LICENSED", "PROVISIONAL", "REFUSED", "REVOKED", "WITHDRAWN"] } },
-    }),
+    countOpenApplications(applicationScope(session)),
     prisma.backgroundCheck.count({ where: { outcome: "UNSATISFACTORY" } }),
     prisma.adverseAction.count({ where: { ...adverseActionScope(session), resolvedAt: null } }),
     // Approved (or since ended) subsidy awards in the officer's regions.
@@ -38,7 +37,7 @@ export default async function ReportsPage() {
     return {
       r,
       total: sum(() => true),
-      open: sum((s) => !["LICENSED", "PROVISIONAL", "REFUSED", "REVOKED", "WITHDRAWN"].includes(s)),
+      open: sum((s) => !OPEN_APPLICATION_STATUS_EXCLUDED.includes(s)),
       licensed: sum((s) => s === "LICENSED" || s === "PROVISIONAL"),
       refused: sum((s) => s === "REFUSED" || s === "REVOKED"),
     };

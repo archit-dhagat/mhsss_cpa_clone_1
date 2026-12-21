@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, Banknote, SlidersHorizontal, BookOpen, MapPinned, ShieldCheck, Users } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { countLicensedCentres, countOpenApplications } from "@/lib/centre-counts";
 import { StatTile } from "@/components/ui/stat-tile";
 
 export const dynamic = "force-dynamic";
@@ -16,10 +17,10 @@ const LINKS = [
 
 export default async function AdminOverview() {
   const [centres, officers, inspectors, open] = await Promise.all([
-    prisma.facility.count({ where: { status: "ACTIVE" } }),
+    countLicensedCentres(),
     prisma.user.count({ where: { role: "REGULATOR", status: "ACTIVE" } }),
     prisma.user.count({ where: { role: "INSPECTOR", status: "ACTIVE" } }),
-    prisma.application.count({ where: { status: { notIn: ["DRAFT", "LICENSED", "REFUSED", "REVOKED", "WITHDRAWN"] } } }),
+    countOpenApplications(),
   ]);
 
   return (

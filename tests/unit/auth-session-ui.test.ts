@@ -17,7 +17,7 @@ describe("role -> dashboard map", () => {
       REGULATOR: "/regulator",
       INSPECTOR: "/inspector",
       PARENT: "/parent",
-      ADMIN: "/regulator",
+      ADMIN: "/admin",
     });
   });
   it.each(["", "SUPERUSER", "__proto__", "constructor", "toString"])("falls back to / for unknown role %j", (r) => {
