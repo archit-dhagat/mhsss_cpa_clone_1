@@ -123,10 +123,11 @@ Password for all: `demo1234`.
 
 | Email | Role (as shown in the portal) | Scope |
 |---|---|---|
-| `applicant@demo.gov` | Provider | Own applications (Region 4) |
+| `applicant@demo.gov` | Provider | Own applications (Region 4); none after a reset, the default demo provider |
+| `centres@demo.gov` | Provider | Own applications (Region 4): licensed Sunrise and three in progress |
 | `regulator@demo.gov` | CPA licensing officer | Region 4 |
 | `inspector@demo.gov` | Inspector | Regions 4 and 6 |
-| `parent@demo.gov` | Parent / guardian | Own subsidy and adoption cases |
+| `parent@demo.gov` | Parent / guardian | Own subsidy and adoption cases; none after a reset |
 | `admin@demo.gov` | MHSSS administrator | All regions, settings, security and audit |
 
 ## Roles and region scoping

@@ -14,9 +14,13 @@
 //     Sync now, Coursera report import and email-match confirm, manual
 //     certificate and officer verify, officer export, mark as left
 //   - a disabled account's session ending (seeded non-demo officer)
-// It creates its own records (a new provider application, a newly
-// registered parent), so it can be re-run; it does write to the database,
-// so run `npm run db:reset` afterwards for a clean demo.
+// It first checks the freshly reset demo accounts: applicant@demo.gov and
+// parent@demo.gov own nothing, centres@demo.gov owns the Region 4 centres.
+// It then creates its own records (new provider applications as
+// applicant@demo.gov, a newly registered parent, staff at Sunrise as
+// centres@demo.gov). Run `npm run db:reset` before it (the empty-account
+// checks fail on a second run otherwise; SMOKE_ALLOW_DIRTY=1 skips them) and
+// afterwards for a clean demo.
 // Prints a pass/fail table and exits non-zero on any failure.
 
 import { createHash } from "node:crypto";
@@ -157,7 +161,8 @@ const isRegion4 = (label) => /^Region 4\b/.test(label);
 
 const PAGES = {
   public: [null, ["/", "/search", "/adoption", "/login", "/register", "/help"]],
-  provider: ["applicant@demo.gov", ["/applicant", "/applicant/apply"]],
+  provider: ["applicant@demo.gov", ["/applicant", "/applicant/apply", "/applicant/staff"]],
+  centres: ["centres@demo.gov", ["/applicant", "/applicant/staff"]],
   officer: [
     "regulator@demo.gov",
     ["/regulator", "/regulator/applications", "/regulator/inspections", "/regulator/facilities", "/regulator/subsidy", "/regulator/adoption", "/regulator/referrals", "/regulator/protection", "/regulator/reports"],
@@ -256,7 +261,42 @@ async function main() {
   const inspector = await new Client("inspector").login("inspector@demo.gov");
   const parent = await new Client("parent").login("parent@demo.gov");
   const admin = await new Client("admin").login("admin@demo.gov");
-  const byRole = { public: anon, provider, officer, inspector, parent, admin };
+  // Second demo provider: owns Sunrise (licensed) and three applications in progress.
+  const owner = await new Client("provider with centres").login("centres@demo.gov");
+  const byRole = { public: anon, provider, centres: owner, officer, inspector, parent, admin };
+
+  // 0. Demo accounts after a reset, before anything is created for them:
+  //    the default provider and the demo parent own nothing.
+  const DIRTY_OK = process.env.SMOKE_ALLOW_DIRTY === "1";
+  const fresh = (name, fn) =>
+    check("Demo accounts", name, async () => {
+      if (DIRTY_OK) return "skipped (SMOKE_ALLOW_DIRTY=1)";
+      return fn();
+    });
+  await fresh("applicant@demo.gov has no applications (empty dashboard); reset the database first", async () => {
+    const r = expectStatus(await provider.get("/applicant"), 200, "/applicant");
+    if (!r.text.includes("No applications yet")) fail("dashboard is not the empty state");
+    if (r.text.includes("Continue your draft")) fail("a saved draft is on the dashboard");
+    const staff = expectStatus(await provider.get("/api/training/staff"), 200, "staff list").json.staff;
+    if (staff.length) fail(`${staff.length} staff on the empty provider`);
+  });
+  await fresh("parent@demo.gov has no subsidy, adoption or foster cases; reset the database first", async () => {
+    const caps = expectStatus(await parent.get("/api/caps/applications"), 200, "subsidy cases").json.cases;
+    if (caps.length) fail(`${caps.length} subsidy case(s): ${caps.map((c) => c.caseNumber).join(", ")}`);
+    const home = expectStatus(await parent.get("/parent"), 200, "/parent");
+    if (!home.text.includes("Apply to adopt or foster")) fail("parent dashboard lists adoption or foster applications");
+    if (home.text.includes("Your subsidy")) fail("parent dashboard shows a subsidy case");
+    const track = expectStatus(await parent.get("/adoption/track"), 200, "/adoption/track");
+    if (/CPA-(AD|FC)-\d{4}-\d{4}/.test(track.text)) fail("tracker lists an adoption or foster case");
+  });
+  await check("Demo accounts", "centres@demo.gov owns Sunrise (licensed) and applications in progress", async () => {
+    const r = expectStatus(await owner.get("/applicant"), 200, "/applicant");
+    for (const name of ["Sunrise Day Care Centre", "Discovery Kids Centre", "Kaieteur Kids Day Care Centre"]) {
+      if (!r.text.includes(name)) fail(`dashboard lacks ${name}`);
+    }
+    const staff = expectStatus(await owner.get("/api/training/staff"), 200, "staff list").json.staff;
+    if (!staff.length) fail("no Sunrise staff");
+  });
 
   // 1. Key pages per role return 200 (redirects not followed).
   for (const [role, [, paths]] of Object.entries(PAGES)) {
@@ -591,7 +631,7 @@ async function main() {
   const INFANTS = "health-care-and-promotion-for-infants-and-toddlers";
   const tr = { sunrise: null, r1: null, outOfRegionCentres: [], courseId: null, recordC: null, recordR1: null };
 
-  const providerStaff = async () => expectStatus(await provider.get("/api/training/staff"), 200, "provider staff list").json.staff;
+  const providerStaff = async () => expectStatus(await owner.get("/api/training/staff"), 200, "provider staff list").json.staff;
   const findStaff = (list, name) => list.find((s) => s.fullName === name);
   const mustFind = (list, name) => findStaff(list, name) ?? fail(`${name} not in the staff list`);
 
@@ -611,45 +651,45 @@ async function main() {
     tr.r1 = [...centres.values()].find((c) => /^Region 1\b/.test(c.region))?.id ?? fail("no Region 1 centre with staff");
     tr.outOfRegionCentres = [...centres.entries()].filter(([, c]) => !isRegion4(c.region)).map(([name]) => name);
     if (!tr.outOfRegionCentres.length) fail("no out-of-region centres to compare against");
-    const page = expectStatus(await provider.get("/applicant/staff"), 200, "/applicant/staff");
+    const page = expectStatus(await owner.get("/applicant/staff"), 200, "/applicant/staff");
     tr.courseId = page.text.match(/courseId\\":\\"([a-z0-9]{20,})\\",\\"title\\":\\"Psychological First Aid 2\.0/)?.[1] ?? fail("course id not on /applicant/staff");
     return `${centres.size} centres, ${tr.outOfRegionCentres.length} outside Region 4`;
   });
 
   await check(T, "provider adds a staff member; it is listed; out-of-scope centre -> 404", async () => {
-    const add = (facilityId, s) => provider.post("/api/training/staff", { facilityId, ...s, position: "CAREGIVER", startDate: "2024-01-15" });
+    const add = (facilityId, s) => owner.post("/api/training/staff", { facilityId, ...s, position: "CAREGIVER", startDate: "2024-01-15" });
     expectStatus(await add(tr.sunrise, staffA), 201, "add staff");
     const a = mustFind(await providerStaff(), staffA.fullName);
     if (a.status !== "ACTIVE" || a.trainingState !== "NOT_INVITED") fail(`new staff ${a.status}/${a.trainingState}`);
     if ("externalId" in a) fail("provider received the opaque external id");
     expectStatus(await add(tr.sunrise, staffA), 409, "same email twice");
     expectStatus(await add(tr.r1, { fullName: `Smoke Intruder ${RUN}`, email: tmail("x") }), 404, "out-of-scope centre");
-    expectStatus(await provider.get(`/api/training/staff?facilityId=${tr.r1}`), 200, "out-of-scope list").json.staff.length === 0 ||
+    expectStatus(await owner.get(`/api/training/staff?facilityId=${tr.r1}`), 200, "out-of-scope list").json.staff.length === 0 ||
       fail("provider sees another centre's staff");
   });
 
   await check(T, "roster CSV import adds 2 rows; a file with one bad row adds nothing", async () => {
     const header = "Full name,Email,Phone,Position,Start date";
     const good = [header, `${staffB.fullName},${staffB.email},+592 600 1111,Caregiver,2024-02-01`, `${staffC.fullName},${staffC.email},,ASSISTANT,15/03/2024`].join("\r\n");
-    const r = expectStatus(await provider.post("/api/training/staff/import", { facilityId: tr.sunrise, csv: good }), 201, "import");
+    const r = expectStatus(await owner.post("/api/training/staff/import", { facilityId: tr.sunrise, csv: good }), 201, "import");
     if (r.json?.added !== 2) fail(`added ${r.json?.added}`);
     const bad = [header, `${staffD.fullName},${staffD.email},,CAREGIVER,2024-02-01`, `Smoke Bad Row ${RUN},not-an-email,,WIZARD,2099-01-01`].join("\n");
-    const b = expectStatus(await provider.post("/api/training/staff/import", { facilityId: tr.sunrise, csv: bad }), 400, "bad import");
+    const b = expectStatus(await owner.post("/api/training/staff/import", { facilityId: tr.sunrise, csv: bad }), 400, "bad import");
     if (!Array.isArray(b.json?.errors) || !b.json.errors.some((e) => e.line === 3)) fail(`errors ${JSON.stringify(b.json?.errors)}`);
     const list = await providerStaff();
     mustFind(list, staffB.fullName);
     mustFind(list, staffC.fullName);
     if (findStaff(list, staffD.fullName)) fail("the good row of a rejected file was added");
-    expectStatus(await provider.post("/api/training/staff/import", { facilityId: tr.r1, csv: good }), 404, "import to out-of-scope centre");
+    expectStatus(await owner.post("/api/training/staff/import", { facilityId: tr.r1, csv: good }), 404, "import to out-of-scope centre");
   });
 
   await check(T, "invite: no consent -> 400, consent -> INVITED, again -> 409", async () => {
     const a = mustFind(await providerStaff(), staffA.fullName);
-    expectStatus(await provider.post(`/api/training/staff/${a.id}/invite`, {}), 400, "no consent");
-    expectStatus(await provider.post(`/api/training/staff/${a.id}/invite`, { consent: false }), 400, "consent false");
-    const r = expectStatus(await provider.post(`/api/training/staff/${a.id}/invite`, { consent: true }), 200, "invite");
+    expectStatus(await owner.post(`/api/training/staff/${a.id}/invite`, {}), 400, "no consent");
+    expectStatus(await owner.post(`/api/training/staff/${a.id}/invite`, { consent: false }), 400, "consent false");
+    const r = expectStatus(await owner.post(`/api/training/staff/${a.id}/invite`, { consent: true }), 200, "invite");
     if (r.json?.trainingState !== "INVITED") fail(`state ${r.json?.trainingState}`);
-    expectStatus(await provider.post(`/api/training/staff/${a.id}/invite`, { consent: true }), 409, "invite again");
+    expectStatus(await owner.post(`/api/training/staff/${a.id}/invite`, { consent: true }), 409, "invite again");
     if (mustFind(await providerStaff(), staffA.fullName).trainingState !== "INVITED") fail("list does not show INVITED");
   });
 
@@ -689,12 +729,12 @@ async function main() {
   await check(T, "manual certificate: Coursera link accepted, other link -> 400; R4 officer verifies once", async () => {
     const c = mustFind(await providerStaff(), staffC.fullName);
     expectStatus(
-      await provider.post("/api/training/records", { staffId: c.id, courseId: tr.courseId, verifyUrl: `https://example.com/verify/SMOKE${RUN}` }),
+      await owner.post("/api/training/records", { staffId: c.id, courseId: tr.courseId, verifyUrl: `https://example.com/verify/SMOKE${RUN}` }),
       400,
       "non-Coursera link"
     );
     const r = expectStatus(
-      await provider.post("/api/training/records", { staffId: c.id, courseId: tr.courseId, verifyUrl: `https://www.coursera.org/verify/SMOKE${RUN.toUpperCase()}` }),
+      await owner.post("/api/training/records", { staffId: c.id, courseId: tr.courseId, verifyUrl: `https://www.coursera.org/verify/SMOKE${RUN.toUpperCase()}` }),
       201,
       "add certificate"
     );
@@ -747,12 +787,12 @@ async function main() {
 
   await check(T, "mark as left: LEFT and REMOVED; then no edits or certificates", async () => {
     const a = mustFind(await providerStaff(), staffA.fullName);
-    const r = expectStatus(await provider.patch(`/api/training/staff/${a.id}`, { status: "LEFT" }), 200, "mark left");
+    const r = expectStatus(await owner.patch(`/api/training/staff/${a.id}`, { status: "LEFT" }), 200, "mark left");
     if (r.json?.status !== "LEFT" || r.json?.trainingState !== "REMOVED") fail(`result ${r.json?.status}/${r.json?.trainingState}`);
     const again = mustFind(await providerStaff(), staffA.fullName);
     if (again.status !== "LEFT" || again.trainingState !== "REMOVED" || !again.endedAt) fail(`list ${again.status}/${again.trainingState}`);
-    expectStatus(await provider.patch(`/api/training/staff/${a.id}`, { status: "LEFT" }), 409, "leave twice");
-    expectStatus(await provider.post(`/api/training/staff/${a.id}/invite`, { consent: true }), 409, "invite after leaving");
+    expectStatus(await owner.patch(`/api/training/staff/${a.id}`, { status: "LEFT" }), 409, "leave twice");
+    expectStatus(await owner.post(`/api/training/staff/${a.id}/invite`, { consent: true }), 409, "invite after leaving");
   });
 
   const tprobe = (name, fn, expected) =>
@@ -783,9 +823,9 @@ async function main() {
   await tprobe("officer on the admin training routes -> 403", () => allStatus(adminRoutes(officer), 403), 403);
   await tprobe("inspector exports -> 403", () => inspector.get("/api/training/export"), 403);
   await tprobe("inspector on the admin training routes -> 403", () => allStatus(adminRoutes(inspector), 403), 403);
-  await tprobe("applicant verifies a certificate -> 403", () => provider.post(`/api/training/records/${tr.recordC ?? "x"}/verify`), 403);
-  await tprobe("applicant on the admin training routes -> 403", () => allStatus(adminRoutes(provider), 403), 403);
-  await tprobe("applicant exports -> 403", () => provider.get("/api/training/export"), 403);
+  await tprobe("applicant verifies a certificate -> 403", () => owner.post(`/api/training/records/${tr.recordC ?? "x"}/verify`), 403);
+  await tprobe("applicant on the admin training routes -> 403", () => allStatus(adminRoutes(owner), 403), 403);
+  await tprobe("applicant exports -> 403", () => owner.get("/api/training/export"), 403);
 
   // Training pages per role, and the page-level guards.
   const tpage = (name, client, path, expectFn) =>
@@ -802,7 +842,7 @@ async function main() {
     if (!r.location?.startsWith(prefix)) fail(`Location ${r.location}`);
     return r.location;
   };
-  await tpage("provider /applicant/staff", provider, "/applicant/staff", ok200([staffB.fullName]));
+  await tpage("provider /applicant/staff", owner, "/applicant/staff", ok200([staffB.fullName]));
   await tpage("officer /regulator/training", officer, "/regulator/training", ok200(["Sunrise Day Care Centre"]));
   await tpage("officer /regulator/training/[Sunrise]", officer, () => `/regulator/training/${tr.sunrise}`, ok200([staffC.fullName]));
   await tpage("officer /regulator/training/[Region 1 centre] -> 404", officer, () => `/regulator/training/${tr.r1}`, (r) => expectStatus(r, 404, "page") && "404");

@@ -14,10 +14,10 @@ Social Security (MHSSS), Guyana. One codebase serves these audiences:
 | Audience | URL area | Who they are | Demo login |
 |---|---|---|---|
 | Public | `/`, `/search`, `/adoption`, `/help` | Anyone finding a licensed centre or reading about adoption | (none) |
-| Provider | `/applicant` | Someone opening or running a childcare centre | `applicant@demo.gov` |
+| Provider | `/applicant` | Someone opening or running a childcare centre | `applicant@demo.gov` (no applications yet; the default) or `centres@demo.gov` (owns Sunrise and three applications in progress) |
 | CPA licensing officer | `/regulator` | CPA staff for their regions | `regulator@demo.gov` |
 | Inspector | `/inspector` | Field staff who carry out assessments | `inspector@demo.gov` |
-| Parent / guardian | `/parent`, `/adoption/apply`, `/adoption/track` | Families: subsidy, adoption and foster care | `parent@demo.gov` |
+| Parent / guardian | `/parent`, `/adoption/apply`, `/adoption/track` | Families: subsidy, adoption and foster care | `parent@demo.gov` (no cases yet) |
 | MHSSS administrator | `/admin` (and all of `/regulator`) | Settings, security and audit, all regions | `admin@demo.gov` |
 
 Password for every demo account: `demo1234`. With `DEMO_MODE=true`, `/login` shows one-click demo
@@ -199,7 +199,8 @@ Security and audit (`/admin/compliance`):
 | Step | Login | Do this | Workflow |
 |---|---|---|---|
 | 1 | (none) | `/search`: filter Region 4, open Sunrise Day Care Centre | C |
-| 2 | applicant@demo.gov | Dashboard: open an application and its tracker; start a new application | A |
+| 2 | applicant@demo.gov | Empty dashboard: start a new application | A |
+| 2b | centres@demo.gov | Dashboard: open Sunrise (licensed) and an application in progress, with its tracker | A |
 | 3 | regulator@demo.gov | Applications: review documents, record checks, schedule an assessment | A |
 | 4 | inspector@demo.gov | Open an assigned assessment, add a finding, record the outcome | A |
 | 5 | regulator@demo.gov | Issue a full or provisional licence; open Little Explorers to see a provisional licence | A |

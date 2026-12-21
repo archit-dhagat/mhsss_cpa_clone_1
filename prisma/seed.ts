@@ -7,11 +7,13 @@
  * CPA register before a live demo.
  *
  * Personas (password demo1234):
- *   - applicant@demo.gov  Savitri Ramdeen  (provider, Region 4, 4 applications)
+ *   - applicant@demo.gov  Michelle Doodnauth (provider, Region 4, no applications yet: the default demo provider)
+ *   - centres@demo.gov    Savitri Ramdeen  (provider, Region 4, 4 applications incl. licensed Sunrise)
  *   - regulator@demo.gov  Roxanne Bacchus  (CPA licensing officer, Region 4)
  *   - inspector@demo.gov  Trevor Alleyne   (inspector, Regions 4 and 6)
  *   - admin@demo.gov      MHSSS Admin      (administrator, all regions)
- *   - parent@demo.gov     Candace Lewis    (working parent, Region 3)
+ *   - parent@demo.gov     Candace Lewis    (working parent, Region 3, no cases yet)
+ *   (Ravi Singh, ravi.singh@example.com, holds the seeded parent subsidy history.)
  *
  * Re-run with: npm run db:reset
  */
@@ -105,7 +107,10 @@ async function main() {
       },
     });
 
-  const applicant = await user("applicant@demo.gov", "Savitri Ramdeen", "APPLICANT", "R4");
+  // The default demo provider owns nothing, so a demo starts from an empty dashboard.
+  await user("applicant@demo.gov", "Michelle Doodnauth", "APPLICANT", "R4");
+  // A second demo provider owns the Region 4 centres (licensed Sunrise and three in progress).
+  const centresOwner = await user("centres@demo.gov", "Savitri Ramdeen", "APPLICANT", "R4");
   const marcia = await user("marcia.fraser@example.com", "Marcia Fraser", "APPLICANT", "R7");
   const dennis = await user("dennis.hinds@example.com", "Dennis Hinds", "APPLICANT", "R9");
   const neesha = await user("neesha.mohamed@example.com", "Neesha Mohamed", "APPLICANT", "R6");
@@ -120,10 +125,11 @@ async function main() {
     OTHER_REGIONS.filter((r) => r !== "R6")
   );
   await user("admin@demo.gov", "MHSSS Admin", "ADMIN", null);
-  const parent = await user("parent@demo.gov", "Candace Lewis", "PARENT", "R3");
+  // The demo parent owns nothing (no subsidy, adoption or foster cases).
+  await user("parent@demo.gov", "Candace Lewis", "PARENT", "R3");
   const parent2 = await user("ravi.singh@example.com", "Ravi Singh", "PARENT", "R4");
 
-  console.log("  ✓ Users (11)");
+  console.log("  ✓ Users (12)");
 
   const officerFor = (regionId: string) => (regionId === "R4" ? regulator : officer2);
   const inspectorFor = (regionId: string) => (regionId === "R4" || regionId === "R6" ? inspector : inspector2);
@@ -162,10 +168,10 @@ async function main() {
     { key: "hillside", name: "Hillside Children's Centre", owner: marcia, type: "DAY_CARE", regionId: "R1", town: "Mabaruma", address: "Lot 12 Hosororo Road", capacity: 30, ages: "1–2, 2–3, 3–5 years", status: "LICENSED", acceptsSubsidy: true, startedAgo: 240, feePaid: true, phone: "+592 777 5012" },
     { key: "tinytots", name: "Tiny Tots Day Care Centre", owner: marcia, type: "DAY_CARE", regionId: "R2", town: "Anna Regina", address: "Lot 4 Public Road", capacity: 40, ages: "1–2, 2–3, 3–5 years", status: "ASSESSMENT_SCHEDULED", startedAgo: 50, phone: "+592 771 4410" },
     { key: "mangotree", name: "Mango Tree Home Care", owner: neesha, type: "HOME_BASED", regionId: "R3", town: "Vreed-en-Hoop", address: "Lot 27 Best Village", capacity: 6, ages: "0–1, 1–2, 2–3 years", status: "SUBMITTED", startedAgo: 3, phone: "+592 264 2290" },
-    { key: "ramdeen", name: "Ramdeen Home Care", owner: applicant, type: "HOME_BASED", regionId: "R4", town: "Diamond, East Bank Demerara", address: "Lot 88 Diamond New Scheme", capacity: 6, ages: "0–1, 1–2, 2–3 years", status: "DRAFT", startedAgo: 1, phone: "+592 216 0101" },
-    { key: "kaieteur", name: "Kaieteur Kids Day Care Centre", owner: applicant, type: "DAY_CARE", regionId: "R4", town: "Campbellville, Georgetown", address: "Lot 41 Sheriff Street", capacity: 45, ages: "1–2, 2–3, 3–5 years", status: "UNDER_REVIEW", startedAgo: 6, phone: "+592 227 4123" },
-    { key: "discovery", name: "Discovery Kids Centre", owner: applicant, type: "DAY_CARE", regionId: "R4", town: "Kitty, Georgetown", address: "Lot 9 Pike Street", capacity: 60, ages: "0–1, 1–2, 2–3, 3–5 years", status: "ASSESSMENT_COMPLETE", startedAgo: 45, phone: "+592 226 1990" },
-    { key: "sunrise", name: "Sunrise Day Care Centre", owner: applicant, type: "DAY_CARE", regionId: "R4", town: "Bel Air Park, Georgetown", address: "Lot 3 Duncan Street", capacity: 50, ages: "0–1, 1–2, 2–3, 3–5 years", status: "LICENSED", centreOfExcellence: true, acceptsSubsidy: true, startedAgo: 150, feePaid: true, phone: "+592 225 8800" },
+    { key: "ramdeen", name: "Ramdeen Home Care", owner: centresOwner, type: "HOME_BASED", regionId: "R4", town: "Diamond, East Bank Demerara", address: "Lot 88 Diamond New Scheme", capacity: 6, ages: "0–1, 1–2, 2–3 years", status: "DRAFT", startedAgo: 1, phone: "+592 216 0101" },
+    { key: "kaieteur", name: "Kaieteur Kids Day Care Centre", owner: centresOwner, type: "DAY_CARE", regionId: "R4", town: "Campbellville, Georgetown", address: "Lot 41 Sheriff Street", capacity: 45, ages: "1–2, 2–3, 3–5 years", status: "UNDER_REVIEW", startedAgo: 6, phone: "+592 227 4123" },
+    { key: "discovery", name: "Discovery Kids Centre", owner: centresOwner, type: "DAY_CARE", regionId: "R4", town: "Kitty, Georgetown", address: "Lot 9 Pike Street", capacity: 60, ages: "0–1, 1–2, 2–3, 3–5 years", status: "ASSESSMENT_COMPLETE", startedAgo: 45, phone: "+592 226 1990" },
+    { key: "sunrise", name: "Sunrise Day Care Centre", owner: centresOwner, type: "DAY_CARE", regionId: "R4", town: "Bel Air Park, Georgetown", address: "Lot 3 Duncan Street", capacity: 50, ages: "0–1, 1–2, 2–3, 3–5 years", status: "LICENSED", centreOfExcellence: true, acceptsSubsidy: true, startedAgo: 150, feePaid: true, phone: "+592 225 8800" },
     { key: "acorn", name: "Acorn Home Care", owner: dennis, type: "HOME_BASED", regionId: "R5", town: "Fort Wellington", address: "Lot 15 Main Road", capacity: 6, ages: "1–2, 2–3, 3–5 years", status: "LICENSED", acceptsSubsidy: true, startedAgo: 90, feePaid: true, phone: "+592 232 0450" },
     { key: "mohamed", name: "Mohamed Family Care", owner: neesha, type: "HOME_BASED", regionId: "R6", town: "New Amsterdam", address: "Lot 61 Strand", capacity: 6, ages: "1–2, 2–3 years", status: "REGISTERED", startedAgo: 30, phone: "+592 333 2611" },
     { key: "bartica", name: "Bartica Early Learning Centre", owner: marcia, type: "DAY_CARE", regionId: "R7", town: "Bartica", address: "Lot 7 Second Avenue", capacity: 35, ages: "2–3, 3–5 years", status: "LICENSED", centreOfExcellence: true, acceptsSubsidy: true, startedAgo: 360, feePaid: true, phone: "+592 455 2207" },
@@ -179,7 +185,7 @@ async function main() {
     // Scheduled assessment for inspector@demo.gov, part way through: some areas marked satisfactory.
     { key: "brightpath", name: "Bright Path Day Care Centre", owner: dennis, type: "DAY_CARE", regionId: "R4", town: "Herstelling, East Bank Demerara", address: "Lot 40 Herstelling Public Road", capacity: 30, ages: "1–2, 2–3, 3–5 years", status: "ASSESSMENT_SCHEDULED", startedAgo: 30, phone: "+592 265 7720" },
     // ── END staff-console demo rows ──
-    // Licence fee demo: Discovery Kids (above, Savitri's) has the fee due so the
+    // Licence fee demo: Discovery Kids (above, Savitri's, centres@demo.gov) has the fee due so the
     // provider can pay it; Palm Court has paid, so the officer can issue straight away.
     { key: "palmcourt", name: "Palm Court Day Care Centre", owner: marcia, type: "DAY_CARE", regionId: "R4", town: "Lodge, Georgetown", address: "Lot 18 Palm Court Road", capacity: 40, ages: "1–2, 2–3, 3–5 years", status: "ASSESSMENT_COMPLETE", startedAgo: 40, feePaid: true, phone: "+592 225 3344" },
     // ══ Phase 7a: a licensed night care centre in Region 4, so night-care referrals can be demoed (invented) ══
@@ -587,10 +593,10 @@ async function main() {
 
   // ── Background checks (police clearance) ──────────────────────────
   const bgChecks = [
-    { subjectId: applicant.id, facilityId: sunrise.id, applicantType: "DIRECTOR", status: "DETERMINATION_COMPREHENSIVE", determinationType: "COMPREHENSIVE", outcome: "SATISFACTORY", appliedAgo: 80, fingerAgo: 70, decidedAgo: 50, expiresInDays: 5 * 365 - 50 },
+    { subjectId: centresOwner.id, facilityId: sunrise.id, applicantType: "DIRECTOR", status: "DETERMINATION_COMPREHENSIVE", determinationType: "COMPREHENSIVE", outcome: "SATISFACTORY", appliedAgo: 80, fingerAgo: 70, decidedAgo: 50, expiresInDays: 5 * 365 - 50 },
     { subjectId: marcia.id, facilityId: null, applicantType: "DIRECTOR", status: "SEARCHES_IN_PROGRESS", appliedAgo: 5, fingerAgo: 2, decidedAgo: null, expiresInDays: null },
     { subjectId: dennis.id, facilityId: null, applicantType: "EMPLOYEE", status: "DETERMINATION_NATIONAL", determinationType: "NATIONAL", outcome: "SATISFACTORY", appliedAgo: 12, fingerAgo: 8, decidedAgo: 4, expiresInDays: 41 },
-    { subjectId: parent.id, facilityId: null, applicantType: "RESIDENT_17PLUS", status: "UNSATISFACTORY", determinationType: "COMPREHENSIVE", outcome: "UNSATISFACTORY", reasonCode: "FELONY_OTHER", reasonText: "Conviction on record (mitigable). Applicant may appeal to the CPA.", appealEligible: true, appliedAgo: 30, fingerAgo: 25, decidedAgo: 12, expiresInDays: null },
+    { subjectId: parent2.id, facilityId: null, applicantType: "RESIDENT_17PLUS", status: "UNSATISFACTORY", determinationType: "COMPREHENSIVE", outcome: "UNSATISFACTORY", reasonCode: "FELONY_OTHER", reasonText: "Conviction on record (mitigable). Applicant may appeal to the CPA.", appealEligible: true, appliedAgo: 30, fingerAgo: 25, decidedAgo: 12, expiresInDays: null },
     { subjectId: neesha.id, facilityId: null, applicantType: "DIRECTOR", status: "LIVESCAN_SCHEDULED", appliedAgo: 2, fingerAgo: null, decidedAgo: null, expiresInDays: null },
   ] as const;
   for (const bc of bgChecks as readonly any[]) {
@@ -779,27 +785,28 @@ async function main() {
     return app;
   };
 
-  const lewisKids: SeedChild[] = [
-    { firstName: "Zara", lastName: "Lewis", dob: yearsAgo(2.5) },
-    { firstName: "Theo", lastName: "Lewis", dob: yearsAgo(4.5) },
+  const singhKids: SeedChild[] = [
+    { firstName: "Zara", lastName: "Singh", dob: yearsAgo(2.5) },
+    { firstName: "Theo", lastName: "Singh", dob: yearsAgo(4.5) },
   ];
-  // Candace Lewis (parent@demo.gov, Region 3) chose Sunrise (Region 4).
-  // First award has ended; the current one ends in about 10 days (renewal due).
+  // Ravi Singh (ravi.singh@example.com, Region 4) chose Sunrise (Region 4).
+  // First award has ended; the current one ends in about 10 days (renewal due),
+  // and his renewal, adding baby Hana, waits in the Region 4 queue.
   await subsidyCase({
-    parentId: parent.id, caseNumber: "CPA-SUB-2026-000412", status: "ENDED", centre: sunrise, centreRegion: "R4",
-    phone: "+592 600 1234", employer: "Riverside Packaging", job: "Packing supervisor", hours: 40,
-    children: lewisKids, submittedAgo: 200, reviewAgo: 196, decidedAgo: 192, decidedBy: regulator.id, periodStartAgo: 192,
+    parentId: parent2.id, caseNumber: "CPA-SUB-2026-000412", status: "ENDED", centre: sunrise, centreRegion: "R4",
+    phone: "+592 611 4402", employer: "Eastside Electrical Services", job: "Electrician", hours: 40,
+    children: singhKids, submittedAgo: 200, reviewAgo: 196, decidedAgo: 192, decidedBy: regulator.id, periodStartAgo: 192,
   });
   await subsidyCase({
-    parentId: parent.id, caseNumber: "CPA-SUB-2026-001234", status: "APPROVED", centre: sunrise, centreRegion: "R4",
-    phone: "+592 600 1234", employer: "Riverside Packaging", job: "Packing supervisor", hours: 40,
-    children: lewisKids, submittedAgo: 88, reviewAgo: 86, decidedAgo: 82, decidedBy: regulator.id, periodStartAgo: 82,
+    parentId: parent2.id, caseNumber: "CPA-SUB-2026-001234", status: "APPROVED", centre: sunrise, centreRegion: "R4",
+    phone: "+592 611 4402", employer: "Eastside Electrical Services", job: "Electrician", hours: 40,
+    children: singhKids, submittedAgo: 88, reviewAgo: 86, decidedAgo: 82, decidedBy: regulator.id, periodStartAgo: 82,
   });
   // Region 4 queue (Sunrise)
   await subsidyCase({
     parentId: parent2.id, caseNumber: "CPA-SUB-2026-001801", status: "SUBMITTED", centre: sunrise, centreRegion: "R4",
     phone: "+592 611 4402", employer: "Eastside Electrical Services", job: "Electrician", hours: 40,
-    children: [{ firstName: "Hana", lastName: "Singh", dob: yearsAgo(1.5) }], submittedAgo: 2,
+    children: [...singhKids, { firstName: "Hana", lastName: "Singh", dob: yearsAgo(1.5) }], submittedAgo: 2,
   });
   await subsidyCase({
     parentId: alicia.id, caseNumber: "CPA-SUB-2026-001777", status: "UNDER_REVIEW", centre: sunrise, centreRegion: "R4",
@@ -840,7 +847,7 @@ async function main() {
     ],
     submittedAgo: 40, reviewAgo: 38, decidedAgo: 35, decidedBy: officer2.id, periodStartAgo: 35,
   });
-  console.log("  ✓ Subsidy parents (5 more, 16 users in all)");
+  console.log("  ✓ Subsidy parents (5 more, 17 users in all)");
   // ══ end Phase 5 subsidy cases ══
 
   // Phase 7a: old CapsPayment demo rows removed with the legacy CAPS models.
@@ -848,7 +855,7 @@ async function main() {
 
   void inspector2;
   // ══ Phase 7a: security and audit console content (clear-first, re-runnable) ══
-  await seedCompliance(prisma, { applicantId: applicant.id, regulatorId: regulator.id, inspectorId: inspector.id });
+  await seedCompliance(prisma, { applicantId: centresOwner.id, regulatorId: regulator.id, inspectorId: inspector.id });
   console.log("  ✓ Security and audit: controls, data map, actions, suppliers, incidents, changes, access reviews");
 
   // ── Workforce training (after seedCompliance, which clears ConsentRecord) ──
@@ -857,18 +864,19 @@ async function main() {
   // ══ end Phase 7a ══
 
   // ── Phase 6: adoption, foster, referrals, protection (see seedPhase6) ──
-  await seedPhase6({ passwordHash, regulator, officer2, parent, parent2 });
+  await seedPhase6({ passwordHash, regulator, officer2, parent2 });
 
   // Case numbers (CPA-LC-YYYY-NNNN) for every licence application, oldest first.
   const numbered = await backfillLicenceCaseNumbers(prisma);
   console.log(`  ✓ Licence case numbers (${numbered})`);
 
   console.log("\nDemo accounts (password demo1234):");
-  console.log("  applicant@demo.gov  Savitri Ramdeen   provider, Region 4");
+  console.log("  applicant@demo.gov  Michelle Doodnauth provider, Region 4, no applications (default)");
+  console.log("  centres@demo.gov    Savitri Ramdeen   provider, Region 4, licensed and in-progress centres");
   console.log("  regulator@demo.gov  Roxanne Bacchus   CPA licensing officer, Region 4");
   console.log("  inspector@demo.gov  Trevor Alleyne    inspector, Regions 4 and 6");
   console.log("  admin@demo.gov      MHSSS Admin       administrator, all regions");
-  console.log("  parent@demo.gov     Candace Lewis     parent, Region 3");
+  console.log("  parent@demo.gov     Candace Lewis     parent, Region 3, no cases");
 }
 
 function yearsAgo(years: number): Date {
@@ -929,10 +937,9 @@ async function seedPhase6(ctx: {
   passwordHash: string;
   regulator: { id: string };
   officer2: { id: string };
-  parent: { id: string };
   parent2: { id: string };
 }) {
-  const { passwordHash, regulator, officer2, parent, parent2 } = ctx;
+  const { passwordHash, regulator, officer2, parent2 } = ctx;
   const year = new Date().getFullYear();
   const officerFor = (regionId: string) => (regionId === "R4" ? regulator.id : officer2.id);
   const counters: Record<string, number> = {};
@@ -1006,14 +1013,6 @@ async function seedPhase6(ctx: {
     {
       user: khan, type: "FOSTER", regionId: "R4", town: "Lot 55 Mon Repos, East Coast Demerara", status: "APPROVED_CARER", marital: "WIDOWED", startedAgo: 120,
       applicants: [{ first: "Farida", last: "Khan", sex: "FEMALE", dob: "1972-01-17", job: "Retired teacher" }],
-      children: [],
-    },
-    {
-      user: parent, type: "FOSTER", regionId: "R3", town: "Lot 10 Parika, East Bank Essequibo", status: "ASSESSMENT", marital: "MARRIED", startedAgo: 25,
-      applicants: [
-        { first: "Candace", last: "Lewis", sex: "FEMALE", dob: "1991-05-05", job: "Bank clerk" },
-        { first: "Marlon", last: "Lewis", sex: "MALE", dob: "1989-09-19", job: "Electrician" },
-      ],
       children: [],
     },
     {

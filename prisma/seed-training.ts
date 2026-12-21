@@ -56,7 +56,7 @@ const mail = (name: string) => name.toLowerCase().replace(/[^a-z ]/g, "").trim()
 
 // Centre name → roster. Centres are the ACTIVE (licensed) demo facilities.
 const ROSTERS: Record<string, StaffSeed[]> = {
-  // Region 4 · owned by applicant@demo.gov (Savitri Ramdeen): every state.
+  // Region 4 · owned by centres@demo.gov (Savitri Ramdeen): every state.
   "Sunrise Day Care Centre": [
     { name: "Andrea Persaud", position: "DIRECTOR", startedDaysAgo: 2200, state: "MEMBER", progress: { intro: "done", safety: "done", infants: 50, spec: false } },
     { name: "Shondell Williams", position: "CAREGIVER", startedDaysAgo: 900, state: "MEMBER", progress: { intro: 50, safety: 25 } },

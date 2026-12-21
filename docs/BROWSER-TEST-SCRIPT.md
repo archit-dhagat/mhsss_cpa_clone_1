@@ -23,10 +23,12 @@ Every password is `demo1234`.
 
 | Short name | How to sign in |
 |---|---|
-| Provider | /login → under «Try the demonstration» press «Provider» |
+| Provider | /login → under «Try the demonstration» press «Provider» (Michelle Doodnauth: no applications yet) |
+| Provider with centres | /login → «Provider with centres» (Savitri Ramdeen: owns Sunrise, Discovery Kids, Kaieteur Kids, Ramdeen Home Care) |
 | Officer | /login → «CPA officer» |
 | Inspector | /login → «Inspector» |
-| Parent | /login → «Parent» |
+| Parent | /login → «Parent» (Candace Lewis: no cases yet) |
+| Ravi | /login → type `ravi.singh@example.com` and `demo1234` → «Sign in» (parent with a subsidy award due for renewal) |
 | Admin | /login → «Administrator» |
 | Kezia | /login → type `kezia.persaud@example.com` and `demo1234` → «Sign in» |
 
@@ -55,7 +57,7 @@ A12. Resize the window to about 400 px wide (or note that you cannot). Open `/`,
 
 ## Part B. Provider: dashboard and new application (Provider)
 
-B1. Sign in as Provider. Expect «Welcome, Savitri», three tiles and the sections «In progress» and «Licences and decisions».
+B1. Sign in as Provider. Expect «Welcome, Michelle» and «No applications yet» (no tiles, no applications).
 B2. Press «Apply for a licence».
 - Type: «Day care centre», «Continue».
 - Centre: name `Little Stars Day Care`, «Region» Region 4, town `Georgetown`, address `12 Sample Street`, «Continue».
@@ -63,7 +65,7 @@ B2. Press «Apply for a licence».
 - Operator: «Individual», phone `6001234`, «Continue».
 - Documents: add files to all 11 if you can. Note that «Submit application» stays disabled until all are added.
 - If uploads worked: «Continue», then «Submit application». Expect «Submitted». If not: press «Save draft».
-B3. Back on the dashboard, open Sunrise Day Care Centre. Note the tracker, the licence card and the «Paid» fee.
+B3. Back on the dashboard, note your new application. Sign in as Provider with centres. Expect «Welcome, Savitri», three tiles and the sections «In progress» and «Licences and decisions». Open Sunrise Day Care Centre. Note the tracker, the licence card and the «Paid» fee.
 
 ## Part C. Licensing a centre end to end
 
@@ -83,8 +85,8 @@ C13. Open Discovery Kids Centre: expect «Fee: Due» and «Issue provisional lic
 C14. Open Little Explorers Day Care Centre, press «Schedule re-assessment», Trevor Alleyne, «Schedule».
 C15. Sign in as Inspector, open Little Explorers, press «Mark satisfactory» on every area, then «Record outcome» «Passed», «Save outcome».
 C16. Sign in as Officer, open Little Explorers, press «Upgrade to full licence», confirm. Note that the licence number is unchanged.
-C17. Sign in as Provider. Open Kaieteur Kids: note the banner asking for documents. Upload a file on the requested row if you can, then press «Resubmit».
-C18. Still as Provider, open Discovery Kids Centre. Press «Pay licence fee», then «Mark as paid (demo)». Expect «Paid on» today's date. Sign in as Officer, open Discovery Kids Centre, press «Issue provisional licence», confirm.
+C17. Sign in as Provider with centres. Open Kaieteur Kids: note the banner asking for documents. Upload a file on the requested row if you can, then press «Resubmit».
+C18. Still as Provider with centres, open Discovery Kids Centre. Press «Pay licence fee», then «Mark as paid (demo)». Expect «Paid on» today's date. Sign in as Officer, open Discovery Kids Centre, press «Issue provisional licence», confirm.
 C19. Sign out. Open `/search`, filter Region 4. Expect Palm Court listed as Licensed and Discovery Kids as Provisional.
 
 ## Part D. Refusal and revocation (Officer)
@@ -96,9 +98,9 @@ D4. Sign out. Check `/search`: Rainbow Steps should no longer be listed.
 
 ## Part E. Childcare subsidy
 
-E1. Sign in as Parent. Note «Welcome, Candace» and the subsidy card («Renew your subsidy»).
-E2. Open «Subsidy». Open the case marked «Renewal due». Press «Award letter», scroll it (do not press «Print»), go back.
-E3. Press «Apply again» (or «Apply for the childcare subsidy»).
+E1. Sign in as Parent. Note «Welcome, Candace», the «Childcare subsidy» card and no «Your subsidy» section (no cases yet).
+E2. Sign in as Ravi. Open «Subsidy». Open the case marked «Renewal due». Press «Award letter», scroll it (do not press «Print»), go back. Sign in as Parent again.
+E3. Press «Apply for the childcare subsidy».
 - About you: phone `123`, press «Continue», note the error. Phone `6005555`, employer `Sample Employer Ltd`, job `Clerk`, hours `40`, «Continue».
 - Children: first `Amara`, last `Lewis`, a date of birth 7 years ago, «Continue», note «Child must be under 6». Change it to 10 March 2023, «Continue».
 - Centre: Region 4, choose Sunrise Day Care Centre, «Continue».
@@ -111,18 +113,18 @@ E8. Sign in as Parent, open «Subsidy», confirm the new case is «Approved».
 
 ## Part F. Adoption and foster care
 
-F1. Signed in as Parent, open «Adoption and foster care», then «New application» (or `/adoption/apply?type=adoption`).
+F1. Signed in as Parent, on the home page press «Apply to adopt or foster» (or open `/adoption/apply?type=adoption`).
 - Type: «Adoption», Region 4, «Married», «Continue». On the next step press «Continue» with the fields empty and note the errors.
 - Fill the required fields with made-up names and dates through «Applicants», «References» and «Children». «Birth parents»: skip.
 - «Medicals»: add files if you can, doctor `Dr Sample`, any date.
 - «Declaration»: tick both boxes, «Submit application». Note the reference.
-F2. Press «Track my application». Note your case and the foster case at «Home study».
+F2. Press «Track my application». Note your case (the only one: the demo parent starts with none).
 F3. Sign in as Officer, open «Adoption». Click the stage chips.
 F4. Open CPA-AD-2026-0004. «Start screening», confirm. «Move to home study», confirm. «Record home study»: any date, «Recommend», summary `Suitable home`, «Save». «Send to Board», confirm.
 F5. Open CPA-AD-2026-0002. «Record Board decision»: «Defer», empty reason, «Save decision», note the error. Reason `More references needed`, save. Press «Return to Board», confirm. «Record Board decision»: «Approve», «Save decision». «Refer to court», confirm. «Record court order»: court `High Court`, number `HC-0001`, any date, «Save order». «Close case», reason `Order granted`.
 F6. On any open case: change «Case category», «Save category». Add a note. Click the tabs «Summary», «People», «Documents», «Decisions», «History».
 F7. Open the case you created in F1. «Start screening», then «Not approved», reason `Incomplete references`.
-F8. Sign in as Kezia, open «Adoption», open CPA-FC-2026-0002 (Lewis, foster). «Record home study», save. «Approve», confirm. «Register as carer», confirm.
+F8. Signed in as Parent, open `/adoption/apply`. «Foster care», Region 3, «Married», «Continue», fill the required fields as in F1 and «Submit application». Note the CPA-FC reference. Sign in as Kezia, open «Adoption», open that foster case. «Start screening», confirm. «Move to home study», confirm. «Record home study», save. «Approve», confirm. «Register as carer», confirm.
 F9. Sign in as Parent, open «Adoption and foster care», then «My applications». Expect the foster case at «Approved carer» and your F1 case «Not approved».
 
 ## Part G. Referrals and child protection (Officer)

@@ -41,7 +41,7 @@ export function DemoPersonaPicker({
   const [error, setError] = useState<string | null>(null);
 
   async function signInAs(persona: DemoPersona) {
-    setPending(persona.role);
+    setPending(persona.email);
     setError(null);
     try {
       const res = await fetch("/api/auth/login", {
@@ -94,12 +94,15 @@ export function DemoPersonaPicker({
       )}
 
       <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {personas.map((persona) => {
+        {personas.map((persona, i) => {
           const Icon = ICONS[persona.role];
-          const isPending = pending === persona.role;
-          const emphasised = highlight === persona.role;
+          const isPending = pending === persona.email;
+          // Only the first entry for the highlighted role (the default account for it).
+          const emphasised = highlight === persona.role && personas.findIndex((p) => p.role === persona.role) === i;
+          // An odd last entry spans both columns so the grid has no gap.
+          const spanLast = i === personas.length - 1 && personas.length % 2 === 1;
           return (
-            <li key={persona.role} className={cn(persona.role === "ADMIN" && "sm:col-span-2")}>
+            <li key={persona.email} className={cn(spanLast && "sm:col-span-2")}>
               <button
                 type="button"
                 onClick={() => signInAs(persona)}

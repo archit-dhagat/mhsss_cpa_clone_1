@@ -10,7 +10,10 @@
 //
 // Every step also fails on a browser console error, an uncaught page error, a
 // same-origin response >= 500, or a Next.js error screen.
-// It writes records (applications, staff, invites); reset the database after.
+// Run it on a freshly reset database: it checks that the default demo provider
+// (applicant@demo.gov) and the demo parent start empty (E2E_ALLOW_DIRTY=1 skips
+// those checks). It writes records (applications, staff, invites); reset the
+// database after.
 
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
@@ -32,6 +35,7 @@ const CHROMIUM =
   path.join(LOCALAPPDATA, "ms-playwright", "chromium_headless_shell-1248", "chrome-headless-shell-win64", "chrome-headless-shell.exe");
 const NAV_TIMEOUT = 180_000; // the first hit on a dev server compiles the page
 const T = 30_000; // default wait for an element
+const DIRTY_OK = process.env.E2E_ALLOW_DIRTY === "1";
 
 async function loadPlaywright() {
   const spec = process.env.PLAYWRIGHT_CORE || DEFAULT_PW;
@@ -311,7 +315,15 @@ async function providerWorkflows(browser) {
     await page.locator("#login-password").fill(PASSWORD);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.waitForURL("**/applicant", { timeout: NAV_TIMEOUT });
-    await page.getByRole("heading", { level: 1, name: /Welcome/ }).waitFor();
+    await page.getByRole("heading", { level: 1, name: /Welcome, Michelle/ }).waitFor();
+  });
+
+  await step("provider: the default demo provider starts with no applications (reset the database first)", async () => {
+    if (DIRTY_OK) return;
+    const main = page.getByRole("main");
+    await main.getByText("No applications yet").waitFor();
+    assert((await main.getByText(/CPA-LC-\d{4}-\d{4,}/).count()) === 0, "the empty provider dashboard lists a case number");
+    assert((await page.getByRole("region", { name: "Continue your draft" }).count()) === 0, "the empty provider has a saved draft");
   });
 
   await step("provider: Back after signing in does not show the sign-in form", async () => {
@@ -385,6 +397,20 @@ async function providerWorkflows(browser) {
     await page.locator(`a[href="/applicant/applications/${S.appId}"]`).first().click();
     await page.waitForURL(`**/applicant/applications/${S.appId}`);
     await page.getByRole("heading", { level: 1, name: S.centreName }).waitFor();
+  });
+
+  // Staff steps run as the second demo provider, who owns Sunrise. Signed in
+  // through the demo persona picker's "Provider with centres" entry.
+  await step("provider with centres: persona picker signs in; dashboard lists the seeded centres", async () => {
+    await page.context().clearCookies();
+    await go(page, "/login");
+    await page.getByRole("region", { name: "Try the demonstration" }).getByRole("button", { name: "Provider with centres", exact: true }).click();
+    await page.waitForURL("**/applicant", { timeout: NAV_TIMEOUT });
+    await page.getByRole("heading", { level: 1, name: /Welcome, Savitri/ }).waitFor();
+    const main = page.getByRole("main");
+    for (const name of ["Discovery Kids Centre", "Kaieteur Kids Day Care Centre", "Sunrise Day Care Centre"]) {
+      await main.getByText(name).first().waitFor();
+    }
   });
 
   await step("provider: staff page → add a staff member", async () => {
@@ -484,9 +510,17 @@ async function parentWorkflows(browser) {
     await page.getByRole("heading", { level: 1, name: /Welcome, Candace/ }).waitFor();
   });
 
-  // The demo parent may already have an open subsidy case (one at a time), so the
-  // applications are made as the parent registered in the public workflow, which
-  // also makes the test re-runnable. Reached through Switch account.
+  await step("parent: the demo parent starts with no subsidy, adoption or foster cases (reset the database first)", async () => {
+    if (DIRTY_OK) return;
+    const main = page.getByRole("main");
+    await main.getByRole("link", { name: "Apply for the childcare subsidy" }).waitFor();
+    await main.getByRole("link", { name: /Apply to adopt or foster/ }).waitFor();
+    assert((await main.getByRole("heading", { name: "Your subsidy" }).count()) === 0, "the demo parent has a subsidy case");
+  });
+
+  // The applications are made as the parent registered in the public workflow,
+  // which keeps the demo parent empty and the test re-runnable. Reached through
+  // Switch account.
   await step("parent: switch account to the newly registered parent", async () => {
     if (!S.parentRegistered) {
       const r = await page.request.post("/api/auth/register", {
