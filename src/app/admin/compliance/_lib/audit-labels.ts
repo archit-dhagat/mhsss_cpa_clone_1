@@ -33,6 +33,13 @@ export const RESOURCE_LABEL: Record<string, string> = {
   ChildReferral: "Referral",
   ProtectionCase: "Protection case",
   Inspection: "Assessment",
+  Application: "Licence application",
+  ApplicationDraft: "Draft application",
+  Document: "Document",
+  CentreStaff: "Centre staff member",
+  TrainingCourse: "Training course",
+  TrainingRecord: "Training record",
+  TrainingSyncRun: "Training sync",
 };
 
 /** Security incident categories, in plain words. */
@@ -56,5 +63,6 @@ export function actionLabel(action: string): string {
 }
 
 export function resourceLabel(resourceType: string): string {
-  return RESOURCE_LABEL[resourceType] ?? resourceType;
+  // Unlisted types: "TrainingCourse" → "Training course".
+  return RESOURCE_LABEL[resourceType] ?? plainWords(resourceType.replace(/([a-z])([A-Z])/g, "$1_$2"));
 }

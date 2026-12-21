@@ -1032,8 +1032,13 @@ async function adminWorkflows(browser) {
     const toggleAndSave = async (want) => {
       const b = row().getByRole("checkbox", { name: label });
       await b.click();
-      await row().getByRole("button", { name: "Save" }).click();
-      await row().getByRole("button", { name: "Save" }).waitFor({ state: "detached", timeout: NAV_TIMEOUT });
+      // Wait for the save itself: the button reads "Saving…" while the request runs.
+      const [res] = await Promise.all([
+        page.waitForResponse((r) => r.url().includes("/api/admin/users/") && r.request().method() === "PATCH", { timeout: NAV_TIMEOUT }),
+        row().getByRole("button", { name: "Save", exact: true }).click(),
+      ]);
+      assert(res.status() === 200, `saving coverage answered ${res.status()}`);
+      await row().locator("button").first().waitFor({ state: "detached", timeout: NAV_TIMEOUT });
       await go(page, "/admin/regions");
       assert((await row().getByRole("checkbox", { name: label }).isChecked()) === want, `${label}: expected ${want} after saving`);
     };

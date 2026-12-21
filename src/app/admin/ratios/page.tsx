@@ -4,8 +4,8 @@ import { ConfigSection, IllustrativeNote, SettingRows, hasIllustrative, settingR
 export const dynamic = "force-dynamic";
 
 // Ratio values are placeholders until confirmed; maximum group sizes 12 / 26 come from Regulation 18.
-const SECTIONS: { title: string; description?: string }[] = [
-  { title: "Staff to child ratio", description: "Most children per adult, by age." },
+const SECTIONS: { title: string }[] = [
+  { title: "Staff to child ratio" },
   { title: "Maximum group size" },
   { title: "Space" },
   { title: "Licence and penalty" },
@@ -20,7 +20,7 @@ export default async function LicensingRulesPage() {
       {hasIllustrative(settings, "rules") && <IllustrativeNote />}
       <div className="grid gap-6 xl:grid-cols-2">
         {SECTIONS.map((s) => (
-          <ConfigSection key={s.title} title={s.title} description={s.description}>
+          <ConfigSection key={s.title} title={s.title}>
             <SettingRows rows={settingRows(settings, "rules", s.title)} />
           </ConfigSection>
         ))}

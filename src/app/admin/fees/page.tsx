@@ -11,7 +11,7 @@ export default async function FeesPage() {
     <div className="space-y-6">
       <h1 className="text-3xl font-semibold">Licence fees</h1>
       {hasIllustrative(settings, "fees") && <IllustrativeNote />}
-      <ConfigSection title="Annual licence fee" description="By licence type, in Guyana dollars.">
+      <ConfigSection title="Annual licence fee">
         <SettingRows rows={settingRows(settings, "fees", "Annual licence fee")} />
       </ConfigSection>
     </div>
