@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/session";
 import { requiredDocs } from "@/lib/documents";
+import { getLicenceFee } from "@/lib/config";
 
 // Provider submits (or resubmits) their own application.
 export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
@@ -49,6 +50,8 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
     data: {
       status: next,
       submittedAt: app.submittedAt ?? new Date(),
+      // The fee this application was submitted under: a later fee change does not reach it.
+      feeAmount: app.feeAmount ?? (await getLicenceFee(app.licenseType)),
       events: {
         create: {
           eventType: "STATUS_CHANGE",

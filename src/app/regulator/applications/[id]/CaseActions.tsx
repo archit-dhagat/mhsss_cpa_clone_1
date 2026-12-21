@@ -37,6 +37,8 @@ export interface CaseActionsProps {
   licence: { licenseNumber: string; provisional: boolean; active: boolean } | null;
   inspectors: { id: string; name: string }[];
   provisionalMonths: number;
+  /** Full licence validity in months (LICENCE.VALIDITY_MONTHS). */
+  validityMonths: number;
   /** Plain-words reasons a licence cannot be issued yet (documents, fee). */
   issueBlockers: string[];
   /** Required documents not yet accepted. */
@@ -184,7 +186,7 @@ export function CaseActions(p: CaseActionsProps) {
           label={upgrading ? "Upgrade to full licence" : "Issue licence"}
           icon={upgrading ? <ArrowUpCircle aria-hidden="true" /> : <ScrollText aria-hidden="true" />}
           title={upgrading ? "Upgrade to a full licence?" : "Issue a full licence?"}
-          description={upgrading ? `Licence ${p.licence!.licenseNumber} becomes a full licence.` : "Valid for 12 months."}
+          description={upgrading ? `Licence ${p.licence!.licenseNumber} becomes a full licence.` : `Valid for ${p.validityMonths} months.`}
           confirmLabel={upgrading ? "Upgrade" : "Issue licence"}
           canConfirm={!blocked}
           successMessage={(d) => (upgrading ? `Licence ${d.licenseNumber} upgraded` : `Licence ${d.licenseNumber} issued`)}

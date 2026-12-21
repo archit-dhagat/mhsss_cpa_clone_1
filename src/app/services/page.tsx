@@ -35,11 +35,10 @@ import { buttonVariants } from "@/components/ui/button";
 import { Photo } from "@/components/ui/photo";
 import { WaveDivider } from "@/components/ui/WaveDivider";
 import { cn } from "@/lib/cn";
-import { getConfigNumber } from "@/lib/config";
+import { getServiceValues } from "@/lib/settings";
 import { fmtMoney } from "@/lib/format";
 import { telHref, whatsAppHref } from "@/lib/phone";
 import { getService, type Fact, type ServiceDetail, type ServiceSlug, type ServiceValues } from "@/lib/services";
-import { getSubsidyTerms } from "@/lib/subsidy-server";
 
 export const metadata: Metadata = { title: { absolute: agencyPageTitle("Our services") } };
 
@@ -59,17 +58,7 @@ type IconType = React.ComponentType<{ className?: string }>;
 const { mhsss: HOTLINE, cpa: CPA_HOTLINE, whatsapp: WHATSAPP } = SITE_CONTENT.contact.hotlines;
 
 async function liveValues(): Promise<ServiceValues> {
-  const [terms, day, night, home] = await Promise.all([
-    getSubsidyTerms(),
-    getConfigNumber("FEE", "LICENCE_FEE_DAY_CARE"),
-    getConfigNumber("FEE", "LICENCE_FEE_NIGHT_CARE"),
-    getConfigNumber("FEE", "LICENCE_FEE_HOME_BASED"),
-  ]);
-  return {
-    subsidyPerChild: terms.perChild,
-    subsidyMonths: terms.months,
-    licenceFees: { DAY_CARE: day, NIGHT_CARE: night, HOME_BASED: home },
-  };
+  return getServiceValues();
 }
 
 /** Key facts for a card: the licence fee range, then the first facts block of the detail page. */

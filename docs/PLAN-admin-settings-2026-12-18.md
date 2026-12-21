@@ -1,5 +1,7 @@
 # Plan: editable licensing settings and a usable admin section
 
+> Superseded for the build by `PLAN-admin-console-2026-12-21.md`, which settles the decisions below.
+
 Written 18 Dec 2026. Nothing in this plan is built yet. The staff invite page is being built separately.
 
 ## 1. What is true today

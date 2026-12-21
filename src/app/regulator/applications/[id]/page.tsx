@@ -52,13 +52,14 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
     (recorderIds.length ? await prisma.user.findMany({ where: { id: { in: recorderIds } }, select: { id: true, name: true } }) : []).map((u) => [u.id, u.name] as const)
   );
 
-  const [inspectors, provisionalMonths] = await Promise.all([
+  const [inspectors, provisionalMonths, validityMonths] = await Promise.all([
     prisma.user.findMany({
       where: { role: "INSPECTOR", status: "ACTIVE", coverageRegions: { some: { id: app.regionId } } },
       orderBy: { name: "asc" },
       select: { id: true, name: true },
     }),
     getConfigNumber("LICENCE", "PROVISIONAL_MAX_MONTHS"),
+    getConfigNumber("LICENCE", "VALIDITY_MONTHS"),
   ]);
 
   const open = app.inspections.find((i) => !i.completedAt) ?? null;
@@ -143,6 +144,7 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
               }
               inspectors={inspectors}
               provisionalMonths={provisionalMonths}
+              validityMonths={validityMonths}
               issueBlockers={blockers}
               unacceptedDocs={unaccepted}
               feeText={feeText}

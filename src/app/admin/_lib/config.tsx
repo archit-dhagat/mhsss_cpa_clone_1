@@ -1,28 +1,10 @@
-// Server-only: reads the GY StateConfig rows for the admin pages.
-import { prisma } from "@/lib/db";
+// Server components for the admin configuration pages (fees, licensing
+// rules, subsidy, Minimum Standards).
 import { Badge } from "@/components/ui/badge";
-
-export interface ConfigRow {
-  domain: string;
-  key: string;
-  value: unknown;
-  updatedAt: Date | null;
-}
-
-export async function loadConfig(domains: string[]): Promise<Map<string, ConfigRow>> {
-  const rows = await prisma.stateConfig.findMany({ where: { domain: { in: domains } } });
-  const map = new Map<string, ConfigRow>();
-  for (const r of rows) {
-    let value: unknown = r.value;
-    try {
-      value = JSON.parse(r.value);
-    } catch {
-      /* plain string */
-    }
-    map.set(`${r.domain}.${r.key}`, { domain: r.domain, key: r.key, value, updatedAt: r.updatedAt });
-  }
-  return map;
-}
+import { fmtDate } from "@/lib/format";
+import { fmtSettingValue, type SettingPage } from "@/lib/settings-defs";
+import type { SettingState } from "@/lib/settings";
+import { SettingEditor, type SettingRowData } from "./SettingEditor";
 
 export function IllustrativeBadge() {
   return (
@@ -32,23 +14,55 @@ export function IllustrativeBadge() {
   );
 }
 
-export interface DisplayRow {
-  label: string;
-  value: string;
-  illustrative?: boolean;
-  updatedAt?: Date | null;
+/** Rows for one card of a settings page, in definition order. */
+export function settingRows(settings: Map<string, SettingState>, page: SettingPage, section: string): SettingRowData[] {
+  return Array.from(settings.values())
+    .filter((s) => s.def.page === page && s.def.section === section)
+    .map((s) => ({
+      id: s.def.id,
+      section: s.def.section,
+      label: s.def.label,
+      value: s.value,
+      valueText: fmtSettingValue(s.def, s.value),
+      unit: s.def.unit,
+      ratio: s.def.field === "ratio",
+      min: s.def.min,
+      max: s.def.max,
+      illustrative: s.illustrative,
+      confirmable: s.def.illustrativeByDefault,
+      effect: s.def.effect,
+      lastChange: s.lastChange ? { at: s.lastChange.at.toISOString(), by: s.lastChange.by } : null,
+    }));
 }
 
-/** Label / value list that reads as a table on wide screens and a stack on phones. */
-export function ConfigList({ rows }: { rows: DisplayRow[] }) {
+/** Any Illustrative value on the given page. */
+export function hasIllustrative(settings: Map<string, SettingState>, page: SettingPage): boolean {
+  return Array.from(settings.values()).some((s) => s.def.page === page && s.illustrative);
+}
+
+/** Label, value and Edit per row; a table on wide screens, a stack on phones. */
+export function SettingRows({ rows }: { rows: SettingRowData[] }) {
   return (
     <dl className="divide-y divide-line">
       {rows.map((r) => (
-        <div key={r.label} className="flex flex-col gap-1 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6">
-          <dt className="text-base text-foreground sm:min-w-0 sm:flex-1">{r.label}</dt>
-          <dd className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-            <span className="tabular text-lg font-semibold text-foreground">{r.value}</span>
+        <div
+          key={r.id}
+          className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6"
+          data-setting={r.id}
+        >
+          <dt className="min-w-0 sm:flex-1">
+            <span className="block text-base text-foreground">{r.label}</span>
+            {r.lastChange && (
+              <span className="block text-sm text-muted">
+                Changed {fmtDate(r.lastChange.at)}
+                {r.lastChange.by ? ` · ${r.lastChange.by}` : ""}
+              </span>
+            )}
+          </dt>
+          <dd className="flex shrink-0 flex-wrap items-center gap-3 sm:justify-end">
+            <span className="tabular text-lg font-semibold text-foreground">{r.valueText}</span>
             {r.illustrative && <IllustrativeBadge />}
+            <SettingEditor s={r} />
           </dd>
         </div>
       ))}

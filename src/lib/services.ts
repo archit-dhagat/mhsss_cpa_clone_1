@@ -58,6 +58,10 @@ export interface ServiceValues {
   subsidyPerChild: number;
   subsidyMonths: number;
   licenceFees: Record<LicenceType, number>;
+  validityMonths: number;
+  provisionalMonths: number;
+  /** Most children per adult and largest group, by age band. */
+  ratios: Record<keyof typeof RATIO_DEFAULTS, { children: number; maxGroup: number }>;
 }
 
 export const DEFAULT_SERVICE_VALUES: ServiceValues = {
@@ -68,6 +72,14 @@ export const DEFAULT_SERVICE_VALUES: ServiceValues = {
     NIGHT_CARE: CONFIG_DEFAULTS.FEE.LICENCE_FEE_NIGHT_CARE,
     HOME_BASED: CONFIG_DEFAULTS.FEE.LICENCE_FEE_HOME_BASED,
   },
+  validityMonths: CONFIG_DEFAULTS.LICENCE.VALIDITY_MONTHS,
+  provisionalMonths: CONFIG_DEFAULTS.LICENCE.PROVISIONAL_MAX_MONTHS,
+  ratios: Object.fromEntries(
+    (Object.keys(RATIO_DEFAULTS) as (keyof typeof RATIO_DEFAULTS)[]).map((k) => [
+      k,
+      { children: Number(RATIO_DEFAULTS[k].ratio.split(":")[1]), maxGroup: RATIO_DEFAULTS[k].maxGroup },
+    ])
+  ) as ServiceValues["ratios"],
 };
 
 export function isServiceSlug(v: unknown): v is ServiceSlug {
@@ -241,10 +253,10 @@ export function getService(slug: ServiceSlug, v: ServiceValues = DEFAULT_SERVICE
               {
                 kind: "facts",
                 items: [
-                  { label: "Licence", value: `${CONFIG_DEFAULTS.LICENCE.VALIDITY_MONTHS} months` },
+                  { label: "Licence", value: `${v.validityMonths} months` },
                   {
                     label: "Provisional licence",
-                    value: `Up to ${CONFIG_DEFAULTS.LICENCE.PROVISIONAL_MAX_MONTHS} months`,
+                    value: `Up to ${v.provisionalMonths} months`,
                     line: "Given while you fix problems found at your assessment.",
                   },
                 ],
@@ -265,7 +277,7 @@ export function getService(slug: ServiceSlug, v: ServiceValues = DEFAULT_SERVICE
                   { label: "Assessment", line: "Performance Monitoring Assessment of the centre." },
                   {
                     label: "Licensed",
-                    line: `For ${CONFIG_DEFAULTS.LICENCE.VALIDITY_MONTHS} months, or provisional for up to ${CONFIG_DEFAULTS.LICENCE.PROVISIONAL_MAX_MONTHS} months.`,
+                    line: `For ${v.validityMonths} months, or provisional for up to ${v.provisionalMonths} months.`,
                   },
                 ],
               },
@@ -281,8 +293,8 @@ export function getService(slug: ServiceSlug, v: ServiceValues = DEFAULT_SERVICE
                 columns: ["Age", "Staff to children", "Largest group"],
                 rows: (Object.keys(RATIO_DEFAULTS) as (keyof typeof RATIO_DEFAULTS)[]).map((k) => [
                   RATIO_AGE[k],
-                  RATIO_DEFAULTS[k].ratio,
-                  String(RATIO_DEFAULTS[k].maxGroup),
+                  `1:${v.ratios[k].children}`,
+                  String(v.ratios[k].maxGroup),
                 ]),
               },
             ],
