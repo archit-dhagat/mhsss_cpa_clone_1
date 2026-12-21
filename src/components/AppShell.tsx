@@ -100,6 +100,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const sideNavRef = useRef<HTMLElement>(null);
   const signOutRef = useRef<HTMLFormElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -127,6 +128,18 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
       return !value;
     });
   }
+
+  // Keep the active item visible in a long sidebar (scrolls the sidebar only, never the page)
+  useEffect(() => {
+    const navEl = sideNavRef.current;
+    const link = navEl?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!navEl || !link) return;
+    const box = navEl.getBoundingClientRect();
+    const item = link.getBoundingClientRect();
+    if (item.top < box.top || item.bottom > box.bottom) {
+      navEl.scrollTop += item.top - box.top - (box.height - item.height) / 2;
+    }
+  }, [activeIndex, collapsed]);
 
   // Close the mobile drawer after navigating
   useEffect(() => setMobileOpen(false), [pathname]);
@@ -306,7 +319,7 @@ export function AppShell({ session, nav, brandLine, children, region, breadcrumb
             collapsed ? "w-[6.25rem]" : "w-[17rem]"
           )}
         >
-          <nav aria-label={brandLine} className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4">
+          <nav ref={sideNavRef} aria-label={brandLine} className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4">
             <NavList sections={sections} flat={flat} activeIndex={activeIndex} collapsed={collapsed} />
           </nav>
           <div className="border-t border-line p-3">

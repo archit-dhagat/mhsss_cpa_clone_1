@@ -44,7 +44,7 @@ export default async function DataMapPage() {
     <div className="space-y-6">
       <SubPageHeader title="Data map" />
       <p className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-surface px-4 py-3 text-base text-ink-700">
-        <IllustrativeBadge /> Reason held and Kept for are working values, to be confirmed by the CPA.
+        <IllustrativeBadge /> Reason held and Kept for are placeholder values, to confirm with the CPA.
       </p>
       <RecordList
         titleHeader="Field"

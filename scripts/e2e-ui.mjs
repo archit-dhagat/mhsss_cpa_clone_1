@@ -1042,8 +1042,13 @@ async function adminWorkflows(browser) {
       await go(page, "/admin/regions");
       assert((await row().getByRole("checkbox", { name: label }).isChecked()) === want, `${label}: expected ${want} after saving`);
     };
-    await toggleAndSave(!was);
-    await toggleAndSave(was);
+    try {
+      await toggleAndSave(!was);
+    } finally {
+      // Put the region back even if the first save failed part way.
+      await go(page, "/admin/regions");
+      if ((await row().getByRole("checkbox", { name: label }).isChecked()) !== was) await toggleAndSave(was);
+    }
   });
 
   await page.context().close();
