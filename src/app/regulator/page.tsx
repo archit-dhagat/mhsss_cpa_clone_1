@@ -57,7 +57,7 @@ export default async function OfficerDashboard() {
           icon={<Hourglass />}
           href="/regulator/applications?status=PROVISIONAL"
         />
-        <StatTile label="Licensed this month" value={licensedThisMonth} tone="success" icon={<ScrollText />} href="/regulator/licenses" />
+        <StatTile label="Licensed this month" value={licensedThisMonth} tone="success" icon={<ScrollText />} href="/regulator/facilities?filter=licensed" />
       </section>
 
       <section aria-labelledby="queue-heading" className="space-y-4">

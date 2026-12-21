@@ -161,7 +161,7 @@ home, foster placement, children's home, closed) with category, source and risk 
 
 - `/regulator/background-checks`: police clearances for centre staff.
 - `/regulator/enforcement`: compliance cases against centres.
-- `/regulator/facilities`, `/regulator/licenses`: centres and licences in the officer's regions.
+- `/regulator/facilities`: centres in the officer's regions, one row per centre with its licence, expiry and fee, filtered by licensed, provisional, expiring (within 90 days), fee unpaid, suspended or closed, and no licence. `/regulator/licenses` redirects here.
 
 ### H. Administration and security
 

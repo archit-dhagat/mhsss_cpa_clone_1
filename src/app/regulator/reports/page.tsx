@@ -48,7 +48,7 @@ export default async function ReportsPage() {
       <h1 className="text-3xl font-semibold">Reports</h1>
       <section aria-label="Summary" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-3">
         <StatTile label="Licensed centres" value={centres} tone="success" icon={<Building2 />} href="/regulator/facilities" />
-        <StatTile label="Active licences" value={licences} tone="success" icon={<ScrollText />} href="/regulator/licenses" />
+        <StatTile label="Active licences" value={licences} tone="success" icon={<ScrollText />} href="/regulator/facilities?filter=licensed" />
         <StatTile label="Applications open" value={inPipeline} tone="info" icon={<Inbox />} href="/regulator/applications" />
         <StatTile label="Open compliance cases" value={openCases} tone="warn" icon={<AlertTriangle />} href="/regulator/enforcement" />
         <StatTile label="Not cleared by police" value={notCleared} tone="danger" icon={<ShieldAlert />} href="/regulator/background-checks" />

@@ -4,7 +4,6 @@ import {
   Inbox,
   ClipboardCheck,
   Building2,
-  ScrollText,
   Shield as ShieldIcon,
   AlertTriangle,
   HandCoins,
@@ -49,7 +48,6 @@ export default async function RegulatorLayout({ children }: { children: React.Re
           items: [
             { href: "/regulator/applications", label: "Applications", icon: <Inbox className="h-4 w-4" /> },
             { href: "/regulator/inspections", label: "Assessments", icon: <ClipboardCheck className="h-4 w-4" /> },
-            { href: "/regulator/licenses", label: "Licences", icon: <ScrollText className="h-4 w-4" /> },
             { href: "/regulator/facilities", label: "Centres", icon: <Building2 className="h-4 w-4" /> },
             { href: "/regulator/training", label: "Workforce training", icon: <GraduationCap className="h-4 w-4" /> },
           ],
