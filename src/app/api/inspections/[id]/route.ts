@@ -7,6 +7,7 @@ import { applyStatusSideEffects } from "@/lib/licensing";
 import type { AppStatus } from "@/lib/statuses";
 import { OUTCOME_LABEL } from "@/lib/standards";
 import { audit, networkContext } from "@/lib/compliance/audit";
+import { canRecordOutcome } from "@/lib/assessment-areas";
 
 const Schema = z.object({
   outcome: z.enum(["PASSED", "PASSED_WITH_DEFICIENCIES", "FAILED"]),
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   const insp = await prisma.inspection.findUnique({
     where: { id: params.id },
-    include: { application: true },
+    include: { application: true, areaMarks: { select: { areaCode: true } } },
   });
   if (!insp || !canActOnInspection(session, insp)) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -47,6 +48,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   }
 
   const outcome = parsed.data.outcome;
+  // PASSED needs every Minimum Standards area marked satisfactory (findings allowed).
+  const areaError = canRecordOutcome(outcome, insp.areaMarks);
+  if (areaError) return NextResponse.json({ error: areaError }, { status: 400 });
   const next = NEXT[outcome];
   const now = new Date();
 

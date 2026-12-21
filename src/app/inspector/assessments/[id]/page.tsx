@@ -21,6 +21,7 @@ export default async function AssessmentPage({ params }: { params: { id: string 
       inspector: { select: { name: true } },
       application: { include: { applicant: { select: { name: true } } } },
       findings: { orderBy: { createdAt: "asc" } },
+      areaMarks: { select: { areaCode: true, note: true } },
     },
   });
   // Assigned inspector (in region) or admin only.
@@ -75,6 +76,7 @@ export default async function AssessmentPage({ params }: { params: { id: string 
       <AssessmentForm
         inspectionId={insp.id}
         readOnly={readOnly}
+        marks={insp.areaMarks}
         findings={insp.findings.map((f) => ({
           id: f.id,
           indicatorCode: f.indicatorCode,
