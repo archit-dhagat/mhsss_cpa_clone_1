@@ -199,6 +199,10 @@ model ExternalCheck {
   requestedAt   DateTime  @default(now())
   completedAt   DateTime?
   recordedById  String?
+  /// Set when a recorded result is corrected through "Change result"
+  changedById   String?
+  changedAt     DateTime?
+  changeReason  String?
 
   @@unique([applicationId, agency])
 }
@@ -243,7 +247,8 @@ model Inspection {
   recordedById    String?
   createdAt       DateTime @default(now())
 
-  findings InspectionFinding[]
+  findings  InspectionFinding[]
+  areaMarks InspectionAreaMark[]
 }
 
 model InspectionFinding {
@@ -256,6 +261,19 @@ model InspectionFinding {
   correctable   Boolean  @default(true)
   status        String   @default("OPEN")
   createdAt     DateTime @default(now())
+}
+
+/// A Minimum Standards area the inspector marked satisfactory (findings may still exist: "satisfactory with notes")
+model InspectionAreaMark {
+  id           String     @id @default(cuid())
+  inspectionId String
+  inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  areaCode     String
+  note         String?
+  markedById   String
+  markedAt     DateTime   @default(now())
+
+  @@unique([inspectionId, areaCode])
 }
 
 // ─────────────── License ───────────────
