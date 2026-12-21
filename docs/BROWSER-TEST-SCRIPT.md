@@ -70,7 +70,7 @@ B3. Back on the dashboard, open Sunrise Day Care Centre. Note the tracker, the l
 C1. Sign in as Officer. Note «Welcome, Roxanne», the five tiles and the «Work queue».
 C2. Press «Applications». Click the status chips «New», «Assessment», «Provisional», «All».
 C3. Open Rainbow Steps Day Care Centre. Press «Start review», confirm. On one document press «Accept». On another press «Return», reason `Copy is not readable`, confirm.
-C4. Press «Send for Fire and health checks», confirm.
+C4. Press «Send for Fire and health checks». Expect a warning that documents are not yet accepted; confirm.
 C5. Press «Record check result»: «Guyana Fire Service», «Passed», «Save result». Again: «Public health», «Failed», leave the note empty, press «Save result» and note the error. Change to «Passed», «Save result».
 C6. Expect «All checks passed». Press «Register centre», confirm.
 C7. Press «Schedule assessment», «Inspector» Trevor Alleyne, «Schedule».
@@ -78,14 +78,14 @@ C8. Open Kaieteur Kids Day Care Centre. Press «Request documents», «What is n
 C9. Sign in as Inspector. Open the «Schedule» and «Completed» pages briefly, then «My assessments». Open Rainbow Steps under «To do».
 C10. Under «Premises and safety» press «Add finding», «Needs correction», text `Exit door latch sticks`, «Save finding». Note the outcome suggestion. Add a «Serious» finding with any text and note that the suggestion changes. Press «Remove» on the serious finding, confirm.
 C11. Press «Record outcome», choose «Passed», «Save outcome».
-C12. Sign in as Officer. Open Rainbow Steps, press «Issue licence», confirm. Note the licence number.
-C13. Open Discovery Kids Centre, press «Issue provisional licence», confirm.
+C12. Sign in as Officer. Open Rainbow Steps: expect «Fee: Due» and «Issue licence» blocked, naming the returned document and the unpaid fee. Then open Palm Court Day Care Centre (documents accepted, fee paid), press «Issue licence», confirm. Note the licence number.
+C13. Open Discovery Kids Centre: expect «Fee: Due» and «Issue provisional licence» blocked until the fee is paid.
 C14. Open Little Explorers Day Care Centre, press «Schedule re-assessment», Trevor Alleyne, «Schedule».
 C15. Sign in as Inspector, open Little Explorers, «Record outcome» «Passed», «Save outcome».
 C16. Sign in as Officer, open Little Explorers, press «Upgrade to full licence», confirm. Note that the licence number is unchanged.
 C17. Sign in as Provider. Open Kaieteur Kids: note the banner asking for documents. Upload a file on the requested row if you can, then press «Resubmit».
-C18. Still as Provider, open Discovery Kids Centre. Press «Pay G$15,000». Expect «Paid» with today's date.
-C19. Sign out. Open `/search`, filter Region 4. Expect Rainbow Steps listed as Licensed and Discovery Kids as Provisional.
+C18. Still as Provider, open Discovery Kids Centre. Press «Pay licence fee», then «Mark as paid (demo)». Expect «Paid on» today's date. Sign in as Officer, open Discovery Kids Centre, press «Issue provisional licence», confirm.
+C19. Sign out. Open `/search`, filter Region 4. Expect Palm Court listed as Licensed and Discovery Kids as Provisional.
 
 ## Part D. Refusal and revocation (Officer)
 

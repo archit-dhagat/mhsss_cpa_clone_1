@@ -265,6 +265,14 @@ async function main() {
   let licensedInspectionId = null;
   let licensedDocIds = [];
   let otherProvider = null;
+  await check("Licensing", "99,999 children or a 121-character name -> 400 with the field's message", async () => {
+    const base = { licenseType: "HOME_BASED", addressLine1: "Lot 1 Smoke Test Street", city: "Georgetown", regionId: "R4", proposedAges: "1–2 years" };
+    const big = expectStatus(await provider.post("/api/applications", { ...base, centerName: `Smoke Big ${RUN}`, proposedCapacity: 99999 }), 400, "too many children");
+    if (!/1,000 or fewer/.test(big.json?.error ?? "")) throw new Error(`children error text: ${big.json?.error}`);
+    const long = expectStatus(await provider.post("/api/applications", { ...base, centerName: "x".repeat(121), proposedCapacity: 6 }), 400, "long name");
+    if (!/120 characters or fewer/.test(long.json?.error ?? "")) throw new Error(`name error text: ${long.json?.error}`);
+  });
+
   await check("Licensing", "provider applies, officer reviews, inspector passes (past assessment date refused)", async () => {
     const id = await newApplication(provider, licensedName, "R4");
     licensedAppId = id;
