@@ -176,6 +176,8 @@ async function main() {
     // Invented names; not real centres.
     { key: "rainbow", name: "Rainbow Steps Day Care Centre", owner: dennis, type: "DAY_CARE", regionId: "R4", town: "Providence, East Bank Demerara", address: "Lot 22 Providence Public Road", capacity: 35, ages: "1–2, 2–3, 3–5 years", status: "SUBMITTED", startedAgo: 2, phone: "+592 265 3310" },
     { key: "seabreeze", name: "Sea Breeze Home Care", owner: marcia, type: "HOME_BASED", regionId: "R4", town: "Mahaica, East Coast Demerara", address: "Lot 5 Mahaica Village", capacity: 6, ages: "1–2, 2–3, 3–5 years", status: "EXTERNAL_CHECKS", startedAgo: 14, phone: "+592 270 1185" },
+    // Scheduled assessment for inspector@demo.gov, part way through: some areas marked satisfactory.
+    { key: "brightpath", name: "Bright Path Day Care Centre", owner: dennis, type: "DAY_CARE", regionId: "R4", town: "Herstelling, East Bank Demerara", address: "Lot 40 Herstelling Public Road", capacity: 30, ages: "1–2, 2–3, 3–5 years", status: "ASSESSMENT_SCHEDULED", startedAgo: 30, phone: "+592 265 7720" },
     // ── END staff-console demo rows ──
     // Licence fee demo: Discovery Kids (above, Savitri's) has the fee due so the
     // provider can pay it; Palm Court has paid, so the officer can issue straight away.
@@ -356,29 +358,55 @@ async function main() {
     if (stepAt.EXTERNAL_CHECKS) {
       const done = !!stepAt.REGISTERED;
       for (const agency of ["FIRE_SERVICE", "PUBLIC_HEALTH"]) {
+        // Sea Breeze: Fire Service has passed, public health is still awaited (one check left to record).
+        const firePassedOnly = s.key === "seabreeze" && agency === "FIRE_SERVICE";
         await prisma.externalCheck.create({
           data: {
             applicationId: app.id,
             agency,
-            status: done ? "PASSED" : "PENDING",
-            reference: done
+            status: done || firePassedOnly ? "PASSED" : "PENDING",
+            reference: firePassedOnly
+              ? `GFS-${region.id}-2026-0412`
+              : done
               ? agency === "FIRE_SERVICE"
                 ? `GFS-${region.id}-2026-${String(100 + PATH.indexOf(target) * 7 + s.capacity).padStart(4, "0")}`
                 : `EHD-${region.id}-2026-${String(200 + s.capacity).padStart(4, "0")}`
               : null,
             requestedAt: stepAt.EXTERNAL_CHECKS,
-            completedAt: done ? stepAt.REGISTERED : null,
-            recordedById: done ? officer.id : null,
+            completedAt: done ? stepAt.REGISTERED : firePassedOnly ? dateAgo(3) : null,
+            recordedById: done || firePassedOnly ? officer.id : null,
           },
         });
+        if (firePassedOnly) {
+          await prisma.applicationEvent.create({
+            data: { applicationId: app.id, eventType: "EXTERNAL_CHECK", actorId: officer.id, note: `Fire Service check: passed (ref GFS-${region.id}-2026-0412)`, createdAt: dateAgo(3) },
+          });
+        }
       }
     }
 
     // Assessments
     if (s.status === "ASSESSMENT_SCHEDULED") {
-      await prisma.inspection.create({
+      const scheduled = await prisma.inspection.create({
         data: { applicationId: app.id, inspectorId: insp.id, scheduledFor: daysFromNow(3, 0) },
       });
+      if (s.key === "brightpath") {
+        // Part-way assessment: 4 areas satisfactory, 1 satisfactory with notes (finding + mark),
+        // 1 with a finding only, 1 not checked yet. Area codes from STANDARD_AREAS (src/lib/standards.ts).
+        await prisma.inspectionFinding.createMany({
+          data: [
+            { inspectionId: scheduled.id, indicatorCode: "HEALTH", description: "Nappy-change log not signed for two days", severity: "B", correctable: true },
+            { inspectionId: scheduled.id, indicatorCode: "EMERGENCY", description: "Fire drill not recorded this term", severity: "B", correctable: true },
+          ],
+        });
+        await prisma.inspectionAreaMark.createMany({
+          data: [
+            ...["PREMISES", "STAFFING", "PROTECTION", "LEARNING"].map((areaCode) => ({ inspectionId: scheduled.id, areaCode, markedById: insp.id })),
+            { inspectionId: scheduled.id, areaCode: "HEALTH", note: "Log signed off during the visit; otherwise meets the standard.", markedById: insp.id },
+          ],
+        });
+        // RECORDS is not checked yet; EMERGENCY has a finding only.
+      }
     }
     if (stepAt.ASSESSMENT_COMPLETE) {
       await prisma.inspection.create({
@@ -863,6 +891,7 @@ async function wipe() {
   await prisma.protectionCase.deleteMany();
   await prisma.applicationEvent.deleteMany();
   await prisma.inspectionFinding.deleteMany();
+  await prisma.inspectionAreaMark.deleteMany();
   await prisma.inspection.deleteMany();
   await prisma.externalCheck.deleteMany();
   await prisma.license.deleteMany();

@@ -160,7 +160,7 @@ const PAGES = {
   provider: ["applicant@demo.gov", ["/applicant", "/applicant/apply"]],
   officer: [
     "regulator@demo.gov",
-    ["/regulator", "/regulator/applications", "/regulator/inspections", "/regulator/licenses", "/regulator/subsidy", "/regulator/adoption", "/regulator/referrals", "/regulator/protection", "/regulator/reports"],
+    ["/regulator", "/regulator/applications", "/regulator/inspections", "/regulator/facilities", "/regulator/subsidy", "/regulator/adoption", "/regulator/referrals", "/regulator/protection", "/regulator/reports"],
   ],
   inspector: ["inspector@demo.gov", ["/inspector", "/inspector/schedule", "/inspector/history"]],
   parent: ["parent@demo.gov", ["/parent", "/parent/subsidy", "/parent/subsidy/apply", "/adoption/track", "/adoption/apply"]],
@@ -214,13 +214,22 @@ function expectError(r, re, what) {
   return r;
 }
 
-async function toAssessmentScheduled(officer, inspector, id, { pastDateCheck = false } = {}) {
+// Minimum Standards area codes, as in STANDARD_AREAS (src/lib/standards.ts). Keep in step.
+const AREA_CODES = ["PREMISES", "HEALTH", "STAFFING", "PROTECTION", "LEARNING", "EMERGENCY", "RECORDS"];
+
+async function toExternalChecks(officer, id) {
   expectStatus(await officer.post(`/api/applications/${id}/transition`, { toStatus: "UNDER_REVIEW", claimAsReviewer: true }), 200, "start review");
   expectStatus(await officer.post(`/api/applications/${id}/transition`, { toStatus: "EXTERNAL_CHECKS" }), 200, "external checks");
-  for (const agency of ["FIRE_SERVICE", "PUBLIC_HEALTH"]) {
-    expectStatus(await officer.post(`/api/applications/${id}/checks`, { agency, result: "PASSED", reference: `SMOKE-${agency}` }), 200, `${agency} check`);
+}
+
+async function toAssessmentScheduled(officer, inspector, id, { pastDateCheck = false, checksDone = false } = {}) {
+  if (!checksDone) {
+    await toExternalChecks(officer, id);
+    for (const agency of ["FIRE_SERVICE", "PUBLIC_HEALTH"]) {
+      expectStatus(await officer.post(`/api/applications/${id}/checks`, { agency, result: "PASSED", reference: `SMOKE-${agency}` }), 200, `${agency} check`);
+    }
+    expectStatus(await officer.post(`/api/applications/${id}/transition`, { toStatus: "REGISTERED" }), 200, "register");
   }
-  expectStatus(await officer.post(`/api/applications/${id}/transition`, { toStatus: "REGISTERED" }), 200, "register");
   if (pastDateCheck) {
     const past = await officer.post(`/api/applications/${id}/inspect`, { scheduledFor: new Date(Date.now() - 2 * 86_400_000).toISOString() });
     expectError(expectStatus(past, 400, "past assessment date"), /cannot be in the past/, "past assessment date");
@@ -276,17 +285,83 @@ async function main() {
     if (!/120 characters or fewer/.test(long.json?.error ?? "")) throw new Error(`name error text: ${long.json?.error}`);
   });
 
-  await check("Licensing", "provider applies, officer reviews, inspector passes (past assessment date refused)", async () => {
+  await check("Licensing", "provider applies, officer reviews and sends for checks", async () => {
     const id = await newApplication(provider, licensedName, "R4");
     licensedAppId = id;
     licensedDocIds = await uploadAndSubmit(provider, id);
     if (!licensedDocIds.length) fail("no document ids from upload");
     const early = expectStatus(await provider.post(`/api/applications/${id}/pay`), 400, "pay before assessment");
     expectError(early, /assessment is complete/, "pay before assessment");
-    const inspectionId = await toAssessmentScheduled(officer, inspector, id, { pastDateCheck: true });
+    await toExternalChecks(officer, id);
+  });
+  await check("Checks", "Fire Service Failed with a note; recording it again -> 400", async () => {
+    if (!licensedAppId) fail("no application");
+    const url = `/api/applications/${licensedAppId}/checks`;
+    expectStatus(await officer.post(url, { agency: "FIRE_SERVICE", result: "FAILED" }), 400, "failed without a note");
+    expectStatus(await officer.post(url, { agency: "FIRE_SERVICE", result: "FAILED", reference: "SMOKE-GFS", notes: "Exit blocked by storage" }), 200, "record failed");
+    const again = expectStatus(await officer.post(url, { agency: "FIRE_SERVICE", result: "PASSED" }), 400, "record again");
+    expectError(again, /already has a result/, "record again");
+  });
+  await check("Checks", "change without a reason -> 400; change with the same values -> 400", async () => {
+    if (!licensedAppId) fail("no application");
+    const url = `/api/applications/${licensedAppId}/checks`;
+    const noReason = expectStatus(await officer.post(url, { mode: "change", agency: "FIRE_SERVICE", result: "PASSED" }), 400, "no reason");
+    expectError(noReason, /reason/, "no reason");
+    const same = expectStatus(await officer.post(url, { mode: "change", agency: "FIRE_SERVICE", result: "FAILED", reason: "Re-checking" }), 400, "same values");
+    expectError(same, /Nothing has changed/, "same values");
+  });
+  await check("Checks", "provider change -> 403; Region 4 officer on a Region 1 application -> 404", async () => {
+    if (!licensedAppId) fail("no application");
+    expectStatus(await provider.post(`/api/applications/${licensedAppId}/checks`, { mode: "change", agency: "FIRE_SERVICE", result: "PASSED", reason: "Provider try" }), 403, "provider change");
+    const r1 = await newApplication(provider, `Smoke Region 1 Checks ${RUN}`, "R1");
+    expectStatus(await officer.post(`/api/applications/${r1}/checks`, { agency: "FIRE_SERVICE", result: "PASSED" }), 404, "out-of-region record");
+    expectStatus(await officer.post(`/api/applications/${r1}/checks`, { mode: "change", agency: "FIRE_SERVICE", result: "PASSED", reason: "Out of region" }), 404, "out-of-region change");
+  });
+  await check("Checks", "change Fire Service to Passed with a reason; register before public health -> 400", async () => {
+    if (!licensedAppId) fail("no application");
+    const url = `/api/applications/${licensedAppId}/checks`;
+    const ch = expectStatus(await officer.post(url, { mode: "change", agency: "FIRE_SERVICE", result: "PASSED", reason: "Re-inspected; exit cleared" }), 200, "change");
+    if (ch.json?.check?.status !== "PASSED" || !ch.json?.check?.changeReason) fail(`changed check ${JSON.stringify(ch.json?.check)}`);
+    const reg = expectStatus(await officer.post(`/api/applications/${licensedAppId}/transition`, { toStatus: "REGISTERED" }), 400, "register early");
+    expectError(reg, /must pass before registration/, "register early");
+  });
+  await check("Checks", "public health Passed, register; a change after registration -> 400", async () => {
+    if (!licensedAppId) fail("no application");
+    const url = `/api/applications/${licensedAppId}/checks`;
+    expectStatus(await officer.post(url, { agency: "PUBLIC_HEALTH", result: "PASSED", reference: "SMOKE-EHD" }), 200, "record public health");
+    expectStatus(await officer.post(`/api/applications/${licensedAppId}/transition`, { toStatus: "REGISTERED" }), 200, "register");
+    const late = expectStatus(await officer.post(url, { mode: "change", agency: "PUBLIC_HEALTH", result: "FAILED", reason: "Too late", notes: "Late change" }), 400, "change after registration");
+    expectError(late, /not at the external checks stage/, "change after registration");
+  });
+  await check("Areas", "Passed with one area unmarked -> 400; an area with a finding can be marked", async () => {
+    if (!licensedAppId) fail("no application");
+    const inspectionId = await toAssessmentScheduled(officer, inspector, licensedAppId, { pastDateCheck: true, checksDone: true });
     licensedInspectionId = inspectionId;
-    const out = expectStatus(await inspector.post(`/api/inspections/${inspectionId}`, { outcome: "PASSED", note: "Smoke test" }), 200, "record outcome");
+    const areas = `/api/inspections/${inspectionId}/areas`;
+    expectStatus(
+      await inspector.post(`/api/inspections/${inspectionId}/findings`, { indicatorCode: "HEALTH", description: "Smoke: first aid kit short of plasters", severity: "B", correctable: true }),
+      200,
+      "add finding"
+    );
+    for (const areaCode of AREA_CODES.slice(0, -1)) {
+      expectStatus(await inspector.post(areas, { areaCode, note: areaCode === "HEALTH" ? "Corrected on the day" : undefined }), 200, `mark ${areaCode}`);
+    }
+    const early = expectStatus(await inspector.post(`/api/inspections/${inspectionId}`, { outcome: "PASSED", note: "Smoke test" }), 400, "passed with one unmarked");
+    expectError(early, /1 area is not yet marked satisfactory/, "passed with one unmarked");
+  });
+  await check("Areas", "other inspector -> 404 (Shawn Daniels does not cover Region 4: region scope); provider -> 403", async () => {
+    if (!licensedInspectionId) fail("no assessment");
+    const other = await new Client("other inspector").login("shawn.daniels@example.com");
+    expectStatus(await other.post(`/api/inspections/${licensedInspectionId}/areas`, { areaCode: "RECORDS" }), 404, "other inspector marks");
+    expectStatus(await provider.post(`/api/inspections/${licensedInspectionId}/areas`, { areaCode: "RECORDS" }), 403, "provider marks");
+  });
+  await check("Areas", "Passed after every area is marked; marking after the outcome -> 400", async () => {
+    if (!licensedInspectionId) fail("no assessment");
+    expectStatus(await inspector.post(`/api/inspections/${licensedInspectionId}/areas`, { areaCode: AREA_CODES.at(-1) }), 200, "mark the last area");
+    const out = expectStatus(await inspector.post(`/api/inspections/${licensedInspectionId}`, { outcome: "PASSED", note: "Smoke test" }), 200, "record outcome");
     if (out.json?.status !== "ASSESSMENT_COMPLETE") fail(`outcome status ${out.json?.status}`);
+    const late = expectStatus(await inspector.post(`/api/inspections/${licensedInspectionId}/areas`, { areaCode: "RECORDS" }), 400, "mark after outcome");
+    expectError(late, /already recorded/, "mark after outcome");
   });
   await check("Licensing", "issue with documents not yet accepted -> 400", async () => {
     if (!licensedAppId) fail("no application");
@@ -461,6 +536,13 @@ async function main() {
     expectStatus(await officer.get(`/api/applications/${outOfRegionApp}/checks`), 404, "read checks");
     expectStatus(await officer.post(`/api/applications/${outOfRegionApp}/transition`, { toStatus: "WITHDRAWN" }), 404, "transition");
     expectStatus(await admin.get(`/api/applications/${outOfRegionApp}/checks`), 200, "admin reads it");
+  });
+  await check("Centres", "Licences page redirects to Centres; every filter answers 200", async () => {
+    const r = expectStatus(await officer.get("/regulator/licenses"), [302, 307, 308], "licences redirect");
+    if (!r.location?.endsWith("/regulator/facilities")) fail(`unexpected Location ${r.location}`);
+    for (const f of ["all", "licensed", "provisional", "expiring", "unpaid", "suspended", "none"]) {
+      expectStatus(await officer.get(`/regulator/facilities?filter=${f}`), 200, `filter ${f}`);
+    }
   });
   await check("Guards", "Region 4 officer on a Region 3 foster case -> 404", async () => {
     const r = expectStatus(await family.post("/api/adoption/applications", adoptionForm("FOSTER", "R3")), 200, "submit foster");

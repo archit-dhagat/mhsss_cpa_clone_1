@@ -71,17 +71,17 @@ C1. Sign in as Officer. Note «Welcome, Roxanne», the five tiles and the «Work
 C2. Press «Applications». Click the status chips «New», «Assessment», «Provisional», «All».
 C3. Open Rainbow Steps Day Care Centre. Press «Start review», confirm. On one document press «Accept». On another press «Return», reason `Copy is not readable`, confirm.
 C4. Press «Send for Fire and health checks». Expect a warning that documents are not yet accepted; confirm.
-C5. Press «Record check result»: «Guyana Fire Service», «Passed», «Save result». Again: «Public health», «Failed», leave the note empty, press «Save result» and note the error. Change to «Passed», «Save result».
+C5. Press «Record check result»: «Guyana Fire Service», «Passed», «Save result». Press it again: only «Public health» is offered. Choose «Failed», leave the note empty and note that «Save result» stays blocked with a message; add the note `No hot water in the kitchen`, «Save result». Expect «Record check result» to be greyed out now that every check has a result. On the public health row press «Change result»: «Passed», «Reason for the change» `Re-inspected: hot water fixed`, «Save change». Expect «Changed by Roxanne Bacchus» with today's date on that row.
 C6. Expect «All checks passed». Press «Register centre», confirm.
 C7. Press «Schedule assessment», «Inspector» Trevor Alleyne, «Schedule».
 C8. Open Kaieteur Kids Day Care Centre. Press «Request documents», «What is needed» `Updated fire certificate`, «Send request».
-C9. Sign in as Inspector. Open the «Schedule» and «Completed» pages briefly, then «My assessments». Open Rainbow Steps under «To do».
+C9. Sign in as Inspector. Open the «Schedule» and «Completed» pages briefly, then «My assessments». Open Bright Path Day Care Centre: expect 5 of 7 areas marked (one «Satisfactory with notes»), one area with a finding only and one not checked; go back. Open Rainbow Steps under «To do».
 C10. Under «Premises and safety» press «Add finding», «Needs correction», text `Exit door latch sticks`, «Save finding». Note the outcome suggestion. Add a «Serious» finding with any text and note that the suggestion changes. Press «Remove» on the serious finding, confirm.
-C11. Press «Record outcome», choose «Passed», «Save outcome».
+C11. Under «Premises and safety» press «Mark satisfactory», note `Latch fixed during the visit`, confirm: the area shows «Satisfactory with notes». Press «Mark satisfactory» on every other area except the last. Press «Record outcome»: «Passed» is not offered and a line says 1 area is not yet marked satisfactory; press «Cancel». Mark the last area, press «Record outcome», choose «Passed», «Save outcome». Expect the area buttons to disappear (read-only).
 C12. Sign in as Officer. Open Rainbow Steps: expect «Fee: Due» and «Issue licence» blocked, naming the returned document and the unpaid fee. Then open Palm Court Day Care Centre (documents accepted, fee paid), press «Issue licence», confirm. Note the licence number.
 C13. Open Discovery Kids Centre: expect «Fee: Due» and «Issue provisional licence» blocked until the fee is paid.
 C14. Open Little Explorers Day Care Centre, press «Schedule re-assessment», Trevor Alleyne, «Schedule».
-C15. Sign in as Inspector, open Little Explorers, «Record outcome» «Passed», «Save outcome».
+C15. Sign in as Inspector, open Little Explorers, press «Mark satisfactory» on every area, then «Record outcome» «Passed», «Save outcome».
 C16. Sign in as Officer, open Little Explorers, press «Upgrade to full licence», confirm. Note that the licence number is unchanged.
 C17. Sign in as Provider. Open Kaieteur Kids: note the banner asking for documents. Upload a file on the requested row if you can, then press «Resubmit».
 C18. Still as Provider, open Discovery Kids Centre. Press «Pay licence fee», then «Mark as paid (demo)». Expect «Paid on» today's date. Sign in as Officer, open Discovery Kids Centre, press «Issue provisional licence», confirm.
@@ -91,7 +91,7 @@ C19. Sign out. Open `/search`, filter Region 4. Expect Palm Court listed as Lice
 
 D1. Sign in as Officer. Open Little Stars Day Care (from B2) if it was submitted, otherwise Sea Breeze Home Care. Press «Start review» if shown, then «Refuse». Note «This cannot be undone.». Reason `Premises not suitable`, «Refuse application».
 D2. Open Rainbow Steps. Press «Revoke licence», reason `Demo revocation`, «Revoke licence».
-D3. Open «Centres», «Licences», «Assessments» and «Reports» from the menu. Scroll each.
+D3. Open «Centres» from the menu (there is no «Licences» item; `/regulator/licenses` opens Centres). Click each filter: «Licensed», «Provisional», «Expiring», «Fee unpaid», «Suspended or closed», «No licence», «All». Then open «Assessments» and «Reports». Scroll each.
 D4. Sign out. Check `/search`: Rainbow Steps should no longer be listed.
 
 ## Part E. Childcare subsidy

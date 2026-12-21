@@ -642,13 +642,33 @@ async function officerWorkflows(browser) {
     await page.getByTestId("act-record-check").waitFor();
   });
 
-  await step("officer: record both external check results", async () => {
-    for (let i = 0; i < 2; i++) {
-      await confirm("act-record-check", async (dlg) => {
-        await choose(dlg, "Passed");
-        await dlg.locator("#check-ref").fill(`E2E-${RUN}-${i}`);
-      });
-    }
+  await step("officer: record Fire Service Passed", async () => {
+    await confirm("act-record-check", async (dlg) => {
+      await dlg.locator("#check-agency").selectOption("FIRE_SERVICE");
+      await choose(dlg, "Passed");
+      await dlg.locator("#check-ref").fill(`E2E-${RUN}-GFS`);
+    });
+    await page.getByTestId("change-check-FIRE_SERVICE").waitFor();
+  });
+
+  await step("officer: record public health Failed with a note; Record check result is then disabled", async () => {
+    await confirm("act-record-check", async (dlg) => {
+      const agencies = await dlg.locator("#check-agency option").evaluateAll((os) => os.map((o) => o.value));
+      assert(agencies.join() === "PUBLIC_HEALTH", `only public health should be offered, got ${agencies.join()}`);
+      await choose(dlg, "Failed");
+      await dlg.locator("#check-note").fill("Kitchen sink has no hot water.");
+    });
+    await page.getByTestId("change-check-PUBLIC_HEALTH").waitFor();
+    assert(await page.getByTestId("act-record-check").isDisabled(), "Record check result is still enabled with every check recorded");
+    assert((await page.getByTestId("act-register").count()) === 0, "Register offered with a failed check");
+  });
+
+  await step("officer: Change result on public health to Passed with a reason", async () => {
+    await confirm("change-check-PUBLIC_HEALTH", async (dlg) => {
+      await choose(dlg, "Passed");
+      await dlg.locator("#change-PUBLIC_HEALTH-reason").fill("Re-inspected: hot water fixed.");
+    });
+    await page.getByRole("main").getByText(/Changed by/).first().waitFor();
     await page.getByTestId("act-register").waitFor();
   });
 
@@ -662,6 +682,20 @@ async function officerWorkflows(browser) {
       await dlg.locator("#sched-inspector").selectOption({ label: "Trevor Alleyne" });
     });
     await page.getByRole("main").getByText(/Trevor Alleyne/).first().waitFor();
+  });
+
+  await step("officer: Centres filters; no Licences menu item; /regulator/licenses goes to Centres", async () => {
+    await go(page, "/regulator/facilities");
+    await page.getByRole("heading", { level: 1, name: "Centres" }).waitFor();
+    assert((await page.getByRole("navigation").getByRole("link", { name: "Licences", exact: true }).count()) === 0, "Licences is still in the menu");
+    for (const key of ["licensed", "provisional", "expiring", "unpaid", "suspended", "none", "all"]) {
+      await page.getByTestId(`filter-${key}`).click();
+      await page.waitForURL(key === "all" ? /\/regulator\/facilities$/ : new RegExp(`filter=${key}$`));
+      await settle(page);
+      assert((await page.getByTestId(`filter-${key}`).getAttribute("aria-current")) === "page", `filter ${key} not marked current`);
+    }
+    await go(page, "/regulator/licenses");
+    assert(/\/regulator\/facilities$/.test(new URL(page.url()).pathname), `Licences page landed on ${page.url()}`);
   });
 
   await step("officer: case search for the new CPA-LC number opens it", async () => {
@@ -762,7 +796,41 @@ async function inspectorWorkflows(browser) {
     await page.getByText(`E2E finding ${RUN}`).first().waitFor();
   });
 
-  await step("inspector: record the outcome", async () => {
+  // Area codes as in STANDARD_AREAS (src/lib/standards.ts), read from the page.
+  let areaCodes = [];
+  async function markOk(code, note) {
+    await page.getByTestId(`mark-ok-${code}`).click();
+    const dlg = page.getByRole("dialog");
+    await dlg.waitFor();
+    if (note) await dlg.locator(`#mark-note-${code}`).fill(note);
+    await page.getByTestId(`mark-ok-${code}-confirm`).click();
+    await dlg.waitFor({ state: "hidden", timeout: NAV_TIMEOUT });
+    await page.getByTestId(`unmark-${code}`).waitFor({ timeout: NAV_TIMEOUT });
+  }
+
+  await step("inspector: mark the area with the finding satisfactory, with a note", async () => {
+    areaCodes = await page.locator('li[data-testid^="area-"]').evaluateAll((els) => els.map((e) => e.dataset.testid.slice(5)));
+    assert(areaCodes.length > 1, `expected several standards areas, got ${areaCodes.length}`);
+    const withFinding = areaCodes[0];
+    assert((await page.getByTestId(`area-${withFinding}`).getAttribute("data-state")) === "FINDING", "area with a finding not shown as a finding");
+    await markOk(withFinding, "Finding corrected on the day.");
+    const state = await page.getByTestId(`area-${withFinding}`).getAttribute("data-state");
+    assert(state === "SATISFACTORY_WITH_NOTES", `area state after marking: ${state}`);
+  });
+
+  await step("inspector: mark all but one area; Passed is not offered while one is unmarked", async () => {
+    for (const code of areaCodes.slice(1, -1)) await markOk(code);
+    await page.getByTestId("act-record-outcome").click();
+    const dlg = page.getByRole("dialog");
+    await dlg.waitFor();
+    await page.getByTestId("outcome-passed-blocked").waitFor();
+    assert((await dlg.locator("label").filter({ hasText: exact("Passed") }).count()) === 0, "Passed offered with an area unmarked");
+    await dlg.getByRole("button", { name: "Cancel" }).click();
+    await dlg.waitFor({ state: "hidden" });
+  });
+
+  await step("inspector: mark the last area and record Passed", async () => {
+    await markOk(areaCodes.at(-1));
     await page.getByTestId("act-record-outcome").click();
     const dlg = page.getByRole("dialog");
     await choose(dlg, "Passed");
@@ -771,6 +839,16 @@ async function inspectorWorkflows(browser) {
     await dlg.waitFor({ state: "hidden", timeout: NAV_TIMEOUT });
     await settle(page);
     await page.getByTestId("act-record-outcome").waitFor({ state: "detached", timeout: 15_000 });
+  });
+
+  await step("inspector: the assessment is read-only after the outcome", async () => {
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await settle(page);
+    for (const sel of ['[data-testid^="mark-ok-"]', '[data-testid^="unmark-"]', '[data-testid^="add-finding-"]']) {
+      assert((await page.locator(sel).count()) === 0, `${sel} still shown after the outcome`);
+    }
+    const states = await page.locator('li[data-testid^="area-"]').evaluateAll((els) => els.map((e) => e.dataset.state));
+    assert(states.length === areaCodes.length && states.every((st) => st.startsWith("SATISFACTORY")), `area states after the outcome: ${states.join()}`);
   });
 
   await page.context().close();
