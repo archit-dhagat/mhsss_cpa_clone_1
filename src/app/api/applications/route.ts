@@ -4,11 +4,12 @@ import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/session";
 import { nextCaseNumber } from "@/lib/case-number";
 import { findRegion, normaliseLicenceType, parseRegion } from "@/lib/guyana";
+import { CAPACITY_MAX, CAPACITY_TOO_HIGH, CENTRE_NAME_MAX, CENTRE_NAME_TOO_LONG } from "@/app/applicant/apply/validate";
 
 const Schema = z.object({
   // DAY_CARE | NIGHT_CARE | HOME_BASED (legacy CCLC / FCCLH are mapped)
   licenseType: z.string().min(1).max(40),
-  centerName: z.string().min(1).max(160),
+  centerName: z.string().trim().min(1, "Enter the centre name.").max(CENTRE_NAME_MAX, CENTRE_NAME_TOO_LONG),
   addressLine1: z.string().min(1).max(200),
   addressLine2: z.string().max(200).optional().default(""),
   city: z.string().min(1).max(120),
@@ -18,7 +19,11 @@ const Schema = z.object({
   zip: z.string().max(20).optional().default(""),
   county: z.string().max(80).optional().default(""),
   ownershipType: z.string().max(40).optional(),
-  proposedCapacity: z.number().int().positive().max(1000),
+  proposedCapacity: z
+    .number({ invalid_type_error: "Enter how many children you can care for." })
+    .int("Enter how many children you can care for.")
+    .positive("Enter how many children you can care for.")
+    .max(CAPACITY_MAX, CAPACITY_TOO_HIGH),
   proposedAges: z.string().max(200).optional().default(""),
   hoursOfOperation: z.string().max(80).optional(),
   daysOfOperation: z.string().max(80).optional(),
@@ -34,7 +39,10 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const parsed = Schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid input", issues: parsed.error.flatten().fieldErrors }, { status: 400 });
+    // The first field message is shown to the provider; `issues` lets the wizard mark the field.
+    const issues = parsed.error.flatten().fieldErrors;
+    const first = Object.values(issues).flat().find(Boolean);
+    return NextResponse.json({ error: first ?? "Check the form and try again.", issues }, { status: 400 });
   }
   const d = parsed.data;
 

@@ -27,7 +27,7 @@ import { AcceptedTip, InfoTip, TipLabel } from "@/components/ui/InfoTip";
 import { StageTracker } from "@/components/ui/stage-tracker";
 import { LICENCE_TYPE_LABEL, type LicenceType } from "@/lib/guyana";
 import { requiredDocs } from "@/lib/documents";
-import { phoneError } from "@/lib/phone";
+import { ApiError, CAPACITY_MAX, CENTRE_NAME_MAX, saveErrorFor, validateLicenceStep } from "./validate";
 import { SAMPLE_CENTRE, SAMPLE_CENTRE_CHILDREN, SAMPLE_OPERATOR } from "@/lib/demo-samples";
 import { isPlainObject } from "@/lib/drafts";
 import { useWizardDraft } from "@/components/drafts/useWizardDraft";
@@ -155,6 +155,8 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [err, setErr] = useState<string | undefined>();
+  // The input the current problem is about: its message shows under it instead of in the banner.
+  const [errField, setErrField] = useState<string | undefined>();
   const [busy, setBusy] = useState<"submit" | "draft" | null>(null);
   // Kept once the draft exists so a retry never creates a second application.
   const [createdId, setCreatedId] = useState<string | null>(null);
@@ -188,13 +190,15 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
     setData(blankData());
     setFiles({});
     setErr(undefined);
+    setErrField(undefined);
     setStep(0);
     // Reset first, so the form is blank the moment the dialog closes; then delete the saved copy.
     await draft.discard();
   }
 
   const docs = data.licenseType ? requiredDocs(data.licenseType) : [];
-  const docsReady = docs.length > 0 && docs.every((d) => files[d.code]);
+  const docsMissing = docs.filter((d) => !files[d.code]).length;
+  const docsReady = docs.length > 0 && docsMissing === 0;
   const region = regions.find((r) => r.id === data.regionId);
 
   useEffect(() => {
@@ -212,9 +216,19 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
 
   function set<K extends keyof WizardData>(k: K, v: WizardData[K]) {
     setData((d) => ({ ...d, [k]: v }));
-    // The banner describes the step's first problem; editing a field clears it until Continue re-checks.
+    // The message describes the step's first problem; editing a field clears it until Continue re-checks.
     setErr(undefined);
+    setErrField(undefined);
   }
+
+  function showProblem(p: { field?: string; message: string } | undefined) {
+    setErr(p?.message);
+    setErrField(p?.field);
+  }
+  /** Error props for the input with this id: the message under it, and the red border. */
+  const fieldError = (id: string) => (errField === id ? err : undefined);
+  const invalid = (id: string) =>
+    errField === id ? { "aria-invalid": true as const, "aria-describedby": `${id}-error` } : {};
 
   /**
    * Demo helper: puts sample answers into the empty fields of the current step through set(),
@@ -269,30 +283,11 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
     return filled.find((id) => id !== "w-ages") ?? (filled.length ? true : null);
   }
 
-  function validate(i: number): string | undefined {
-    if (i === 0 && !data.licenseType) return "Choose a type of care.";
-    if (i === 1) {
-      if (!data.centerName.trim()) return "Enter the centre name.";
-      if (!data.regionId) return "Choose a region.";
-      if (!data.city.trim()) return "Enter the town or village.";
-      if (!data.addressLine1.trim()) return "Enter the address.";
-    }
-    if (i === 2) {
-      const n = Number(data.proposedCapacity);
-      if (!Number.isInteger(n) || n < 1) return "Enter how many children you can care for.";
-      if (data.ages.length === 0) return "Choose at least one age group.";
-    }
-    if (i === 3) {
-      const pe = phoneError(data.contactPhone);
-      if (pe) return `${pe}.`;
-      if (data.contactEmail && !/^\S+@\S+\.\S+$/.test(data.contactEmail.trim())) return "Check the email address.";
-    }
-    return undefined;
-  }
+  const validate = (i: number) => validateLicenceStep(i, data);
 
   function next() {
     const e = validate(step);
-    setErr(e);
+    showProblem(e);
     if (e) return;
     const to = Math.min(step + 1, STEPS.length - 1);
     if (!createdId) draft.autosave(to, { data, files });
@@ -300,7 +295,7 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
   }
 
   function back() {
-    setErr(undefined);
+    showProblem(undefined);
     setStep((s) => Math.max(0, s - 1));
   }
 
@@ -311,7 +306,7 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
       body: body ? JSON.stringify(body) : undefined,
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json.error || "Request failed");
+    if (!res.ok) throw new ApiError(json.error || "Request failed", res.status, json.issues ?? {});
     return json;
   }
 
@@ -319,13 +314,13 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
     for (let i = 0; i < 4; i++) {
       const e = validate(i);
       if (e) {
-        setErr(e);
+        showProblem(e);
         setStep(i);
         return;
       }
     }
     setBusy(mode);
-    setErr(undefined);
+    showProblem(undefined);
     let id = createdId;
     try {
       if (!id) {
@@ -358,7 +353,7 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
       if (mode === "submit") await postJson(`/api/applications/${id}/submit`);
       router.push(`/applicant/applications/${id}`);
       router.refresh();
-    } catch {
+    } catch (e) {
       setBusy(null);
       if (id) {
         // The draft exists: finish on the application page, which has the checklist and submit button.
@@ -366,7 +361,10 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
         router.refresh();
         return;
       }
-      setErr("We could not save your application. Check your connection and try again.");
+      // The server's own message when it answered; the connection message only for network failures.
+      const p = saveErrorFor(e);
+      showProblem(p);
+      if (p.step !== undefined) setStep(p.step);
     }
   }
 
@@ -396,7 +394,7 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
         </div>
         {step >= 1 && step <= 4 && <RequiredLegend className="-mt-3 mb-5" />}
 
-        {err && (
+        {err && !errField && (
           <div
             role="alert"
             className="mb-5 flex items-start gap-3 rounded-md border border-danger-200 bg-danger-50 px-4 py-3 text-base text-danger-700"
@@ -424,18 +422,21 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
 
         {step === 1 && (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <Field label="Centre name" htmlFor="w-name" required className="md:col-span-2">
+            <Field label="Centre name" htmlFor="w-name" required error={fieldError("w-name")} className="md:col-span-2">
               <Input
                 id="w-name"
                 value={data.centerName}
+                maxLength={CENTRE_NAME_MAX}
                 onChange={(e) => set("centerName", e.target.value)}
                 autoComplete="organization"
+                {...invalid("w-name")}
               />
             </Field>
-            <Field label="Region" htmlFor="w-region" required>
+            <Field label="Region" htmlFor="w-region" required error={fieldError("w-region")}>
               <select
                 id="w-region"
                 className="input"
+                {...invalid("w-region")}
                 value={data.regionId}
                 onChange={(e) => set("regionId", e.target.value)}
               >
@@ -447,12 +448,13 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
                 ))}
               </select>
             </Field>
-            <Field label="Town or village" htmlFor="w-city" required>
-              <Input id="w-city" value={data.city} onChange={(e) => set("city", e.target.value)} />
+            <Field label="Town or village" htmlFor="w-city" required error={fieldError("w-city")}>
+              <Input id="w-city" value={data.city} onChange={(e) => set("city", e.target.value)} {...invalid("w-city")} />
             </Field>
-            <Field label="Address" htmlFor="w-address" required info="Lot number and street, as on your proof of ownership or lease." className="md:col-span-2">
+            <Field label="Address" htmlFor="w-address" required info="Lot number and street, as on your proof of ownership or lease." error={fieldError("w-address")} className="md:col-span-2">
               <Input
                 id="w-address"
+                {...invalid("w-address")}
                 value={data.addressLine1}
                 onChange={(e) => set("addressLine1", e.target.value)}
                 autoComplete="street-address"
@@ -463,12 +465,14 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
 
         {step === 2 && (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <Field label="Number of children" htmlFor="w-capacity" required info="The most children in your care at one time.">
+            <Field label="Number of children" htmlFor="w-capacity" required info="The most children in your care at one time." error={fieldError("w-capacity")}>
               <Input
                 id="w-capacity"
                 type="number"
                 inputMode="numeric"
                 min={1}
+                max={CAPACITY_MAX}
+                {...invalid("w-capacity")}
                 value={data.proposedCapacity}
                 onChange={(e) => set("proposedCapacity", e.target.value)}
               />
@@ -491,6 +495,11 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
                   />
                 ))}
               </div>
+              {fieldError("w-ages") && (
+                <p id="w-ages-error" role="alert" className="mt-1.5 text-[0.9375rem] font-medium text-danger-700">
+                  {fieldError("w-ages")}
+                </p>
+              )}
             </div>
             <Field label="Days open" htmlFor="w-days" optional>
               <Input id="w-days" value={data.daysOfOperation} onChange={(e) => set("daysOfOperation", e.target.value)} />
@@ -522,9 +531,10 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
                 ))}
               </select>
             </Field>
-            <Field label="Phone" htmlFor="w-phone" required>
+            <Field label="Phone" htmlFor="w-phone" required error={fieldError("w-phone")}>
               <Input
                 id="w-phone"
+                {...invalid("w-phone")}
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
@@ -533,9 +543,10 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
                 onChange={(e) => set("contactPhone", e.target.value)}
               />
             </Field>
-            <Field label="Email" htmlFor="w-email" optional>
+            <Field label="Email" htmlFor="w-email" optional error={fieldError("w-email")}>
               <Input
                 id="w-email"
+                {...invalid("w-email")}
                 type="email"
                 inputMode="email"
                 autoComplete="email"
@@ -561,6 +572,15 @@ export function ApplyWizard({ regions }: { regions: WizardRegion[] }) {
                 }}
               />
             </div>
+            {docsMissing > 0 && (
+              <p
+                role="status"
+                className="mb-4 flex items-start gap-2 rounded-md border border-warning-200 bg-warning-50 px-4 py-3 text-base text-warning-700"
+              >
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                {docsMissing} {docsMissing === 1 ? "document" : "documents"} missing. Every document is needed to submit.
+              </p>
+            )}
             <ul className="divide-y divide-line rounded-lg border border-line">
               {docs.map((d) => (
                 <DocRow

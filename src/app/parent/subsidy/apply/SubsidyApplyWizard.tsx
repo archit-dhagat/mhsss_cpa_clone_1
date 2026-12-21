@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { fmtDate, fmtMoney } from "@/lib/format";
-import { childAgeOk, SUBSIDY_DOC_ACCEPTED, SUBSIDY_DOC_LABEL, SUBSIDY_RULES } from "@/lib/subsidy";
+import { childDobError, SUBSIDY_DOC_ACCEPTED, SUBSIDY_DOC_LABEL, SUBSIDY_RULES } from "@/lib/subsidy";
 import { phoneError } from "@/lib/phone";
 import { SAMPLE_SUBSIDY_PARENT, sampleSubsidyChildren } from "@/lib/demo-samples";
 import { ViewDocumentButton } from "@/components/ui/ViewDocumentButton";
@@ -215,8 +215,20 @@ export function SubsidyApplyWizard({
     headingRef.current?.focus();
   }, [step]);
 
+  /** Drops one field's error as soon as its value changes; Continue checks again. */
+  function clearError(k: string) {
+    setErrors((e) => {
+      if (!(k in e)) return e;
+      const n = { ...e };
+      delete n[k];
+      return n;
+    });
+  }
   function updateChild(i: number, patch: Partial<Child>) {
     setChildren((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+    if ("firstName" in patch) clearError(`c${i}first`);
+    if ("lastName" in patch) clearError(`c${i}last`);
+    if ("dateOfBirth" in patch) clearError(`c${i}dob`);
   }
   function addChild() {
     setChildren((cs) => [...cs, { firstName: "", lastName: "", dateOfBirth: "" }]);
@@ -225,6 +237,8 @@ export function SubsidyApplyWizard({
   function removeChild(i: number) {
     setChildren((cs) => cs.filter((_, j) => j !== i));
     setBirthFiles((fs) => fs.filter((_, j) => j !== i));
+    // Errors are keyed by child position, which shifts after a removal.
+    setErrors({});
   }
 
   /**
@@ -285,8 +299,8 @@ export function SubsidyApplyWizard({
       children.forEach((c, i) => {
         if (!c.firstName.trim()) e[`c${i}first`] = "Enter a first name";
         if (!c.lastName.trim()) e[`c${i}last`] = "Enter a last name";
-        if (!c.dateOfBirth) e[`c${i}dob`] = "Enter a date of birth";
-        else if (!childAgeOk(c.dateOfBirth)) e[`c${i}dob`] = `Child must be under ${SUBSIDY_RULES.CHILD_AGE_LIMIT_YEARS}`;
+        const dobError = childDobError(c.dateOfBirth);
+        if (dobError) e[`c${i}dob`] = dobError;
       });
     }
     if (s === 2 && !centreId) e.centre = "Choose a centre";
@@ -382,6 +396,7 @@ export function SubsidyApplyWizard({
                 fillAll={async (load) => {
                   if (!idFile) setIdFile(fileValue(await load("parent_id")));
                   if (!workFile) setWorkFile(fileValue(await load("proof_of_work")));
+                  setErrors({});
                   for (let i = 0; i < children.length; i++) {
                     if (birthFiles[i]) continue;
                     const v = fileValue(await load(`birth_certificate_${i + 1}`));
@@ -407,7 +422,10 @@ export function SubsidyApplyWizard({
                   autoComplete="tel"
                   placeholder="+592"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    clearError("phone");
+                  }}
                   {...invalid("phone")}
                 />
               </Field>
@@ -422,7 +440,10 @@ export function SubsidyApplyWizard({
                   id="employer"
                   autoComplete="organization"
                   value={employer}
-                  onChange={(e) => setEmployer(e.target.value)}
+                  onChange={(e) => {
+                    setEmployer(e.target.value);
+                    clearError("employer");
+                  }}
                   {...invalid("employer")}
                 />
               </Field>
@@ -431,7 +452,10 @@ export function SubsidyApplyWizard({
                   id="jobTitle"
                   autoComplete="organization-title"
                   value={jobTitle}
-                  onChange={(e) => setJobTitle(e.target.value)}
+                  onChange={(e) => {
+                    setJobTitle(e.target.value);
+                    clearError("jobTitle");
+                  }}
                   {...invalid("jobTitle")}
                 />
               </Field>
@@ -443,7 +467,10 @@ export function SubsidyApplyWizard({
                   min={1}
                   max={100}
                   value={hours}
-                  onChange={(e) => setHours(e.target.value)}
+                  onChange={(e) => {
+                    setHours(e.target.value);
+                    clearError("hours");
+                  }}
                   {...invalid("hours")}
                 />
               </Field>
@@ -561,7 +588,10 @@ export function SubsidyApplyWizard({
                           aria-labelledby={`centre-${c.id}-name`}
                           aria-describedby={`centre-${c.id}-info`}
                           checked={selected}
-                          onChange={() => setCentreId(c.id)}
+                          onChange={() => {
+                            setCentreId(c.id);
+                            clearError("centre");
+                          }}
                           className="mt-1 h-5 w-5 shrink-0 accent-[rgb(var(--primary))]"
                         />
                         <span className="min-w-0 flex-1">
@@ -588,7 +618,10 @@ export function SubsidyApplyWizard({
                 label={SUBSIDY_DOC_LABEL.PARENT_ID}
                 accepted={SUBSIDY_DOC_ACCEPTED.PARENT_ID}
                 value={idFile}
-                onPick={setIdFile}
+                onPick={(f) => {
+                  setIdFile(f);
+                  clearError("idFile");
+                }}
                 error={err("idFile")}
               />
               <FilePick
@@ -597,7 +630,10 @@ export function SubsidyApplyWizard({
                 label={SUBSIDY_DOC_LABEL.PROOF_OF_WORK}
                 accepted={SUBSIDY_DOC_ACCEPTED.PROOF_OF_WORK}
                 value={workFile}
-                onPick={setWorkFile}
+                onPick={(f) => {
+                  setWorkFile(f);
+                  clearError("workFile");
+                }}
                 error={err("workFile")}
               />
               {children.map((c, i) => (
@@ -608,7 +644,10 @@ export function SubsidyApplyWizard({
                   label={`${SUBSIDY_DOC_LABEL.BIRTH_CERTIFICATE}: ${c.firstName.trim() || `child ${i + 1}`}`}
                   accepted={SUBSIDY_DOC_ACCEPTED.BIRTH_CERTIFICATE}
                   value={birthFiles[i] ?? ""}
-                  onPick={(f) => setBirthFiles((fs) => fs.map((x, j) => (j === i ? f : x)))}
+                  onPick={(f) => {
+                    setBirthFiles((fs) => fs.map((x, j) => (j === i ? f : x)));
+                    clearError(`b${i}`);
+                  }}
                   error={err(`b${i}`)}
                 />
               ))}

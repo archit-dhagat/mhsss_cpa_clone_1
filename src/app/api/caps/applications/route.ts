@@ -65,6 +65,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Add a birth certificate for each child." }, { status: 400 });
   }
   const now = new Date();
+  if (d.children.some((c) => new Date(c.dateOfBirth) > now)) {
+    return NextResponse.json({ error: "Date of birth cannot be in the future." }, { status: 400 });
+  }
   if (!d.children.every((c) => childAgeOk(c.dateOfBirth, now))) {
     return NextResponse.json(
       { error: `Each child must be under ${SUBSIDY_RULES.CHILD_AGE_LIMIT_YEARS} years old.` },

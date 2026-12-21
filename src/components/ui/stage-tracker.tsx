@@ -131,16 +131,13 @@ export function StageTracker({
                     : "text-muted"
                 )}
               >
-                {s.label}
-                <span className="sr-only">
-                  {st === "done"
-                    ? " (complete)"
-                    : st === "current"
-                    ? " (in progress)"
-                    : st === "stopped"
-                    ? ` (${failedLabel ?? "closed"})`
-                    : " (not started)"}
-                </span>
+                {/* The stage a case stopped at reads as the outcome ("Declined"), not "Under review (Declined)". */}
+                {st === "stopped" ? failedLabel ?? s.label : s.label}
+                {st !== "stopped" && (
+                  <span className="sr-only">
+                    {st === "done" ? " (complete)" : st === "current" ? " (in progress)" : " (not started)"}
+                  </span>
+                )}
               </span>
               {s.meta && <span className="mt-0.5 text-2xs text-muted">{s.meta}</span>}
             </li>

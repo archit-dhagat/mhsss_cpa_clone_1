@@ -212,7 +212,8 @@ function DocStatusIcon({
   const cfg = {
     accepted: { bg: "bg-success-50 text-success-700 ring-success-200", icon: <Check className="h-4 w-4" /> },
     rejected: { bg: "bg-danger-50 text-danger-700 ring-danger-200", icon: <AlertCircle className="h-4 w-4" /> },
-    pending: { bg: "bg-warning-50 text-warning-700 ring-warning-200", icon: <FileText className="h-4 w-4" /> },
+    // Uploaded, awaiting the CPA's review: nothing more for the provider to do, so not amber.
+    pending: { bg: "bg-info-50 text-info-700 ring-info-200", icon: <Check className="h-4 w-4" /> },
     missing: { bg: "bg-ink-100 text-ink-500 ring-ink-200", icon: <FileText className="h-4 w-4" /> },
     optional: { bg: "bg-ink-50 text-ink-400 ring-ink-200", icon: <FileText className="h-4 w-4" /> },
   }[state];
@@ -229,5 +230,5 @@ function DocStatusIcon({
 function DocReviewBadge({ status }: { status: string }) {
   if (status === "ACCEPTED") return <GenericBadge tone="success">Accepted</GenericBadge>;
   if (status === "REJECTED") return <GenericBadge tone="danger">Rejected</GenericBadge>;
-  return <GenericBadge tone="warn">Pending</GenericBadge>;
+  return <GenericBadge tone="info">Awaiting review</GenericBadge>;
 }

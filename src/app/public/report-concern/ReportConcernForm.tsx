@@ -15,7 +15,23 @@ import { telHref as tel } from "@/lib/phone";
 
 const EITHER = "Give the child's approximate age, or where they live or go to school. At least one is needed.";
 
+const AGE_OR_WHERE = "Give the child's approximate age, or where they live or go to school.";
+
 type Errors = Partial<Record<"rc-region" | "rc-what" | "rc-where" | "rc-age", string>>;
+
+/** Summary entries in form order, each message once (age and place share one message). */
+function summaryItems(errors: Errors): [keyof Errors, string][] {
+  const order: (keyof Errors)[] = ["rc-age", "rc-region", "rc-where", "rc-what"];
+  const seen = new Set<string>();
+  const out: [keyof Errors, string][] = [];
+  for (const id of order) {
+    const msg = errors[id];
+    if (!msg || seen.has(msg)) continue;
+    seen.add(msg);
+    out.push([id, msg]);
+  }
+  return out;
+}
 
 
 export function ReportConcernForm({ hotlines }: { hotlines: { mhsss: string; cpa: string; police: string } }) {
@@ -37,8 +53,9 @@ export function ReportConcernForm({ hotlines }: { hotlines: { mhsss: string; cpa
     if (!value("region")) next["rc-region"] = "Choose a region.";
     if (!value("what")) next["rc-what"] = "Tell us what happened or what you are worried about.";
     if (!value("age") && !value("where")) {
-      next["rc-age"] = "Give the child's approximate age, or where they live or go to school.";
-      next["rc-where"] = "Give where the child lives or goes to school, or their approximate age.";
+      // One problem, marked on both fields: the summary lists it once (see summaryItems).
+      next["rc-age"] = AGE_OR_WHERE;
+      next["rc-where"] = AGE_OR_WHERE;
     }
     setErrors(next);
     if (Object.keys(next).length > 0) {
@@ -50,7 +67,22 @@ export function ReportConcernForm({ hotlines }: { hotlines: { mhsss: string; cpa
 
   const inv = (id: keyof Errors) =>
     errors[id] ? { "aria-invalid": true as const, "aria-describedby": `${id}-error` } : {};
-  const errorList = Object.entries(errors) as [keyof Errors, string][];
+  const errorList = summaryItems(errors);
+
+  // Editing a field clears its message; Submit checks again. Age and place clear together.
+  function onInput(e: React.FormEvent<HTMLFormElement>) {
+    const id = (e.target as HTMLElement).id as keyof Errors;
+    if (!errors[id]) return;
+    setErrors((prev) => {
+      const n = { ...prev };
+      delete n[id];
+      if (id === "rc-age" || id === "rc-where") {
+        delete n["rc-age"];
+        delete n["rc-where"];
+      }
+      return n;
+    });
+  }
 
   if (reference) {
     return (
@@ -98,7 +130,7 @@ export function ReportConcernForm({ hotlines }: { hotlines: { mhsss: string; cpa
   }
 
   return (
-    <form noValidate onSubmit={onSubmit} className="card space-y-5 overflow-hidden p-5 sm:p-6" aria-label="Report a concern (demonstration)">
+    <form noValidate onSubmit={onSubmit} onInput={onInput} onChange={onInput} className="card space-y-5 overflow-hidden p-5 sm:p-6" aria-label="Report a concern (demonstration)">
         <p className="-mx-5 -mt-5 flex items-center gap-2 rounded-t-xl bg-danger-700 px-5 py-2 text-sm font-semibold text-paper sm:-mx-6 sm:-mt-6 sm:px-6">
           <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
           Demonstration form — reports are not sent

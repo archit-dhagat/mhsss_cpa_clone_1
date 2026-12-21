@@ -188,6 +188,16 @@ export function childAgeOk(dob: Date | string, at = new Date()): boolean {
   return ageInYears(d, at) < SUBSIDY_RULES.CHILD_AGE_LIMIT_YEARS;
 }
 
+/** Why a child's date of birth is not eligible, or null if it is. */
+export function childDobError(dob: Date | string, at = new Date()): string | null {
+  if (!dob) return "Enter a date of birth";
+  const d = new Date(dob);
+  if (Number.isNaN(d.getTime())) return "Enter a date of birth";
+  if (d > at) return "Date of birth cannot be in the future";
+  if (!childAgeOk(d, at)) return `Child must be under ${SUBSIDY_RULES.CHILD_AGE_LIMIT_YEARS}`;
+  return null;
+}
+
 export function ageLabel(dob: Date | string, at = new Date()): string {
   const d = new Date(dob);
   const y = ageInYears(d, at);
