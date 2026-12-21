@@ -17,6 +17,8 @@ import { OPEN_RESTRICTING_ENFORCEMENT_WHERE, licenceState } from "@/lib/licence-
 import { feePaidOn, feeState, issueBlockers, unacceptedRequiredDocs } from "@/lib/licensing";
 import { CaseActions } from "./CaseActions";
 import { DocumentReviewList } from "./DocumentReviewList";
+import { ChangeCheckResult } from "./ChangeCheckResult";
+import { dateKey, isRecorded } from "@/lib/external-checks";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +49,11 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
     },
   });
   if (!app) notFound();
-  const recorderIds = Array.from(new Set(app.inspections.map((i) => i.recordedById).filter((x): x is string => !!x)));
+  const recorderIds = Array.from(
+    new Set(
+      [...app.inspections.map((i) => i.recordedById), ...app.externalChecks.map((c) => c.changedById)].filter((x): x is string => !!x)
+    )
+  );
   const recorderNames = new Map(
     (recorderIds.length ? await prisma.user.findMany({ where: { id: { in: recorderIds } }, select: { id: true, name: true } }) : []).map((u) => [u.id, u.name] as const)
   );
@@ -205,9 +211,23 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
                         {c.completedAt ? fmtDate(c.completedAt) : `Sent ${fmtDate(c.requestedAt)}`}
                         {c.reference ? ` · ${c.reference}` : ""}
                       </p>
+                      {c.changedAt && (
+                        <p className="text-sm text-muted">
+                          Changed by {(c.changedById && recorderNames.get(c.changedById)) || "CPA officer"}, {fmtDate(c.changedAt)}
+                        </p>
+                      )}
                       {c.notes && <p className="mt-1 text-[0.9375rem] text-ink-700">{c.notes}</p>}
                     </div>
-                    <CheckBadge status={c.status} />
+                    <div className="flex shrink-0 items-center gap-3">
+                      {canAct && app.status === "EXTERNAL_CHECKS" && isRecorded(c.status) && (
+                        <ChangeCheckResult
+                          applicationId={app.id}
+                          agency={c.agency}
+                          current={{ status: c.status, completedOn: dateKey(c.completedAt), reference: c.reference, notes: c.notes }}
+                        />
+                      )}
+                      <CheckBadge status={c.status} />
+                    </div>
                   </li>
                 ))}
               </ul>

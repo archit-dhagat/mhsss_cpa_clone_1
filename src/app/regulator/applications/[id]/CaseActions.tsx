@@ -23,6 +23,9 @@ import { Choice } from "@/components/staff/Choice";
 import { RecordOutcome } from "@/components/staff/RecordOutcome";
 import { fmtDateTime } from "@/lib/format";
 import { AGENCY_LABEL } from "@/lib/standards";
+import { openChecks } from "@/lib/external-checks";
+import { Button } from "@/components/ui/button";
+import { InfoTip } from "@/components/ui/InfoTip";
 
 export interface CheckLite {
   agency: string;
@@ -390,9 +393,9 @@ function RecordCheck({
   onSubmit: (body: object) => Promise<Post>;
   variant: "primary" | "secondary";
 }) {
-  const agencies = checks.length ? checks.map((c) => c.agency) : ["FIRE_SERVICE", "PUBLIC_HEALTH"];
-  const firstOpen = checks.find((c) => c.status !== "PASSED")?.agency ?? agencies[0];
-  const [agency, setAgency] = React.useState(firstOpen);
+  // Only checks still awaiting a result; a recorded result is corrected with "Change result".
+  const agencies = openChecks(checks);
+  const [agency, setAgency] = React.useState(agencies[0] ?? "");
   const [result, setResult] = React.useState<"PASSED" | "FAILED" | "">("");
   const [date, setDate] = React.useState(today());
   const [reference, setReference] = React.useState("");
@@ -401,12 +404,24 @@ function RecordCheck({
 
   function reset(open: boolean) {
     if (open) {
-      setAgency(checks.find((c) => c.status !== "PASSED")?.agency ?? agencies[0]);
+      setAgency(agencies[0] ?? "");
       setResult("");
       setDate(today());
       setReference("");
       setNotes("");
     }
+  }
+
+  if (agencies.length === 0) {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <Button variant={variant} disabled data-testid="act-record-check">
+          <Flame aria-hidden="true" />
+          Record check result
+        </Button>
+        <InfoTip label="About recording check results">All checks recorded. Use Change result on a check to correct it.</InfoTip>
+      </span>
+    );
   }
 
   return (
@@ -417,10 +432,11 @@ function RecordCheck({
       variant={variant}
       title="Record check result"
       confirmLabel="Save result"
-      canConfirm={!!result && !!date && (result === "PASSED" || notes.trim().length > 1)}
+      canConfirm={!!agency && agencies.includes(agency) && !!result && !!date && (result === "PASSED" || notes.trim().length > 1)}
       successMessage={`${AGENCY_LABEL[agency] ?? agency} check recorded`}
       onConfirm={() =>
         onSubmit({
+          mode: "record",
           agency,
           result,
           checkedOn: date,
