@@ -555,14 +555,17 @@ async function parentWorkflows(browser) {
     await page.getByRole("button", { name: "Continue" }).click();
     await fillSampleStep(page);
     await page.getByRole("button", { name: "Continue" }).click();
-    const region4 = await page.locator("#region option", { hasText: "Region 4 ·" }).first().getAttribute("value");
-    await page.locator("#region").selectOption(region4);
-    await page.getByRole("radiogroup", { name: "Licensed centres" }).getByRole("radio", { name: /Sunrise Day Care Centre/ }).click();
+    // The centre step's sample fill picks a Region 4 centre, so the demo officer gets the case.
+    await fillSampleStep(page);
+    assert((await page.locator("#region").inputValue()) === "R4", "sample fill did not choose a Region 4 centre");
+    const chosen = page.getByRole("radiogroup", { name: "Licensed centres" }).getByRole("radio", { checked: true });
+    assert((await chosen.count()) === 1, "sample fill did not choose a centre");
+    const centreName = (await page.locator(`#${await chosen.getAttribute("aria-labelledby")}`).innerText()).trim();
     await page.getByRole("button", { name: "Continue" }).click();
     await page.getByRole("button", { name: "Upload the sample PDF for every empty document field" }).click();
     await page.waitForTimeout(500);
     await page.getByRole("button", { name: "Continue" }).click();
-    await page.getByText("Sunrise Day Care Centre").first().waitFor();
+    await page.getByText(centreName).first().waitFor();
     await page.getByRole("button", { name: "Submit", exact: true }).click();
     await page.waitForURL(/\/parent\/subsidy\/[a-z0-9]+\?submitted=1/, { timeout: NAV_TIMEOUT });
     await settle(page);

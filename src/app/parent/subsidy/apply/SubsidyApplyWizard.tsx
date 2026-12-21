@@ -112,6 +112,9 @@ function reviveSubsidy(raw: unknown, centreIds: Set<string>): SubsidyDraft | nul
   };
 }
 
+/** Demo sample fill: the region whose officer is the demo CPA officer. */
+const SAMPLE_REGION_ID = "R4";
+
 export function SubsidyApplyWizard({
   parentName,
   perChild,
@@ -275,10 +278,17 @@ export function SubsidyApplyWizard({
         if (Object.keys(patch).length) updateChild(i, patch);
       });
     }
-    if (step === 2 && !centreId && filtered.length) {
-      setCentreId(filtered[0].id);
-      setErrors({});
-      return true;
+    if (step === 2 && !centreId) {
+      // With no region chosen, pick a Region 4 centre: the demo CPA officer covers Region 4,
+      // so the sample case reaches them. A region the user chose is kept.
+      const pool = region ? filtered : filtered.filter((c) => c.regionId === SAMPLE_REGION_ID);
+      const pick = pool[0] ?? filtered[0];
+      if (pick) {
+        if (!region) setRegion(pick.regionId);
+        setCentreId(pick.id);
+        setErrors({});
+        return true;
+      }
     }
     if (!filled.length) return null;
     setErrors({});
