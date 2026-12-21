@@ -169,6 +169,42 @@ describe("issueLicence gate", () => {
   });
 });
 
+describe("issueLicence copies the fee onto the licence", () => {
+  function issueTx() {
+    return {
+      facility: { create: vi.fn(async () => ({ id: "fac1" })), update: vi.fn() },
+      license: { create: vi.fn(), update: vi.fn(async () => ({ licenseNumber: "CPA-DC-R4-000007" })) },
+      application: { update: vi.fn() },
+      $queryRaw: vi.fn(async () => [{ lastValue: 7 }]),
+    };
+  }
+  const base = {
+    centerName: "Test Centre", addressLine1: "Lot 1", addressLine2: null, city: "Georgetown", state: "", zip: "", county: "",
+    proposedCapacity: 20, proposedAges: "", contactPhone: null, contactEmail: null, facilityId: null,
+  };
+
+  it("new licence: fee amount and paid date from the application", async () => {
+    const t = issueTx();
+    db.$transaction.mockImplementation(async (fn: (x: typeof t) => unknown) => fn(t));
+    db.application.findUnique.mockResolvedValue(appRow({ ...base, feeAmount: 30000, feePaidAt: T0 }));
+    await issueLicence("app1", "FULL", "officer1");
+    expect(t.license.create.mock.calls[0][0].data).toMatchObject({ feeAmount: 30000, feePaidAt: T0, provisional: false });
+    expect(t.application.update.mock.calls[0][0].data).toMatchObject({ status: "LICENSED", feeAmount: 30000, feePaidAt: T0 });
+  });
+
+  it("upgrade: keeps the paid date from the provisional licence", async () => {
+    const t = issueTx();
+    db.$transaction.mockImplementation(async (fn: (x: typeof t) => unknown) => fn(t));
+    db.application.findUnique.mockResolvedValue(
+      appRow({ ...base, facilityId: "fac1", license: { id: "lic1", provisional: true, feeAmount: 25000, feePaidAt: T0, status: "ACTIVE" } })
+    );
+    const out = await issueLicence("app1", "FULL", "officer1");
+    expect(out.upgraded).toBe(true);
+    expect(t.license.update.mock.calls[0][0].data).toMatchObject({ provisional: false, feePaidAt: T0 });
+    expect(t.license.create).not.toHaveBeenCalled();
+  });
+});
+
 describe("POST /api/applications/[id]/pay", () => {
   it("refuses roles other than the provider", async () => {
     guard.role = "PARENT";
