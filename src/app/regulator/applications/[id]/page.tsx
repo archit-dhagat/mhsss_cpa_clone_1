@@ -47,6 +47,10 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
     },
   });
   if (!app) notFound();
+  const recorderIds = Array.from(new Set(app.inspections.map((i) => i.recordedById).filter((x): x is string => !!x)));
+  const recorderNames = new Map(
+    (recorderIds.length ? await prisma.user.findMany({ where: { id: { in: recorderIds } }, select: { id: true, name: true } }) : []).map((u) => [u.id, u.name] as const)
+  );
 
   const [inspectors, provisionalMonths] = await Promise.all([
     prisma.user.findMany({
@@ -220,6 +224,9 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
                       <div>
                         <p className="text-base font-semibold text-foreground">{fmtDateTime(i.scheduledFor)}</p>
                         <p className="text-sm text-muted">{i.inspector?.name ?? "Unassigned"}</p>
+                        {i.recordedById && i.recordedById !== i.inspectorId && recorderNames.get(i.recordedById) && (
+                          <p className="text-sm text-muted">Recorded by {recorderNames.get(i.recordedById)}</p>
+                        )}
                       </div>
                       {i.outcome ? (
                         <Badge tone={OUTCOME_TONE[i.outcome as AssessmentOutcome] ?? "neutral"} dot>

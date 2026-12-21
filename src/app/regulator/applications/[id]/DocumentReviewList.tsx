@@ -65,7 +65,7 @@ function DocRow({ doc, canReview }: { doc: Doc; canReview: boolean }) {
           </span>
           {doc.status === "ACCEPTED" && <Badge tone="success" dot>Accepted</Badge>}
           {doc.status === "REJECTED" && <Badge tone="danger" dot>Returned</Badge>}
-          {doc.status === "PENDING" && <Badge tone="warn" dot>To review</Badge>}
+          {doc.status === "PENDING" && <Badge tone="info" dot>Awaiting review</Badge>}
         </div>
         <p className="mt-0.5 truncate text-sm text-muted">
           {doc.fileName} · {fmtDate(doc.uploadedAt)}

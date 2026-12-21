@@ -239,6 +239,8 @@ model Inspection {
   completedAt     DateTime?
   outcome         String?
   notes           String?
+  /// The user who recorded the outcome (an inspector, or an officer/admin acting for one)
+  recordedById    String?
   createdAt       DateTime @default(now())
 
   findings InspectionFinding[]

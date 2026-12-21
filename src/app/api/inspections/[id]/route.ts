@@ -53,7 +53,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   await prisma.$transaction(async (tx) => {
     await tx.inspection.update({
       where: { id: insp.id },
-      data: { completedAt: now, outcome, notes: parsed.data.note?.trim() || null },
+      data: { completedAt: now, outcome, notes: parsed.data.note?.trim() || null, recordedById: session.userId },
     });
     await tx.application.update({
       where: { id: insp.application.id },
