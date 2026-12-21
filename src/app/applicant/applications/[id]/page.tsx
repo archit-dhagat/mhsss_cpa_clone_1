@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { CalendarClock, ChevronLeft, ClipboardCheck, CreditCard, MapPin, ScrollText, ShieldCheck, Users } from "lucide-react";
+import { CalendarClock, ChevronLeft, ClipboardCheck, CreditCard, ListChecks, MapPin, Printer, ScrollText, ShieldCheck, Users } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -132,6 +132,8 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
+          {app.status === "COMPLIANCE_NOTICE" && <ComplianceNoticeCard />}
+
           {/* Licence */}
           {lic && (
             <section aria-labelledby="licence-heading" className="card">
@@ -367,7 +369,7 @@ function StatusBanner({
         ? "Assessment complete. Pay the licence fee so the CPA can issue your licence."
         : "Assessment complete. The CPA is making a licence decision.",
     },
-    COMPLIANCE_NOTICE: { tone: "warn", text: "Compliance notice issued. Fix the items raised before re-assessment." },
+    COMPLIANCE_NOTICE: { tone: "warn", text: "Compliance notice issued. The CPA will contact you about the items to correct before re-assessment." },
     LICENSED: { tone: "success", text: "Licence issued." },
     PROVISIONAL: { tone: "warn", text: "Provisional licence issued." },
     REFUSED: { tone: "danger", text: "The application was refused." },
@@ -393,6 +395,34 @@ function StatusBanner({
         )}
       </div>
     </div>
+  );
+}
+
+/** What the compliance notice will show in the portal. Not built yet, so each row reads "Coming soon". */
+function ComplianceNoticeCard() {
+  const rows = [
+    { icon: ListChecks, label: "Items to correct" },
+    { icon: CalendarClock, label: "Correct by" },
+    { icon: Printer, label: "Printable notice" },
+  ];
+  return (
+    <section aria-labelledby="notice-heading" className="card" data-testid="compliance-notice-card">
+      <h2 id="notice-heading" className="card-header flex items-center gap-2 text-lg font-semibold">
+        <ClipboardCheck className="h-5 w-5 text-brand-700" aria-hidden="true" />
+        Compliance notice
+      </h2>
+      <ul className="divide-y divide-line">
+        {rows.map(({ icon: Icon, label }) => (
+          <li key={label} className="flex items-center justify-between gap-4 px-5 py-4 sm:px-6">
+            <span className="flex items-center gap-3 text-base font-medium text-foreground">
+              <Icon className="h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
+              {label}
+            </span>
+            <span className="shrink-0 rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-800">Coming soon</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
