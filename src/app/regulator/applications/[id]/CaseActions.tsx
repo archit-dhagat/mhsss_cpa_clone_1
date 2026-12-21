@@ -36,7 +36,12 @@ export interface CaseActionsProps {
   applicationId: string;
   status: string;
   checks: CheckLite[];
-  openAssessment: { id: string; scheduledFor: string; inspectorName: string | null } | null;
+  openAssessment: {
+    id: string;
+    scheduledFor: string;
+    inspectorName: string | null;
+    areas: { total: number; satisfactory: number; withNotes: number };
+  } | null;
   licence: { licenseNumber: string; provisional: boolean; active: boolean } | null;
   inspectors: { id: string; name: string }[];
   provisionalMonths: number;
@@ -177,7 +182,9 @@ export function CaseActions(p: CaseActionsProps) {
         : "Assessment scheduled";
       if (p.openAssessment) {
         const id = p.openAssessment.id;
-        primary.push(<RecordOutcome key="outcome" onSubmit={(b) => postJson(`/api/inspections/${id}`, b)} />);
+        primary.push(
+          <RecordOutcome key="outcome" areas={p.openAssessment.areas} onSubmit={(b) => postJson(`/api/inspections/${id}`, b)} />
+        );
       }
       break;
     case "ASSESSMENT_COMPLETE":

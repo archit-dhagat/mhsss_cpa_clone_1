@@ -19,6 +19,7 @@ import { CaseActions } from "./CaseActions";
 import { DocumentReviewList } from "./DocumentReviewList";
 import { ChangeCheckResult } from "./ChangeCheckResult";
 import { dateKey, isRecorded } from "@/lib/external-checks";
+import { areaSummary } from "@/lib/assessment-areas";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,11 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
       },
       inspections: {
         orderBy: { scheduledFor: "desc" },
-        include: { inspector: { select: { name: true } }, findings: { orderBy: { createdAt: "asc" } } },
+        include: {
+          inspector: { select: { name: true } },
+          findings: { orderBy: { createdAt: "asc" } },
+          areaMarks: { select: { areaCode: true, note: true } },
+        },
       },
       license: true,
       facility: {
@@ -140,7 +145,12 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
               checks={app.externalChecks.map((c) => ({ agency: c.agency, status: c.status }))}
               openAssessment={
                 open
-                  ? { id: open.id, scheduledFor: open.scheduledFor.toISOString(), inspectorName: open.inspector?.name ?? null }
+                  ? {
+                      id: open.id,
+                      scheduledFor: open.scheduledFor.toISOString(),
+                      inspectorName: open.inspector?.name ?? null,
+                      areas: areaSummary(open.areaMarks, open.findings),
+                    }
                   : null
               }
               licence={
@@ -249,6 +259,14 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
                         {i.recordedById && i.recordedById !== i.inspectorId && recorderNames.get(i.recordedById) && (
                           <p className="text-sm text-muted">Recorded by {recorderNames.get(i.recordedById)}</p>
                         )}
+                        {(!i.completedAt || i.areaMarks.length > 0) && (() => {
+                          const a = areaSummary(i.areaMarks, i.findings);
+                          return (
+                            <p className="text-sm text-muted">
+                              {a.satisfactory} of {a.total} areas satisfactory{a.withNotes ? `, ${a.withNotes} with notes` : ""}
+                            </p>
+                          );
+                        })()}
                       </div>
                       {i.outcome ? (
                         <Badge tone={OUTCOME_TONE[i.outcome as AssessmentOutcome] ?? "neutral"} dot>
