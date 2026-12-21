@@ -14,6 +14,7 @@ import { LicenceBadge } from "@/components/staff/LicenceBadge";
 import { fmtDate, fmtDateTime, fmtMoney } from "@/lib/format";
 import { AGENCY_LABEL, outcomeLabel, OUTCOME_TONE, standardAreaLabel, findingLevelLabel, type AssessmentOutcome } from "@/lib/standards";
 import { OPEN_RESTRICTING_ENFORCEMENT_WHERE, licenceState } from "@/lib/licence-status";
+import { feePaidOn, feeState, issueBlockers, unacceptedRequiredDocs } from "@/lib/licensing";
 import { CaseActions } from "./CaseActions";
 import { DocumentReviewList } from "./DocumentReviewList";
 
@@ -60,7 +61,28 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
   const lic = app.license;
   const licState = lic ? licenceState(lic) : null;
   const canAct = session.role === "REGULATOR" || session.role === "ADMIN";
-  const canReviewDocs = canAct && ["SUBMITTED", "UNDER_REVIEW", "DOCS_REQUESTED"].includes(app.status);
+  // Documents can be reviewed until a licence decision, so a case sent on
+  // with documents still open can be completed before issue.
+  const canReviewDocs =
+    canAct &&
+    [
+      "SUBMITTED",
+      "UNDER_REVIEW",
+      "DOCS_REQUESTED",
+      "EXTERNAL_CHECKS",
+      "REGISTERED",
+      "ASSESSMENT_SCHEDULED",
+      "ASSESSMENT_COMPLETE",
+      "COMPLIANCE_NOTICE",
+      "PROVISIONAL",
+    ].includes(app.status);
+  const latestOutcome = app.inspections.filter((i) => i.completedAt).sort((a, b) => +b.completedAt! - +a.completedAt!)[0]?.outcome ?? null;
+  const fee = feeState({ ...app, latestOutcome });
+  const paidOn = feePaidOn(app);
+  const feeText =
+    fee === "PAID" ? `Paid on ${fmtDate(paidOn)}` : fee === "DUE" ? "Due" : fee === "NOT_DUE" ? "Not due" : "Not yet due";
+  const blockers = issueBlockers({ ...app, latestOutcome });
+  const unaccepted = unacceptedRequiredDocs(app.licenseType, app.documents).length;
 
   return (
     <div className="space-y-6">
@@ -117,6 +139,9 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
               }
               inspectors={inspectors}
               provisionalMonths={provisionalMonths}
+              issueBlockers={blockers}
+              unacceptedDocs={unaccepted}
+              feeText={feeText}
             />
           )}
 
@@ -243,15 +268,18 @@ export default async function ApplicationCaseFile({ params }: { params: { id: st
                     label={licState === "EXPIRED" ? "Expired" : "Expires"}
                     value={licState === "REVOKED" ? "—" : fmtDate(lic.expiresAt)}
                   />
-                  <Fact label="Annual fee" value={fmtMoney(lic.feeAmount)} />
-                  <Fact
-                    label="Fee paid"
-                    value={lic.feePaidAt ? fmtDate(lic.feePaidAt) : licState === "REVOKED" ? "Not due" : "Not yet"}
-                  />
+                  <Fact label="Licence fee" value={fmtMoney(lic.feeAmount)} />
+                  <Fact label="Fee" value={feeText} />
                 </dl>
               </div>
             ) : (
-              <p className="px-5 py-5 text-base text-muted sm:px-6">Not issued.</p>
+              <div className="space-y-4 px-5 py-5 sm:px-6">
+                <p className="text-base text-muted">Not issued.</p>
+                <dl className="grid grid-cols-2 gap-4">
+                  <Fact label="Fee" value={feeText} />
+                  {app.feeAmount != null && <Fact label="Licence fee" value={fmtMoney(app.feeAmount)} />}
+                </dl>
+              </div>
             )}
           </Section>
 

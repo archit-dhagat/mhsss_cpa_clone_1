@@ -4,8 +4,9 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { getConfigNumber, getLicenceFee } from "./config";
-import { fmtMoney, formatLicenceNumber } from "./format";
+import { formatLicenceNumber } from "./format";
 import { LICENCE_TYPE_CODE, findRegion, normaliseLicenceType } from "./guyana";
+import { requiredDocs } from "./documents";
 import { licenceExpiry } from "./licence-status";
 import { APP_STATUS_LABEL, humanStatus, type AppStatus } from "./statuses";
 
@@ -41,6 +42,66 @@ export async function generateLicenceNumber(tx: Tx, licenseType: string, regionI
   return formatLicenceNumber(licenseType, regionId, seq);
 }
 
+// ─────────────── Issue gate and licence fee (pure, unit-tested) ───────────────
+
+export interface DocLike {
+  kind: string;
+  status: string;
+  uploadedAt: Date | string;
+}
+
+/**
+ * Labels of the required documents for this licence type that are not
+ * accepted. Per required kind, the most recent upload counts: a newer file
+ * waiting for review replaces an older accepted one.
+ */
+export function unacceptedRequiredDocs(licenseType: string, documents: DocLike[]): string[] {
+  const latest = new Map<string, DocLike>();
+  for (const d of documents) {
+    const cur = latest.get(d.kind);
+    if (!cur || new Date(d.uploadedAt).getTime() >= new Date(cur.uploadedAt).getTime()) latest.set(d.kind, d);
+  }
+  return requiredDocs(normaliseLicenceType(licenseType) ?? licenseType)
+    .filter((k) => latest.get(k.code)?.status !== "ACCEPTED")
+    .map((k) => k.label);
+}
+
+/** Statuses at which the provider can pay the licence fee before a licence exists. */
+export const FEE_PAYABLE_STATUSES: AppStatus[] = ["ASSESSMENT_COMPLETE", "COMPLIANCE_NOTICE"];
+
+/** PAID · DUE (payable now) · NOT_YET (assessment not complete) · NOT_DUE (revoked licence). */
+export type FeeState = "PAID" | "DUE" | "NOT_YET" | "NOT_DUE";
+
+export interface FeeLike {
+  status: string;
+  feePaidAt: Date | string | null;
+  license?: { feePaidAt: Date | string | null; status: string } | null;
+  /** Outcome of the latest completed assessment, if any. */
+  latestOutcome?: string | null;
+}
+
+export function feePaidOn(app: Pick<FeeLike, "feePaidAt" | "license">): Date | null {
+  const d = app.feePaidAt ?? app.license?.feePaidAt ?? null;
+  return d ? new Date(d) : null;
+}
+
+export function feeState(app: FeeLike): FeeState {
+  if (feePaidOn(app)) return "PAID";
+  if (app.license) return app.license.status === "REVOKED" ? "NOT_DUE" : "DUE";
+  if (FEE_PAYABLE_STATUSES.includes(app.status as AppStatus) && app.latestOutcome !== "FAILED") return "DUE";
+  return "NOT_YET";
+}
+
+/** Plain-words reasons a licence cannot be issued yet (documents, fee). Empty when clear. */
+export function issueBlockers(app: FeeLike & { licenseType: string; documents: DocLike[] }): string[] {
+  const out: string[] = [];
+  const docs = unacceptedRequiredDocs(app.licenseType, app.documents);
+  if (docs.length === 1) out.push(`1 document is not yet accepted: ${docs[0]}.`);
+  else if (docs.length > 1) out.push(`${docs.length} documents are not yet accepted: ${docs.join(", ")}.`);
+  if (!feePaidOn(app)) out.push("The licence fee has not been paid.");
+  return out;
+}
+
 export interface IssueResult {
   licenseNumber: string;
   provisional: boolean;
@@ -60,6 +121,8 @@ export interface IssueResult {
  *  - provisional: ASSESSMENT_COMPLETE or COMPLIANCE_NOTICE
  *  - the latest completed assessment must exist and must not be FAILED
  *  - an existing provisional licence is upgraded in place (same number)
+ *  - every required document is accepted and the licence fee is paid
+ *    (a fee paid at provisional issue covers the upgrade)
  */
 export async function issueLicence(
   applicationId: string,
@@ -70,6 +133,7 @@ export async function issueLicence(
     where: { id: applicationId },
     include: {
       license: true,
+      documents: { select: { kind: true, status: true, uploadedAt: true } },
       inspections: { where: { completedAt: { not: null } }, orderBy: { completedAt: "desc" }, take: 1 },
     },
   });
@@ -93,10 +157,13 @@ export async function issueLicence(
   if (app.license && (!app.license.provisional || kind === "PROVISIONAL")) {
     throw new LicensingError("A licence already exists for this application", 409);
   }
+  const blockers = issueBlockers({ ...app, latestOutcome: latest.outcome });
+  if (blockers.length) throw new LicensingError(blockers.join(" "), 400);
+  const paidAt = feePaidOn(app);
 
   const validityMonths = await getConfigNumber("LICENCE", "VALIDITY_MONTHS");
   const provisionalMonths = await getConfigNumber("LICENCE", "PROVISIONAL_MAX_MONTHS");
-  const fee = app.license ? app.license.feeAmount : await getLicenceFee(app.licenseType);
+  const fee = app.license ? app.license.feeAmount : app.feeAmount ?? (await getLicenceFee(app.licenseType));
   const issuedAt = new Date();
   const expiresAt = licenceExpiry(issuedAt, kind, { validityMonths, provisionalMonths });
   const toStatus: AppStatus = kind === "FULL" ? "LICENSED" : "PROVISIONAL";
@@ -136,7 +203,7 @@ export async function issueLicence(
       // Provisional → full: keep the number, extend validity.
       const l = await tx.license.update({
         where: { id: app.license.id },
-        data: { provisional: false, status: "ACTIVE", issuedAt, expiresAt, capacity: app.proposedCapacity },
+        data: { provisional: false, status: "ACTIVE", issuedAt, expiresAt, capacity: app.proposedCapacity, feePaidAt: paidAt },
       });
       licenseNumber = l.licenseNumber;
       upgraded = true;
@@ -152,6 +219,7 @@ export async function issueLicence(
           issuedAt,
           expiresAt,
           feeAmount: fee,
+          feePaidAt: paidAt,
           status: "ACTIVE",
           provisional: kind === "PROVISIONAL",
         },
@@ -165,6 +233,7 @@ export async function issueLicence(
         facilityId,
         decidedAt: issuedAt,
         feeAmount: fee,
+        feePaidAt: paidAt,
         events: {
           create: {
             eventType: "LICENSE_ISSUED",
@@ -173,7 +242,7 @@ export async function issueLicence(
             actorId,
             note:
               kind === "FULL"
-                ? `Licence ${licenseNumber} issued for ${validityMonths} months.${upgraded ? "" : ` Annual fee ${fmtMoney(fee)} due within 30 days.`}`
+                ? `Licence ${licenseNumber} issued for ${validityMonths} months.`
                 : `Provisional licence ${licenseNumber} issued for up to ${provisionalMonths} months.`,
           },
         },

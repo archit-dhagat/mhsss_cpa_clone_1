@@ -624,6 +624,19 @@ async function officerWorkflows(browser) {
     await page.getByTestId("act-request-docs").waitFor();
   });
 
+  await step("officer: accept every document", async () => {
+    const docs = page.locator('section[aria-label="Documents"]');
+    const accept = () => docs.getByRole("button", { name: /^Accept / });
+    for (let guard = 0; guard < 40 && (await accept().count()) > 0; guard++) {
+      const before = await accept().count();
+      await accept().first().click();
+      for (let i = 0; i < 100 && (await accept().count()) >= before; i++) await page.waitForTimeout(150);
+      assert((await accept().count()) < before, "accepting a document did not update the list");
+    }
+    assert((await accept().count()) === 0, "documents are still waiting to be accepted");
+    await docs.getByText("Accepted").first().waitFor();
+  });
+
   await step("officer: send for Fire and health checks", async () => {
     await confirm("act-send-checks");
     await page.getByTestId("act-record-check").waitFor();
@@ -761,6 +774,68 @@ async function inspectorWorkflows(browser) {
   });
 
   await page.context().close();
+}
+
+async function licenceWorkflows(browser) {
+  const officer = await newRolePage(browser, "officer");
+  const provider = await newRolePage(browser, "provider");
+
+  await step("officer: Issue licence explains the unpaid fee and stays disabled", async () => {
+    currentPage = officer;
+    assert(S.appId, "no application from the provider workflow");
+    await apiLogin(officer, "regulator@demo.gov");
+    await go(officer, `/regulator/applications/${S.appId}`);
+    await officer.getByTestId("case-fee").filter({ hasText: "Fee: Due" }).waitFor();
+    await officer.getByTestId("act-issue-full").click();
+    const dlg = officer.getByRole("dialog");
+    await dlg.getByTestId("issue-blockers").filter({ hasText: "The licence fee has not been paid." }).waitFor();
+    assert(!(await dlg.getByTestId("issue-blockers").innerText()).includes("not yet accepted"), "documents reported as not accepted");
+    assert(await officer.getByTestId("act-issue-full-confirm").isDisabled(), "Issue licence can be confirmed before the fee is paid");
+    await dlg.getByRole("button", { name: "Cancel" }).click();
+    await dlg.waitFor({ state: "hidden" });
+  });
+
+  await step("provider: Pay licence fee → Mark as paid (demo)", async () => {
+    currentPage = provider;
+    await apiLogin(provider, "applicant@demo.gov");
+    await go(provider, `/applicant/applications/${S.appId}`);
+    await provider.getByTestId("pay-licence-fee").first().click();
+    await provider.waitForURL(`**/applicant/applications/${S.appId}/pay`);
+    await provider.getByRole("heading", { level: 1, name: "Licence fee" }).waitFor();
+    await provider.getByText("Target payment integration").waitFor();
+    await provider.getByRole("img", { name: "MMG" }).waitFor();
+    await provider.getByText("PayOS", { exact: true }).waitFor();
+    if (S.caseNumber) await provider.getByText(S.caseNumber).first().waitFor();
+    await provider.getByTestId("mark-paid").click();
+    await provider.getByTestId("fee-status").filter({ hasText: /Paid on/ }).waitFor({ timeout: NAV_TIMEOUT });
+    assert((await provider.getByTestId("mark-paid").count()) === 0, "Mark as paid is still offered after paying");
+  });
+
+  await step("provider: application shows the fee as paid", async () => {
+    currentPage = provider;
+    await provider.getByRole("main").getByRole("link", { name: "Application", exact: true }).first().click();
+    await provider.waitForURL(`**/applicant/applications/${S.appId}`);
+    await provider.getByRole("main").getByText(/Paid on/).first().waitFor();
+    assert((await provider.getByTestId("pay-licence-fee").count()) === 0, "Pay licence fee is still offered after paying");
+  });
+
+  await step("officer: issue the licence", async () => {
+    currentPage = officer;
+    await go(officer, `/regulator/applications/${S.appId}`);
+    await officer.getByTestId("case-fee").filter({ hasText: /Paid on/ }).waitFor();
+    await officer.getByTestId("act-issue-full").click();
+    const dlg = officer.getByRole("dialog");
+    await dlg.waitFor();
+    assert((await dlg.getByTestId("issue-blockers").count()) === 0, "Issue licence still lists blockers");
+    await officer.getByTestId("act-issue-full-confirm").click();
+    await dlg.waitFor({ state: "hidden", timeout: NAV_TIMEOUT });
+    await settle(officer);
+    const num = (await officer.getByTestId("licence-number").innerText()).trim();
+    assert(/^CPA-[A-Z]{2}-R\d+-\d{6}$/.test(num), `licence number looks wrong: "${num}"`);
+  });
+
+  await officer.context().close();
+  await provider.context().close();
 }
 
 async function adminWorkflows(browser) {
@@ -979,6 +1054,8 @@ try {
   if (want("parent")) await parentWorkflows(browser);
   if (want("officer")) await officerWorkflows(browser);
   if (want("inspector")) await inspectorWorkflows(browser);
+  // Needs the provider's application to have passed its assessment (provider, officer, inspector runs).
+  if (want("licence") || (want("provider") && want("officer") && want("inspector"))) await licenceWorkflows(browser);
   if (want("admin")) await adminWorkflows(browser);
   if (want("signin")) await signInUx(browser);
   if (want("mobile")) await mobileLayout(browser);

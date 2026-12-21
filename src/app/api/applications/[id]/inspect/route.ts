@@ -24,6 +24,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   const when = new Date(parsed.data.scheduledFor);
   if (Number.isNaN(when.getTime())) return NextResponse.json({ error: "Invalid date" }, { status: 400 });
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  if (when < startOfToday) {
+    return NextResponse.json({ error: "The assessment date cannot be in the past" }, { status: 400 });
+  }
 
   const app = await prisma.application.findUnique({
     where: { id: params.id },

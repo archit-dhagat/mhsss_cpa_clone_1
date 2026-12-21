@@ -2,23 +2,23 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CreditCard } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { fmtMoney } from "@/lib/format";
 
-/** Demo payment: marks the (illustrative) licence fee as paid; no money moves. */
-export function PayFeeButton({ applicationId, amount }: { applicationId: string; amount: number }) {
+/** Demo only: records the licence fee as paid. No money moves. */
+export function MarkPaidButton({ applicationId }: { applicationId: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
 
   async function go() {
     setBusy(true);
-    setErr(false);
+    setErr(null);
     const res = await fetch(`/api/applications/${applicationId}/pay`, { method: "POST" }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
     setBusy(false);
     if (!res?.ok) {
-      setErr(true);
+      setErr(typeof data?.error === "string" ? data.error : "Payment was not recorded. Try again.");
       return;
     }
     router.refresh();
@@ -26,13 +26,13 @@ export function PayFeeButton({ applicationId, amount }: { applicationId: string;
 
   return (
     <div className="flex w-full flex-col gap-2 sm:w-auto">
-      <Button onClick={go} loading={busy} className="w-full sm:w-auto">
-        <CreditCard aria-hidden="true" />
-        Pay {fmtMoney(amount)}
+      <Button onClick={go} loading={busy} className="w-full sm:w-auto" data-testid="mark-paid">
+        <CheckCircle2 aria-hidden="true" />
+        Mark as paid (demo)
       </Button>
       {err && (
         <p role="alert" className="text-[0.9375rem] font-medium text-danger-700">
-          Payment did not go through. Try again.
+          {err}
         </p>
       )}
     </div>

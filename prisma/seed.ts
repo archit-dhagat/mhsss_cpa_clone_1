@@ -177,6 +177,9 @@ async function main() {
     { key: "rainbow", name: "Rainbow Steps Day Care Centre", owner: dennis, type: "DAY_CARE", regionId: "R4", town: "Providence, East Bank Demerara", address: "Lot 22 Providence Public Road", capacity: 35, ages: "1–2, 2–3, 3–5 years", status: "SUBMITTED", startedAgo: 2, phone: "+592 265 3310" },
     { key: "seabreeze", name: "Sea Breeze Home Care", owner: marcia, type: "HOME_BASED", regionId: "R4", town: "Mahaica, East Coast Demerara", address: "Lot 5 Mahaica Village", capacity: 6, ages: "1–2, 2–3, 3–5 years", status: "EXTERNAL_CHECKS", startedAgo: 14, phone: "+592 270 1185" },
     // ── END staff-console demo rows ──
+    // Licence fee demo: Discovery Kids (above, Savitri's) has the fee due so the
+    // provider can pay it; Palm Court has paid, so the officer can issue straight away.
+    { key: "palmcourt", name: "Palm Court Day Care Centre", owner: marcia, type: "DAY_CARE", regionId: "R4", town: "Lodge, Georgetown", address: "Lot 18 Palm Court Road", capacity: 40, ages: "1–2, 2–3, 3–5 years", status: "ASSESSMENT_COMPLETE", startedAgo: 40, feePaid: true, phone: "+592 225 3344" },
     // ══ Phase 7a: a licensed night care centre in Region 4, so night-care referrals can be demoed (invented) ══
     { key: "moonlight", name: "Moonlight Night Care Centre", owner: dennis, type: "NIGHT_CARE", regionId: "R4", town: "South Ruimveldt, Georgetown", address: "Lot 30 Hunter Street", capacity: 20, ages: "1–2, 2–3, 3–5 years", status: "LICENSED", acceptsSubsidy: true, startedAgo: 120, feePaid: true, phone: "+592 218 4470" },
     // ══ end Phase 7a ══
@@ -285,8 +288,10 @@ async function main() {
     const isLicensed = s.status === "LICENSED";
     const fee = calcLicenseFee(s.type);
     const issuedAt = stepAt.LICENSED;
-    if (isLicensed && s.feePaid) {
-      events.push({ eventType: "NOTE", actorId: s.owner.id, note: `Licence fee paid (${fmtMoney(fee)})`, createdAt: issuedAt });
+    // The fee is paid after the assessment and before the licence is issued.
+    const feePaidAt = s.feePaid ? stepAt.ASSESSMENT_COMPLETE ?? issuedAt ?? null : null;
+    if (feePaidAt) {
+      events.push({ eventType: "NOTE", actorId: s.owner.id, note: `Licence fee paid (${fmtMoney(fee)})`, createdAt: feePaidAt });
     }
 
     // Facility exists once licensed.
@@ -340,8 +345,8 @@ async function main() {
         reviewerId: stepAt.UNDER_REVIEW ? officer.id : null,
         reviewerNotes,
         decidedAt: issuedAt ?? null,
-        feeAmount: isLicensed ? fee : null,
-        feePaidAt: isLicensed && s.feePaid ? issuedAt : null,
+        feeAmount: isLicensed || feePaidAt ? fee : null,
+        feePaidAt,
         documents: { create: documents },
         events: { create: events },
       },
@@ -424,7 +429,7 @@ async function main() {
           issuedAt,
           expiresAt: addMonths(issuedAt, CONFIG_DEFAULTS.LICENCE.VALIDITY_MONTHS),
           feeAmount: fee,
-          feePaidAt: s.feePaid ? issuedAt : null,
+          feePaidAt,
           status: "ACTIVE",
         },
       });
@@ -486,6 +491,8 @@ async function main() {
         reviewerId: regulator.id,
         decidedAt: issuedAt,
         feeAmount: fee,
+        // Paid before the provisional licence was issued; it covers the upgrade.
+        feePaidAt: dateAgo(79),
         documents: {
           create: requiredDocs("DAY_CARE").map((d) => ({
             kind: d.code, fileName: `${d.code.toLowerCase()}.pdf`, sizeBytes: 90000, status: "ACCEPTED", uploadedAt: dateAgo(120),
@@ -499,6 +506,7 @@ async function main() {
             ev("STATUS_CHANGE", dateAgo(95), regulator.id, "Registered: external checks passed", "EXTERNAL_CHECKS", "REGISTERED"),
             ev("INSPECTION_SCHEDULED", dateAgo(88), regulator.id, "Assessment scheduled", "REGISTERED", "ASSESSMENT_SCHEDULED"),
             ev("INSPECTION_COMPLETED", assessedAt, inspector.id, "Assessment outcome: compliance notice", "ASSESSMENT_SCHEDULED", "COMPLIANCE_NOTICE"),
+            ev("NOTE", dateAgo(79), neesha.id, `Licence fee paid (${fmtMoney(fee)})`),
             ev("LICENSE_ISSUED", issuedAt, regulator.id, "Provisional licence issued for up to 3 months.", "COMPLIANCE_NOTICE", "PROVISIONAL"),
           ],
         },
@@ -528,7 +536,7 @@ async function main() {
     await prisma.license.create({
       data: {
         facilityId: facility.id, applicationId: app.id, licenseNumber: nextLicenceNumber("DAY_CARE", "R4"),
-        licenseType: "DAY_CARE", capacity: 30, issuedAt, expiresAt, feeAmount: fee, status: "ACTIVE", provisional: true,
+        licenseType: "DAY_CARE", capacity: 30, issuedAt, expiresAt, feeAmount: fee, feePaidAt: dateAgo(79), status: "ACTIVE", provisional: true,
       },
     });
   }

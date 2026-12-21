@@ -5,7 +5,9 @@
 //
 // Signs in as each demo role, checks key pages, probes role and region
 // guards, and runs the main workflows through the real API:
-//   - licensing to LICENSED with a CPA number, and a failed assessment
+//   - licensing to LICENSED with a CPA number (documents accepted and the
+//     licence fee paid first; issue, pay and past-date refusals), and a
+//     failed assessment
 //   - subsidy apply and approve
 //   - adoption submit and one stage move
 //   - centre staff training: roster add and CSV import, invite with consent,
@@ -186,27 +188,40 @@ async function newApplication(provider, name, regionId) {
 
 async function uploadAndSubmit(provider, id) {
   // Ask the submit endpoint what is missing, upload exactly that, resubmit.
+  // Returns the ids of the uploaded documents.
+  const docIds = [];
   let r = await provider.post(`/api/applications/${id}/submit`);
   if (r.status === 400 && Array.isArray(r.json?.missing)) {
     for (const d of r.json.missing) {
-      expectStatus(
+      const up = expectStatus(
         await provider.post(`/api/applications/${id}/documents`, { kind: d.code, fileName: `${d.code.toLowerCase()}.pdf`, sizeBytes: 1024 }),
         200,
         `upload ${d.code}`
       );
+      if (up.json?.id) docIds.push(up.json.id);
     }
     r = await provider.post(`/api/applications/${id}/submit`);
   }
   expectStatus(r, 200, "submit application");
+  return docIds;
 }
 
-async function toAssessmentScheduled(officer, inspector, id) {
+function expectError(r, re, what) {
+  if (!re.test(r.json?.error ?? "")) fail(`${what}: unexpected message "${r.json?.error ?? ""}"`);
+  return r;
+}
+
+async function toAssessmentScheduled(officer, inspector, id, { pastDateCheck = false } = {}) {
   expectStatus(await officer.post(`/api/applications/${id}/transition`, { toStatus: "UNDER_REVIEW", claimAsReviewer: true }), 200, "start review");
   expectStatus(await officer.post(`/api/applications/${id}/transition`, { toStatus: "EXTERNAL_CHECKS" }), 200, "external checks");
   for (const agency of ["FIRE_SERVICE", "PUBLIC_HEALTH"]) {
     expectStatus(await officer.post(`/api/applications/${id}/checks`, { agency, result: "PASSED", reference: `SMOKE-${agency}` }), 200, `${agency} check`);
   }
   expectStatus(await officer.post(`/api/applications/${id}/transition`, { toStatus: "REGISTERED" }), 200, "register");
+  if (pastDateCheck) {
+    const past = await officer.post(`/api/applications/${id}/inspect`, { scheduledFor: new Date(Date.now() - 2 * 86_400_000).toISOString() });
+    expectError(expectStatus(past, 400, "past assessment date"), /cannot be in the past/, "past assessment date");
+  }
   const r = expectStatus(await inspector.post(`/api/applications/${id}/inspect`, { scheduledFor: tomorrow() }), 200, "schedule assessment");
   if (!r.json?.inspectionId) fail("schedule assessment: no inspectionId in response");
   return r.json.inspectionId;
@@ -248,15 +263,60 @@ async function main() {
   let licensedName = `Smoke Home Care ${RUN}`;
   let licensedAppId = null;
   let licensedInspectionId = null;
-  await check("Licensing", "provider applies, officer reviews, inspector passes, officer issues licence", async () => {
+  let licensedDocIds = [];
+  let otherProvider = null;
+  await check("Licensing", "provider applies, officer reviews, inspector passes (past assessment date refused)", async () => {
     const id = await newApplication(provider, licensedName, "R4");
     licensedAppId = id;
-    await uploadAndSubmit(provider, id);
-    const inspectionId = await toAssessmentScheduled(officer, inspector, id);
+    licensedDocIds = await uploadAndSubmit(provider, id);
+    if (!licensedDocIds.length) fail("no document ids from upload");
+    const early = expectStatus(await provider.post(`/api/applications/${id}/pay`), 400, "pay before assessment");
+    expectError(early, /assessment is complete/, "pay before assessment");
+    const inspectionId = await toAssessmentScheduled(officer, inspector, id, { pastDateCheck: true });
     licensedInspectionId = inspectionId;
     const out = expectStatus(await inspector.post(`/api/inspections/${inspectionId}`, { outcome: "PASSED", note: "Smoke test" }), 200, "record outcome");
     if (out.json?.status !== "ASSESSMENT_COMPLETE") fail(`outcome status ${out.json?.status}`);
-    const iss = expectStatus(await officer.post(`/api/applications/${id}/issue`, { kind: "FULL" }), 200, "issue licence");
+  });
+  await check("Licensing", "issue with documents not yet accepted -> 400", async () => {
+    if (!licensedAppId) fail("no application");
+    const r = expectStatus(await officer.post(`/api/applications/${licensedAppId}/issue`, { kind: "FULL" }), 400, "issue");
+    expectError(r, /documents? (is|are) not yet accepted/, "issue");
+  });
+  await check("Licensing", "officer accepts every document", async () => {
+    for (const docId of licensedDocIds) {
+      expectStatus(await officer.post(`/api/documents/${docId}/review`, { status: "ACCEPTED", reviewerNote: null }), 200, `accept ${docId}`);
+    }
+    return `${licensedDocIds.length} accepted`;
+  });
+  await check("Licensing", "issue before the licence fee is paid -> 400", async () => {
+    if (!licensedAppId) fail("no application");
+    const r = expectStatus(await officer.post(`/api/applications/${licensedAppId}/issue`, { kind: "FULL" }), 400, "issue");
+    expectError(r, /fee has not been paid/, "issue");
+    if (/not yet accepted/.test(r.json?.error ?? "")) fail("documents still reported as not accepted");
+  });
+  await check("Licensing", "another provider pays -> 404, parent pays -> 403", async () => {
+    if (!licensedAppId) fail("no application");
+    otherProvider = new Client("other provider");
+    expectStatus(
+      await otherProvider.post("/api/auth/register", { name: "Smoke Other Provider", email: `smoke-provider-${RUN}@example.test`, password: "smoke-test-1234", role: "APPLICANT" }),
+      200,
+      "register provider"
+    );
+    expectStatus(await otherProvider.post(`/api/applications/${licensedAppId}/pay`), 404, "other provider pays");
+    expectStatus(await parent.post(`/api/applications/${licensedAppId}/pay`), 403, "parent pays");
+  });
+  await check("Licensing", "provider pays the licence fee (demo); paying twice -> 400", async () => {
+    if (!licensedAppId) fail("no application");
+    const r = expectStatus(await provider.post(`/api/applications/${licensedAppId}/pay`), 200, "pay");
+    if (!r.json?.feePaidAt) fail("no feePaidAt in response");
+    const again = expectStatus(await provider.post(`/api/applications/${licensedAppId}/pay`), 400, "pay twice");
+    expectError(again, /already been paid/, "pay twice");
+    expectStatus(await provider.get(`/applicant/applications/${licensedAppId}/pay`), 200, "pay page");
+    return r.json.feeAmount;
+  });
+  await check("Licensing", "officer issues the licence", async () => {
+    if (!licensedAppId) fail("no application");
+    const iss = expectStatus(await officer.post(`/api/applications/${licensedAppId}/issue`, { kind: "FULL" }), 200, "issue licence");
     if (!/^CPA-HB-R4-\d{6}$/.test(iss.json?.licenseNumber ?? "")) fail(`bad licence number ${iss.json?.licenseNumber}`);
     if (iss.json.provisional) fail("licence issued as provisional");
     return iss.json.licenseNumber;

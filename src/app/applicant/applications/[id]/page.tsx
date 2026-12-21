@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { CalendarClock, ChevronLeft, ClipboardCheck, MapPin, ScrollText, ShieldCheck, Users } from "lucide-react";
+import { CalendarClock, ChevronLeft, ClipboardCheck, CreditCard, MapPin, ScrollText, ShieldCheck, Users } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -9,12 +9,14 @@ import { Timeline } from "@/components/Timeline";
 import { DocumentChecklist } from "@/components/DocumentChecklist";
 import { Badge } from "@/components/ui/badge";
 import { InfoTip } from "@/components/ui/InfoTip";
-import { fmtDate, fmtDateTime, fmtMoney, calcLicenseFee } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { fmtDate, fmtDateTime, fmtMoney } from "@/lib/format";
+import { getLicenceFee } from "@/lib/config";
+import { feePaidOn, feeState } from "@/lib/licensing";
 import { requiredDocs, type LicenseType } from "@/lib/documents";
 import { licenceTypeLabel } from "@/lib/guyana";
 import { humanStatus } from "@/lib/statuses";
 import { SubmitButton } from "./SubmitButton";
-import { PayFeeButton } from "./PayFeeButton";
 
 export const dynamic = "force-dynamic";
 
@@ -68,9 +70,12 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
   const uploadedSinceRequest =
     !docsRequest || app.documents.some((d) => d.status !== "REJECTED" && d.uploadedAt > docsRequest.createdAt);
   // ILLUSTRATIVE: the licence fee amount is not published (see CONFIG_DEFAULTS.FEE).
-  const fee = app.license?.feeAmount ?? calcLicenseFee(app.licenseType, app.proposedCapacity);
+  const fee = app.license?.feeAmount ?? app.feeAmount ?? (await getLicenceFee(app.licenseType));
   const nextAssessment = app.inspections.find((i) => !i.completedAt);
   const lastAssessment = app.inspections.find((i) => i.completedAt);
+  const feeNow = feeState({ ...app, latestOutcome: lastAssessment?.outcome ?? null });
+  const paidOn = feePaidOn(app);
+  const payHref = `/applicant/applications/${app.id}/pay`;
   const lic = app.license;
   const licRevoked = lic?.status === "REVOKED";
 
@@ -118,7 +123,12 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
         </div>
       </div>
 
-      <StatusBanner status={app.status} assessmentAt={nextAssessment?.scheduledFor ?? null} note={docsRequestNote} />
+      <StatusBanner
+        status={app.status}
+        assessmentAt={nextAssessment?.scheduledFor ?? null}
+        note={docsRequestNote}
+        feeDue={feeNow === "DUE"}
+      />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
@@ -140,9 +150,9 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
                   value={
                     <span className="inline-flex flex-wrap items-center gap-2">
                       {fmtMoney(fee)}
-                      {lic.feePaidAt ? (
+                      {paidOn ? (
                         <Badge tone="success" dot>
-                          Paid {fmtDate(lic.feePaidAt)}
+                          Paid {fmtDate(paidOn)}
                         </Badge>
                       ) : licRevoked ? (
                         <span className="font-normal text-muted">Not due</span>
@@ -155,11 +165,38 @@ export default async function ApplicationDetail({ params }: { params: { id: stri
                   }
                 />
               </dl>
-              {!lic.feePaidAt && !licRevoked && (
+              {feeNow === "DUE" && (
                 <div className="card-footer">
-                  <PayFeeButton applicationId={app.id} amount={fee} />
+                  <PayFeeLink href={payHref} />
                 </div>
               )}
+            </section>
+          )}
+
+          {/* Licence fee, before a licence exists */}
+          {!lic && (feeNow === "DUE" || feeNow === "PAID") && (
+            <section aria-labelledby="fee-heading" className="card">
+              <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                <div>
+                  <h2 id="fee-heading" className="flex items-center gap-1 text-lg font-semibold text-foreground">
+                    Licence fee
+                    <InfoTip label="About: Licence fee">Demo amount. The real fee is set by the CPA.</InfoTip>
+                  </h2>
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-base font-medium text-foreground">
+                    {fmtMoney(fee)}
+                    {paidOn ? (
+                      <Badge tone="success" dot>
+                        Paid on {fmtDate(paidOn)}
+                      </Badge>
+                    ) : (
+                      <Badge tone="warn" dot>
+                        Due
+                      </Badge>
+                    )}
+                  </p>
+                </div>
+                {feeNow === "DUE" && <PayFeeLink href={payHref} />}
+              </div>
             </section>
           )}
 
@@ -307,10 +344,12 @@ function StatusBanner({
   status,
   assessmentAt,
   note,
+  feeDue,
 }: {
   status: string;
   assessmentAt: Date | null;
   note?: string | null;
+  feeDue?: boolean;
 }) {
   const map: Record<string, { tone: "info" | "warn" | "success" | "danger"; text: string }> = {
     SUBMITTED: { tone: "info", text: "Submitted. The CPA will review your application." },
@@ -322,7 +361,12 @@ function StatusBanner({
       tone: "info",
       text: assessmentAt ? `Assessment scheduled for ${fmtDateTime(assessmentAt)}.` : "Assessment scheduled.",
     },
-    ASSESSMENT_COMPLETE: { tone: "success", text: "Assessment complete. The CPA is making a licence decision." },
+    ASSESSMENT_COMPLETE: {
+      tone: "success",
+      text: feeDue
+        ? "Assessment complete. Pay the licence fee so the CPA can issue your licence."
+        : "Assessment complete. The CPA is making a licence decision.",
+    },
     COMPLIANCE_NOTICE: { tone: "warn", text: "Compliance notice issued. Fix the items raised before re-assessment." },
     LICENSED: { tone: "success", text: "Licence issued." },
     PROVISIONAL: { tone: "warn", text: "Provisional licence issued." },
@@ -349,6 +393,17 @@ function StatusBanner({
         )}
       </div>
     </div>
+  );
+}
+
+function PayFeeLink({ href }: { href: string }) {
+  return (
+    <Button asChild className="w-full sm:w-auto">
+      <Link href={href} data-testid="pay-licence-fee">
+        <CreditCard aria-hidden="true" />
+        Pay licence fee
+      </Link>
+    </Button>
   );
 }
 
