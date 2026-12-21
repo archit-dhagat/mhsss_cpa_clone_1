@@ -173,8 +173,11 @@ describe("issueLicence copies the fee onto the licence", () => {
   function issueTx() {
     return {
       facility: { create: vi.fn(async () => ({ id: "fac1" })), update: vi.fn() },
-      license: { create: vi.fn(), update: vi.fn(async () => ({ licenseNumber: "CPA-DC-R4-000007" })) },
-      application: { update: vi.fn() },
+      license: {
+        create: vi.fn(async (_args: { data: Record<string, unknown> }) => ({})),
+        update: vi.fn(async (_args: { data: Record<string, unknown> }) => ({ licenseNumber: "CPA-DC-R4-000007" })),
+      },
+      application: { update: vi.fn(async (_args: { data: Record<string, unknown> }) => ({})) },
       $queryRaw: vi.fn(async () => [{ lastValue: 7 }]),
     };
   }
