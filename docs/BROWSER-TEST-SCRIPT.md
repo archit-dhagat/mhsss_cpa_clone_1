@@ -24,7 +24,7 @@ Every password is `demo1234`.
 | Short name | How to sign in |
 |---|---|
 | Provider | /login → under «Try the demonstration» press «Provider» (Michelle Doodnauth: no applications yet) |
-| Provider with centres | /login → «Provider with centres» (Savitri Ramdeen: owns Sunrise, Discovery Kids, Kaieteur Kids, Ramdeen Home Care) |
+| Provider with centres | /login → type centres@demo.gov and demo1234 in the sign-in form (Savitri Ramdeen: owns Sunrise, Discovery Kids, Kaieteur Kids, Ramdeen Home Care). Not in the demo picker. |
 | Officer | /login → «CPA officer» |
 | Inspector | /login → «Inspector» |
 | Parent | /login → «Parent» (Candace Lewis: no cases yet) |

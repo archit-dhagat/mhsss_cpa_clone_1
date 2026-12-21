@@ -399,12 +399,17 @@ async function providerWorkflows(browser) {
     await page.getByRole("heading", { level: 1, name: S.centreName }).waitFor();
   });
 
-  // Staff steps run as the second demo provider, who owns Sunrise. Signed in
-  // through the demo persona picker's "Provider with centres" entry.
-  await step("provider with centres: persona picker signs in; dashboard lists the seeded centres", async () => {
+  // Staff steps run as the second demo provider, who owns Sunrise. That account is not in
+  // the demo picker, so sign in through the email and password form.
+  await step("provider with centres: not in the demo picker; email sign-in lists the seeded centres", async () => {
     await page.context().clearCookies();
     await go(page, "/login");
-    await page.getByRole("region", { name: "Try the demonstration" }).getByRole("button", { name: "Provider with centres", exact: true }).click();
+    const picker = page.getByRole("region", { name: "Try the demonstration" });
+    await picker.getByRole("button", { name: "Provider", exact: true }).waitFor();
+    assert((await picker.getByRole("button", { name: /centres/i }).count()) === 0, "the demo picker still offers a provider with centres");
+    await page.locator("#login-email").fill("centres@demo.gov");
+    await page.locator("#login-password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.waitForURL("**/applicant", { timeout: NAV_TIMEOUT });
     await page.getByRole("heading", { level: 1, name: /Welcome, Savitri/ }).waitFor();
     const main = page.getByRole("main");

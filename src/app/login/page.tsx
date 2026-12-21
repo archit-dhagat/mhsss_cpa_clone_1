@@ -20,9 +20,9 @@ export const metadata: Metadata = { title: "Sign in" };
  */
 const DEMO_PASSWORD = "demo1234";
 const DEMO_PERSONAS: DemoPersona[] = [
-  // First provider entry is the default: an empty account that starts a new application.
+  // An empty provider account that starts a new application. The provider with centres
+  // (centres@demo.gov) is not offered here; sign in with its email and the demo password.
   { role: "APPLICANT", title: "Provider", email: "applicant@demo.gov" },
-  { role: "APPLICANT", title: "Provider with centres", email: "centres@demo.gov" },
   { role: "REGULATOR", title: "CPA officer", email: "regulator@demo.gov" },
   { role: "INSPECTOR", title: "Inspector", email: "inspector@demo.gov" },
   { role: "PARENT", title: "Parent", email: "parent@demo.gov" },
