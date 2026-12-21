@@ -34,7 +34,7 @@ export default async function ComplianceHome() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-3xl font-semibold">Security and audit</h1>
+      <h1 className="text-3xl font-semibold">Security overview</h1>
 
       <section aria-label="Summary" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
         <StatTile label="Audit events" value={auditCount} tone="brand" icon={<ScrollText />} href="/admin/compliance/audit" />

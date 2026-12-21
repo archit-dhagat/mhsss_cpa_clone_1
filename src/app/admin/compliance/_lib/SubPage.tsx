@@ -1,20 +1,9 @@
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
-
-/** Back link to the Security and audit home plus the page title. */
+/** Page title of a Security and audit page. The breadcrumb above it leads back. */
 export function SubPageHeader({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="space-y-2">
-      <Link
-        href="/admin/compliance"
-        className="inline-flex min-h-[3rem] items-center gap-1 text-base font-medium text-brand-700 hover:underline"
-      >
-        <ChevronLeft className="h-5 w-5" aria-hidden="true" /> Security and audit
-      </Link>
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-3xl font-semibold">{title}</h1>
-        {children}
-      </div>
+    <div className="flex flex-wrap items-center gap-2">
+      <h1 className="text-3xl font-semibold">{title}</h1>
+      {children}
     </div>
   );
 }

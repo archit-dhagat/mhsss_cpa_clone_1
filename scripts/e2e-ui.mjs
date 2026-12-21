@@ -924,7 +924,7 @@ async function adminWorkflows(browser) {
   });
 
   await step("admin: security and audit pages load", async () => {
-    await page.getByRole("navigation").getByRole("link", { name: "Security and audit" }).first().click();
+    await page.getByRole("navigation").getByRole("link", { name: "Security overview" }).first().click();
     await page.waitForURL("**/admin/compliance");
     const links = await page.locator('main a[href^="/admin/compliance/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")))]);
     assert(links.length >= 5, `only ${links.length} security pages linked`);

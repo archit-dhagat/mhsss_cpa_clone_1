@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { RecordList } from "@/components/staff/RecordList";
 import { fmtDate } from "@/lib/format";
 import { SubPageHeader, plain } from "../_lib/SubPage";
+import { INCIDENT_CATEGORY } from "../_lib/audit-labels";
 
 export const dynamic = "force-dynamic";
 
@@ -12,14 +13,6 @@ const SEVERITY: Record<string, { label: string; tone: "danger" | "warn" | "info"
   LOW: { label: "Low", tone: "info" },
 };
 
-const CATEGORY: Record<string, string> = {
-  PHISHING: "Phishing email",
-  MALWARE: "Malware",
-  UNAUTH_ACCESS: "Unauthorised sign-in attempts",
-  DATA_EXFIL: "Data taken",
-  LOST_DEVICE: "Lost device",
-  INSIDER: "Staff misuse",
-};
 
 const STATUS: Record<string, { label: string; tone: "warn" | "info" | "success" | "neutral" }> = {
   DETECTED: { label: "Open", tone: "warn" },
@@ -43,7 +36,7 @@ export default async function IncidentsPage() {
           const st = STATUS[i.status];
           return {
             id: i.id,
-            title: CATEGORY[i.category] ?? plain(i.category),
+            title: INCIDENT_CATEGORY[i.category] ?? plain(i.category),
             subtitle: i.caseNumber,
             cells: [
               <Badge key="v" tone={sev?.tone ?? "neutral"}>{sev?.label ?? plain(i.severity)}</Badge>,
