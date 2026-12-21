@@ -957,6 +957,90 @@ async function adminWorkflows(browser) {
     assert(fresh, "audit log has no admin Deleted Account event for the invite cancelled in this run");
   });
 
+  await step("admin: every console page in the navigation opens", async () => {
+    await go(page, "/admin");
+    const hrefs = await page
+      .getByRole("navigation")
+      .locator('a[href^="/admin"]')
+      .evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")))]);
+    assert(hrefs.length >= 15, `only ${hrefs.length} admin pages in the navigation`);
+    for (const href of hrefs) {
+      const res = await go(page, href);
+      assert(res && res.status() < 400, `${href} answered ${res && res.status()}`);
+      await page.getByRole("heading", { level: 1 }).first().waitFor();
+      const screen = await errorScreen(page);
+      assert(!screen, `${href}: ${screen}`);
+    }
+  });
+
+  await step("admin: change the day care fee with a reason; the public service page shows it; put back", async () => {
+    const id = "FEE.LICENCE_FEE_DAY_CARE";
+    const base = "setting-FEE-LICENCE_FEE_DAY_CARE";
+    await go(page, "/admin/fees");
+    await page.getByTestId(`edit-${base}`).click();
+    const dlg = page.getByRole("dialog");
+    const input = dlg.locator(`#${base}-value`);
+    const original = Number(await input.inputValue());
+    assert(Number.isInteger(original), `current fee reads "${original}"`);
+    const next = original === 43210 ? 43211 : 43210;
+    await input.fill(String(next));
+    const save = page.getByTestId(`edit-${base}-confirm`);
+    assert(await save.isDisabled(), "Save change is enabled before a reason is given");
+    await dlg.locator(`#${base}-reason`).fill(`E2E fee check ${RUN}`);
+    await save.click();
+    await dlg.waitFor({ state: "hidden" });
+    await expectText(page, "updated");
+    try {
+      await go(page, "/services/day-care-licence");
+      await expectText(page, `G$${next.toLocaleString("en-US")}`);
+    } finally {
+      const r = await page.request.put("/api/admin/settings", { data: { id, value: original, reason: `E2E revert ${RUN}` } });
+      assert(r.status() === 200, `putting the fee back answered ${r.status()}`);
+    }
+  });
+
+  await step("admin: audit log filters by person and action, and opens an event with before and after", async () => {
+    await go(page, "/admin/compliance/audit");
+    await page.locator("#audit-q").fill("admin@demo.gov");
+    await page.locator("#audit-action").selectOption("WRITE");
+    await page.getByRole("button", { name: "Filter", exact: true }).click();
+    await page.waitForURL(/[?&]action=WRITE/);
+    await settle(page);
+    const rows = page.locator("main tbody tr");
+    const n = await rows.count();
+    assert(n > 0 && n <= 50, `${n} rows on the first page`);
+    const texts = await rows.allInnerTexts();
+    assert(texts.every((t) => t.includes("admin@demo.gov")), "a filtered row is not from admin@demo.gov");
+    await page.getByRole("link", { name: "Clear" }).waitFor();
+    await rows.first().getByRole("link").first().click();
+    await page.waitForURL(/\/admin\/compliance\/audit\/[^/?]+$/);
+    await page.getByRole("heading", { level: 2, name: "Before and after" }).waitFor();
+    await page.getByRole("heading", { level: 2, name: "Hash chain" }).waitFor();
+  });
+
+  await step("admin: region coverage saves from the grid and is put back", async () => {
+    await go(page, "/admin/regions");
+    await page.getByRole("heading", { level: 1, name: "Regions and coverage" }).waitFor();
+    const testId = await page.locator('tr[data-testid^="coverage-"]').first().getAttribute("data-testid");
+    const row = () => page.getByTestId(testId);
+    const ticked = await row().getByRole("checkbox", { checked: true }).count();
+    let box = row().getByRole("checkbox", { name: /covers Region 10,/ });
+    // Unticking the only ticked region would leave none, which is refused: use Region 9 then.
+    if ((await box.isChecked()) && ticked === 1) box = row().getByRole("checkbox", { name: /covers Region 9,/ });
+    const label = await box.getAttribute("aria-label");
+    const was = await box.isChecked();
+    const toggleAndSave = async (want) => {
+      const b = row().getByRole("checkbox", { name: label });
+      await b.click();
+      await row().getByRole("button", { name: "Save" }).click();
+      await row().getByRole("button", { name: "Save" }).waitFor({ state: "detached", timeout: NAV_TIMEOUT });
+      await go(page, "/admin/regions");
+      assert((await row().getByRole("checkbox", { name: label }).isChecked()) === want, `${label}: expected ${want} after saving`);
+    };
+    await toggleAndSave(!was);
+    await toggleAndSave(was);
+  });
+
   await page.context().close();
 }
 

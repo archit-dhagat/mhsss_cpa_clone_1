@@ -164,7 +164,10 @@ const PAGES = {
   ],
   inspector: ["inspector@demo.gov", ["/inspector", "/inspector/schedule", "/inspector/history"]],
   parent: ["parent@demo.gov", ["/parent", "/parent/subsidy", "/parent/subsidy/apply", "/adoption/track", "/adoption/apply"]],
-  admin: ["admin@demo.gov", ["/admin", "/admin/fees", "/admin/regions", "/admin/compliance", "/admin/compliance/audit", "/regulator"]],
+  admin: [
+    "admin@demo.gov",
+    ["/admin", "/admin/users", "/admin/regions", "/admin/fees", "/admin/ratios", "/admin/subsidy", "/admin/rules", "/admin/training", "/admin/integrations", "/admin/compliance", "/admin/compliance/audit", "/admin/compliance/audit?action=LOGIN_FAILED", "/admin/compliance/data-map", "/admin/compliance/changes", "/regulator"],
+  ],
 };
 
 // ───────────────────────── licensing helpers ─────────────────────────
@@ -752,6 +755,134 @@ async function main() {
     }
     const back = await new Client("kezia3").login(KEZIA);
     expectStatus(await back.get("/api/training/export"), 200, "export after re-enable");
+  });
+
+  // ───────── Admin console: settings, audit export, region coverage ─────────
+  // Every write is checked for refusals (signed out 401, other roles 403, bad input 400)
+  // and for its audit row, read back through the audit export. Values are put back.
+  const A = "Admin";
+  const money = (n) => `G$${Number(n).toLocaleString("en-US")}`;
+  const auditRows = async (query) => {
+    const r = expectStatus(await admin.get(`/api/admin/audit/export?${new URLSearchParams(query)}`), 200, "audit export");
+    return readCsv(r.text);
+  };
+  const SETTING = (id, value, reason) => (reason === undefined ? { id, value } : { id, value, reason });
+
+  await check(A, "settings: signed out 401, every other role 403, nothing written", async () => {
+    const id = "LICENCE.VALIDITY_MONTHS";
+    const before = (await auditRows({ record: "Setting", q: id, action: "WRITE" })).length;
+    const body = SETTING(id, 13, `Smoke refusal ${RUN}`);
+    expectStatus(await anon.put("/api/admin/settings", body), 401, "signed out");
+    for (const c of [provider, officer, inspector, parent]) expectStatus(await c.put("/api/admin/settings", body), 403, c.name);
+    const after = (await auditRows({ record: "Setting", q: id, action: "WRITE" })).length;
+    if (after !== before) fail(`setting write rows went from ${before} to ${after}`);
+    return "401 + 4 x 403";
+  });
+
+  await check(A, "settings: bad input 400 (unknown, out of range, not whole, no reason, short reason)", async () => {
+    const reason = `Smoke bad input ${RUN}`;
+    const cases = [
+      ["unknown id", SETTING("NOT.A.SETTING", 1, reason), null],
+      ["above maximum", SETTING("LICENCE.VALIDITY_MONTHS", 61, reason), null],
+      ["below minimum", SETTING("LICENCE.VALIDITY_MONTHS", 0, reason), null],
+      ["not whole", SETTING("LICENCE.VALIDITY_MONTHS", 12.5, reason), null],
+      ["text value", SETTING("LICENCE.VALIDITY_MONTHS", "12", reason), null],
+      ["no reason", SETTING("LICENCE.VALIDITY_MONTHS", 13), /reason/i],
+      ["short reason", SETTING("LICENCE.VALIDITY_MONTHS", 13, "abc"), /reason/i],
+    ];
+    for (const [what, body, re] of cases) {
+      const r = expectStatus(await admin.put("/api/admin/settings", body), 400, what);
+      if (re) expectError(r, re, what);
+    }
+    return `${cases.length} refused`;
+  });
+
+  await check(A, "settings: a fee change reaches new applications only, is audited, filed in Change control and put back", async () => {
+    const id = "FEE.LICENCE_FEE_HOME_BASED";
+    const appA = await newApplication(provider, `Smoke Fee Before ${RUN}`, "R4");
+    await uploadAndSubmit(provider, appA);
+    const rowsBefore = (await auditRows({ record: "Setting", q: id, action: "WRITE" })).length;
+    let target = 54321;
+    let r = await admin.put("/api/admin/settings", SETTING(id, target, `Smoke fee change ${RUN}`));
+    if (r.status === 400 && /nothing has changed/i.test(r.json?.error ?? "")) {
+      target = 54322;
+      r = await admin.put("/api/admin/settings", SETTING(id, target, `Smoke fee change ${RUN}`));
+    }
+    expectStatus(r, 200, "change fee");
+    const original = r.json?.before;
+    if (typeof original !== "number") fail(`no previous value in the response: ${JSON.stringify(r.json)}`);
+    try {
+      if (r.json.value !== target) fail(`saved ${r.json.value}, expected ${target}`);
+      const ticket = r.json.change;
+      if (!/^CHG-\d{4}-\d{4}$/.test(ticket ?? "")) fail(`change ticket ${ticket}`);
+      const appB = await newApplication(provider, `Smoke Fee After ${RUN}`, "R4");
+      await uploadAndSubmit(provider, appB);
+      const pageA = expectStatus(await admin.get(`/regulator/applications/${appA}`), 200, "application A").text;
+      const pageB = expectStatus(await admin.get(`/regulator/applications/${appB}`), 200, "application B").text;
+      if (!pageA.includes(money(original))) fail(`application submitted before the change does not show ${money(original)}`);
+      if (pageA.includes(money(target))) fail(`application submitted before the change shows the new fee ${money(target)}`);
+      if (!pageB.includes(money(target))) fail(`application submitted after the change does not show ${money(target)}`);
+      const changes = expectStatus(await admin.get("/admin/compliance/changes"), 200, "change control").text;
+      if (!changes.includes(ticket)) fail(`${ticket} not listed in Change control`);
+      const rowsAfter = await auditRows({ record: "Setting", q: id, action: "WRITE" });
+      if (rowsAfter.length !== rowsBefore + 1) fail(`setting write rows went from ${rowsBefore} to ${rowsAfter.length}`);
+      if (rowsAfter[0]["Actor email"] !== "admin@demo.gov") fail(`audit actor ${rowsAfter[0]["Actor email"]}`);
+      return `${money(original)} -> ${money(target)} (${ticket})`;
+    } finally {
+      const back = await admin.put("/api/admin/settings", SETTING(id, original, `Smoke revert ${RUN}`));
+      if (back.status !== 200) fail(`could not put the fee back to ${original}: ${back.status} ${back.json?.error ?? ""}`);
+    }
+  });
+
+  await check(A, "audit export: admin gets CSV, signed out 401, officer 403, bad filter 400, each export logged", async () => {
+    expectStatus(await anon.get("/api/admin/audit/export"), 401, "signed out");
+    expectStatus(await officer.get("/api/admin/audit/export"), 403, "officer");
+    expectStatus(await inspector.get("/api/admin/audit/export"), 403, "inspector");
+    for (const q of ["from=2026-13-45", "action=NOT_AN_ACTION", "from=2026-12-21&to=2026-12-01", "page=0"]) {
+      expectError(expectStatus(await admin.get(`/api/admin/audit/export?${q}`), 400, q), /invalid filter/i, q);
+    }
+    const logged = (await auditRows({ record: "AuditLog", action: "EXPORT" })).length;
+    const r = expectStatus(await admin.get("/api/admin/audit/export"), 200, "export");
+    if (!/text\/csv/.test(r.contentType)) fail(`content type ${r.contentType}`);
+    const rows = readCsv(r.text);
+    if (!rows.length || !("Entry hash" in rows[0])) fail("CSV has no rows or no Entry hash column");
+    const now = (await auditRows({ record: "AuditLog", action: "EXPORT" })).length;
+    if (now < logged + 2) fail(`export rows went from ${logged} to ${now}`);
+    return `${rows.length} rows`;
+  });
+
+  await check(A, "region coverage: saved through the audited user update; empty 400; officer 403; put back", async () => {
+    const KEZIA = "kezia.persaud@example.com";
+    const joined = (t) => t.replace(/"\]\)<\/script><script>self\.__next_f\.push\(\[1,"/g, "");
+    const users = joined(expectStatus(await admin.get("/admin/users"), 200, "/admin/users").text);
+    const id = users.match(/\\"id\\":\\"([a-z0-9]{20,})\\",\\"name\\":\\"[^"\\]*\\",\\"email\\":\\"kezia\.persaud@example\.com/)?.[1];
+    if (!id) fail(`${KEZIA} not found on /admin/users`);
+    const regionsOf = async () => {
+      const page = joined(expectStatus(await admin.get("/admin/regions"), 200, "/admin/regions").text);
+      const m = page.match(new RegExp(`\\\\"id\\\\":\\\\"${id}\\\\",\\\\"name\\\\":\\\\"[^"\\\\]*\\\\",\\\\"roleLabel\\\\":\\\\"[^"\\\\]*\\\\",\\\\"regionIds\\\\":\\[([^\\]]*)\\]`));
+      if (!m) fail(`${KEZIA} not in the coverage grid`);
+      return [...m[1].matchAll(/R\d+/g)].map((x) => x[0]).sort();
+    };
+    const original = await regionsOf();
+    if (!original.length) fail(`${KEZIA} covers no region`);
+    const changed = original.includes("R10") ? (original.length > 1 ? original.filter((r) => r !== "R10") : ["R9", "R10"]) : [...original, "R10"].sort();
+    expectStatus(await officer.patch(`/api/admin/users/${id}`, { regionIds: changed }), 403, "officer");
+    expectError(expectStatus(await admin.patch(`/api/admin/users/${id}`, { regionIds: [] }), 400, "no regions"), /at least one region/i, "no regions");
+    expectStatus(await admin.patch(`/api/admin/users/${id}`, { regionIds: ["R99"] }), 400, "unknown region");
+    const rowsBefore = (await auditRows({ record: "User", q: id, action: "WRITE" })).length;
+    try {
+      expectStatus(await admin.patch(`/api/admin/users/${id}`, { regionIds: changed }), 200, "save coverage");
+      const now = await regionsOf();
+      if (now.join() !== [...changed].sort().join()) fail(`grid shows ${now.join()} after saving ${changed.join()}`);
+      const rowsAfter = (await auditRows({ record: "User", q: id, action: "WRITE" })).length;
+      if (rowsAfter !== rowsBefore + 1) fail(`user write rows went from ${rowsBefore} to ${rowsAfter}`);
+    } finally {
+      const back = await admin.patch(`/api/admin/users/${id}`, { regionIds: original });
+      if (back.status !== 200) fail(`could not put regions back: ${back.status}`);
+    }
+    const restored = await regionsOf();
+    if (restored.join() !== original.join()) fail(`regions now ${restored.join()}, expected ${original.join()}`);
+    return `${original.join(",")} -> ${changed.join(",")} -> back`;
   });
 
   // ───────── report ─────────

@@ -165,5 +165,5 @@ export async function PUT(req: NextRequest) {
   }
   revalidatePath("/services/[slug]", "page");
 
-  return NextResponse.json({ ok: true, value: body.value, confirmed, change: result.ticketNumber, feesKept: result.feesKept });
+  return NextResponse.json({ ok: true, before: beforeValue, value: body.value, confirmed, change: result.ticketNumber, feesKept: result.feesKept });
 }

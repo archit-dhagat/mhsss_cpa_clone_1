@@ -85,7 +85,7 @@ describe("PUT /api/admin/settings", () => {
   it("changes a fee: keeps the old fee on submitted unpaid applications, files a change and audits it", async () => {
     const res = await put(FEE);
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ ok: true, value: 18000, change: "CHG-2026-0065", feesKept: 2 });
+    expect(await res.json()).toMatchObject({ ok: true, before: 15000, value: 18000, change: "CHG-2026-0065", feesKept: 2 });
 
     expect(tx.application.updateMany).toHaveBeenCalledWith({
       where: { licenseType: { in: ["DAY_CARE", "CCLC"] }, submittedAt: { not: null }, feeAmount: null, feePaidAt: null },
