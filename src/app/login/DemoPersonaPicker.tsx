@@ -93,7 +93,7 @@ export function DemoPersonaPicker({
         </div>
       )}
 
-      <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <ul className="mt-4 grid grid-cols-1 gap-2 sm:auto-rows-fr sm:grid-cols-2">
         {personas.map((persona, i) => {
           const Icon = ICONS[persona.role];
           const isPending = pending === persona.email;
@@ -109,7 +109,7 @@ export function DemoPersonaPicker({
                 disabled={pending !== null}
                 aria-busy={isPending || undefined}
                 className={cn(
-                  "flex min-h-[3.25rem] w-full items-center gap-3 rounded-lg border bg-surface px-3.5 py-2 text-left text-base font-semibold text-foreground shadow-xs transition-[border-color,background-color] duration-150",
+                  "flex h-full min-h-[3.25rem] w-full items-center gap-3 rounded-lg border bg-surface px-3.5 py-2 text-left text-base font-semibold text-foreground shadow-xs transition-[border-color,background-color] duration-150",
                   "hover:border-brand-400 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-60",
                   emphasised ? "border-primary ring-1 ring-primary" : "border-line-strong"
                 )}
