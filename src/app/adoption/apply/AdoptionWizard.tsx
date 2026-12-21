@@ -347,10 +347,26 @@ export function AdoptionWizard({
   /**
    * Demo helper: puts sample answers into the empty fields of the current step through the
    * same setters typing uses. Returns the first filled field's id, or null if none was empty.
-   * Type, region, marital status and the declarations are left for the user.
+   * On the first step: adoption (unless a type is already chosen), Region 4 (the sample address is in
+   * Kitty, and the demo officer covers Region 4) and Married (the sample is a couple). The declarations
+   * are left for the user.
    */
   function fillSample(): string | null {
     const filled: string[] = [];
+    if (step === 0) {
+      if (!data.type) {
+        set("type", "ADOPTION");
+        filled.push("w-type");
+      }
+      if (!data.regionId) {
+        set("regionId", "R4");
+        filled.push("w-region");
+      }
+      if (!data.maritalStatus) {
+        set("maritalStatus", "MARRIED");
+        filled.push("w-marital");
+      }
+    }
     if (step === 1) {
       const samples = sampleAdoptionApplicants();
       data.applicants.forEach((p, a) => {
@@ -619,7 +635,7 @@ export function AdoptionWizard({
             {HEADINGS[step]}
           </h2>
           {/* Demo helper: see DEMO_HELPERS in src/lib/demo.ts. */}
-          {step >= 1 && step <= 5 && !(step === 3 && foster) && <DemoSampleDataButton onFill={fillSample} />}
+          {step <= 5 && !(step === 3 && foster) && <DemoSampleDataButton onFill={fillSample} />}
         </div>
         {step !== 4 && !(step === 3 && foster) && <RequiredLegend className="-mt-3 mb-5" />}
 

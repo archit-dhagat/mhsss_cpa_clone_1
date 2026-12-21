@@ -553,10 +553,14 @@ async function parentWorkflows(browser) {
     await page.getByRole("main").getByRole("link", { name: /^(New application|Apply to adopt or foster)$/ }).first().click();
     await page.waitForURL("**/adoption/apply**");
     await startCleanIfDraft(page);
-    await page.getByRole("button", { name: "Adoption", exact: true }).click();
-    const r4 = await page.locator("#w-region option", { hasText: "Region 4 ·" }).first().getAttribute("value");
-    await page.locator("#w-region").selectOption(r4);
-    await page.locator("#w-marital").selectOption({ label: "Married" });
+    // The first step's sample fill picks Adoption, Region 4 (the demo officer's region) and Married.
+    await fillSampleStep(page);
+    assert((await page.locator("#w-region").inputValue()) === "R4", "sample fill did not choose Region 4");
+    assert((await page.locator("#w-marital").inputValue()) === "MARRIED", "sample fill did not choose Married");
+    assert(
+      (await page.getByRole("button", { name: "Adoption", exact: true }).getAttribute("aria-pressed")) === "true",
+      "sample fill did not choose Adoption"
+    );
     await page.getByRole("button", { name: "Continue" }).click();
     for (let i = 1; i <= 4; i++) {
       await fillSampleStep(page);
@@ -595,6 +599,14 @@ async function officerWorkflows(browser) {
     await apiLogin(page, "regulator@demo.gov");
     await go(page, "/regulator");
     await page.getByRole("heading", { level: 1, name: /Welcome/ }).waitFor();
+  });
+
+  await step("officer: sees the parent's new adoption application (Region 4)", async () => {
+    if (!S.adoptionRef) return; // parent workflow not run
+    await go(page, "/regulator/adoption");
+    // The list renders a mobile card and a table row per case; wait for the one that is shown.
+    await page.getByRole("main").getByText(S.adoptionRef, { exact: true }).locator("visible=true").first().waitFor();
+    await go(page, "/regulator");
   });
 
   await step("officer: work queue → open the provider's new application", async () => {
